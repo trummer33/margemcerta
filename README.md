@@ -79,6 +79,10 @@ E2E_BASE_URL=https://<sua-url-cloud-run> npm run test:e2e
 
 Contribuições são muito bem-vindas! Veja o guia em [CONTRIBUTING.md](CONTRIBUTING.md).
 
+**Contato / Contribuidores:**
+- `gmarixiss@gmail.com`
+- `adrianbr2017br@gmail.com`
+
 ## Licença
 
 Distribuído sob a licença **MIT**. Consulte [LICENSE](LICENSE) para mais informações.

@@ -42,3 +42,8 @@ E2E_BASE_URL=http://127.0.0.1:8080 npm run test:e2e
 - Mantenha a interface e as mensagens ao usuário em **pt-BR** (moeda BRL / `R$`).
 - Nunca commite chaves, tokens ou arquivos `.env.local`.
 - Prefira PRs pequenos e focados, descrevendo claramente o problema resolvido e como testar.
+
+## Contato / Contribuidores
+
+- `gmarixiss@gmail.com`
+- `adrianbr2017br@gmail.com`
