@@ -161,7 +161,7 @@ export function MiniSimulatorSheet({
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: '100%', opacity: 0.9 }}
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-            className="relative z-10 flex h-[100dvh] max-h-[100dvh] w-full max-w-md flex-col justify-between border-l border-white/70 bg-white/92 p-5 shadow-2xl backdrop-blur-2xl backdrop-saturate-150 sm:rounded-l-3xl sm:p-7 dark:border-white/15 dark:bg-[#1C1C1E]/94"
+            className="relative z-10 flex h-[100dvh] max-h-[100dvh] w-full max-w-md flex-col justify-between border-l border-white/80 bg-white/95 p-5 shadow-2xl backdrop-blur-2xl backdrop-saturate-150 sm:rounded-l-3xl sm:p-7 dark:border-white/15 dark:bg-[#1C1C1E]/96"
           >
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-0.5 pb-4">
               {/* Header */}
@@ -173,7 +173,7 @@ export function MiniSimulatorSheet({
                   type="button"
                   onClick={onClose}
                   aria-label="Fechar simulador"
-                  className="rounded-full p-1.5 text-zinc-500 transition hover:bg-black/5 hover:text-[#1D1D1F] dark:hover:bg-white/10 dark:hover:text-[#F5F5F7]"
+                  className="rounded-full bg-black/[0.05] p-2 text-zinc-700 transition hover:bg-black/10 hover:text-[#1D1D1F] dark:bg-white/[0.1] dark:text-zinc-200 dark:hover:bg-white/15 dark:hover:text-[#F5F5F7]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -181,10 +181,10 @@ export function MiniSimulatorSheet({
 
               {/* macOS Segmented Control with sliding layoutId pill */}
               <div>
-                <span className="mb-2 block text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                <span className="mb-2 block text-xs font-medium text-zinc-700 dark:text-zinc-200">
                   Canal de venda ({selected.rateLabel})
                 </span>
-                <div className="relative grid grid-cols-4 rounded-xl border border-black/[0.06] bg-black/[0.04] p-1 dark:border-white/[0.08] dark:bg-white/[0.06]">
+                <div className="relative grid grid-cols-4 rounded-xl border border-black/[0.08] bg-black/[0.05] p-1 dark:border-white/[0.1] dark:bg-white/[0.08]">
                   {SHEET_CHANNELS.map((ch) => {
                     const active = ch.id === channelId;
                     return (
@@ -195,7 +195,7 @@ export function MiniSimulatorSheet({
                         className={`relative z-10 rounded-lg px-1.5 py-2 text-center text-xs font-medium transition-colors ${
                           active
                             ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
-                            : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
+                            : 'text-zinc-700 hover:text-[#1D1D1F] dark:text-zinc-300 dark:hover:text-[#F5F5F7]'
                         }`}
                       >
                         {active && (
@@ -206,7 +206,7 @@ export function MiniSimulatorSheet({
                               stiffness: 420,
                               damping: 32,
                             }}
-                            className="absolute inset-0 -z-10 rounded-lg bg-white/85 shadow-sm dark:bg-white/[0.14]"
+                            className="absolute inset-0 -z-10 rounded-lg bg-white shadow-sm dark:bg-white/[0.18]"
                           />
                         )}
                         <span className="block whitespace-nowrap">{ch.label}</span>
@@ -221,7 +221,7 @@ export function MiniSimulatorSheet({
                 <div>
                   <label
                     htmlFor="sheet-cost"
-                    className="mb-1.5 block text-xs font-medium text-zinc-500 dark:text-zinc-400"
+                    className="mb-1.5 block text-xs font-medium text-zinc-700 dark:text-zinc-200"
                   >
                     Custo unitário (R$)
                   </label>
@@ -239,7 +239,7 @@ export function MiniSimulatorSheet({
                 <div>
                   <label
                     htmlFor="sheet-price"
-                    className="mb-1.5 block text-xs font-medium text-zinc-500 dark:text-zinc-400"
+                    className="mb-1.5 block text-xs font-medium text-zinc-700 dark:text-zinc-200"
                   >
                     Preço atual (R$)
                   </label>
@@ -266,7 +266,7 @@ export function MiniSimulatorSheet({
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <div>
-                    <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+                    <span className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                       Lucro líquido real
                     </span>
                     <p
@@ -295,7 +295,7 @@ export function MiniSimulatorSheet({
                 </div>
 
                 <div className="flex items-center justify-between border-t border-black/[0.06] pt-4 dark:border-white/[0.08]">
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                  <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
                     Preço ideal (25% margem)
                   </span>
                   <span className="font-mono text-lg font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -305,9 +305,9 @@ export function MiniSimulatorSheet({
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+                <div className="flex items-center justify-between text-xs text-zinc-700 dark:text-zinc-300">
                   <span>Taxas + Imposto (6%)</span>
-                  <span className="font-mono tabular-nums">
+                  <span className="font-mono font-medium tabular-nums">
                     -{formatBRL(result.totalDeductions)}
                   </span>
                 </div>
