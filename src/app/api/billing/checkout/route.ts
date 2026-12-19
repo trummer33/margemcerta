@@ -1,5 +1,9 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
+import {
+  BILLING_UNAVAILABLE_MESSAGE,
+  isBillingSandboxEnabled,
+} from '@/lib/server/billing-mode';
 import { getPlanEntitlements, type PlanTier } from '@/lib/plans';
 
 const BILLABLE_PLANS = new Set<PlanTier>(['essencial', 'pro', 'multi_loja']);
@@ -119,7 +123,13 @@ export async function POST(request: Request) {
     }
   }
 
-  // Sandbox / Demo Instant Checkout Flow (keeps UX 100% testable end-to-end)
+  // Checkout simulado (somente desenvolvimento / BILLING_SANDBOX=true)
+  if (!isBillingSandboxEnabled()) {
+    return NextResponse.json(
+      { error: BILLING_UNAVAILABLE_MESSAGE },
+      { status: 503 }
+    );
+  }
   const sessionId = `cs_sim_${crypto.randomBytes(8).toString('hex')}`;
   return NextResponse.json({
     mode: 'sandbox',

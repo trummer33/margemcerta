@@ -1,6 +1,10 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getPlanEntitlements, type PlanTier } from '@/lib/plans';
+import {
+  BILLING_UNAVAILABLE_MESSAGE,
+  isBillingSandboxEnabled,
+} from '@/lib/server/billing-mode';
 
 const BILLABLE_PLANS = new Set<PlanTier>(['essencial', 'pro', 'multi_loja']);
 
@@ -59,6 +63,15 @@ export async function POST(request: Request) {
           description: `MargemCerta — Plano ${entitlement.label} (${cycle === 'annual' ? 'Anual' : 'Mensal'})`,
           payment_method_id: 'pix',
           payer: { email: payerEmail },
+          // Mercado Pago avisa este endereço quando o Pix for pago (só https).
+          ...(request.url.startsWith('https://')
+            ? {
+                notification_url: new URL(
+                  '/api/billing/pix/webhook',
+                  request.url
+                ).toString(),
+              }
+            : {}),
           external_reference: JSON.stringify({
             organization_id: body.organizationId ?? null,
             plan_tier: plan,
@@ -143,7 +156,13 @@ export async function POST(request: Request) {
     }
   }
 
-  // 3. Safe Sandbox Pix Fallback (when no national PSP key is configured)
+  // 3. Sandbox Pix (somente desenvolvimento / BILLING_SANDBOX=true)
+  if (!isBillingSandboxEnabled()) {
+    return NextResponse.json(
+      { error: BILLING_UNAVAILABLE_MESSAGE },
+      { status: 503 }
+    );
+  }
   const paymentId = `pix_sim_${crypto.randomBytes(8).toString('hex')}`;
   const amountStr = amountBRL.toFixed(2);
   const qrCodeText = `00020126580014BR.GOV.BCB.PIX0136margemcerta-pix-${paymentId}52040000530398654${String(amountStr.length).padStart(2, '0')}${amountStr}5802BR5911MARGEMCERTA6009SAO PAULO62070503***6304A1B2`;

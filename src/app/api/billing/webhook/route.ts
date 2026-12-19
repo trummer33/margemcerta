@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { isBillingSandboxEnabled } from '@/lib/server/billing-mode';
 import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
 
 const globalWebhookCache = globalThis as unknown as {
@@ -42,6 +43,13 @@ function verifyStripeSignature(
 export async function POST(request: Request) {
   const rawBody = await request.text();
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+  if (!webhookSecret && !isBillingSandboxEnabled()) {
+    return NextResponse.json(
+      { error: 'Webhook Stripe não configurado.' },
+      { status: 503 }
+    );
+  }
 
   if (webhookSecret) {
     const sig = request.headers.get('stripe-signature');
