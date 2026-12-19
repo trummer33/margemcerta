@@ -966,6 +966,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           password,
           options: {
             data: { company_name: companyName || 'Minha Empresa' },
+            // Volta para o mesmo site (local ou público) após confirmar o e-mail.
+            emailRedirectTo:
+              typeof window !== 'undefined'
+                ? `${window.location.origin}/entrar`
+                : undefined,
           },
         });
 
