@@ -513,7 +513,7 @@ export default function AuditoriaPage() {
           </p>
 
           <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[680px] text-left text-xs sm:text-sm">
+            <table className="table-cards w-full text-left text-xs sm:min-w-[680px] sm:text-sm">
               <thead>
                 <tr className="border-b border-black/[0.06] text-[11px] uppercase tracking-wider text-zinc-500 dark:border-white/[0.08] dark:text-zinc-400">
                   <th className="py-2.5 pr-3">Produto (SKU)</th>
@@ -527,16 +527,17 @@ export default function AuditoriaPage() {
               <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
                 {auditData.items.map((item) => (
                   <tr key={item.product.id}>
-                    <td className="py-3 pr-3 font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    <td data-cell="main" className="py-3 pr-3 font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
                       {item.product.name}
                       <span className="ml-1.5 font-mono text-[11px] text-zinc-500">
                         {item.product.sku}
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-zinc-600 dark:text-zinc-400">
+                    <td data-label="Canal atual" className="py-3 px-3 text-zinc-600 dark:text-zinc-400">
                       {item.product.channel_name}
                     </td>
                     <td
+                      data-label="Lucro atual"
                       className={`py-3 px-3 font-mono font-semibold tabular-nums ${
                         item.current.netProfit >= 0
                           ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
@@ -546,17 +547,17 @@ export default function AuditoriaPage() {
                       {formatBRL(item.current.netProfit)} (
                       {formatPercent(item.current.netMarginPct)})
                     </td>
-                    <td className="py-3 px-3">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#0071E3]/10 px-2.5 py-0.5 text-xs font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+                    <td data-label="Canal vencedor" className="py-3 px-3">
+                      <span className="inline-flex items-center whitespace-nowrap gap-1 rounded-full bg-[#0071E3]/10 px-2.5 py-0.5 text-xs font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
                         <Award className="h-3 w-3" />
                         {item.bestChannelName}
                       </span>
                     </td>
-                    <td className="py-3 px-3 font-mono font-semibold tabular-nums text-[#16A34A] dark:text-[#30D158]">
+                    <td data-label="Lucro no vencedor" className="py-3 px-3 font-mono font-semibold tabular-nums text-[#16A34A] dark:text-[#30D158]">
                       {formatBRL(item.bestProfit)} (
                       {formatPercent(item.bestMarginPct)})
                     </td>
-                    <td className="py-3 pl-3 text-right font-mono font-semibold tabular-nums text-[#16A34A] dark:text-[#30D158]">
+                    <td data-label="Ganho extra / un" className="py-3 pl-3 text-right font-mono font-semibold tabular-nums text-[#16A34A] dark:text-[#30D158]">
                       {item.channelGainPerUnit > 0.01
                         ? `+${formatBRL(item.channelGainPerUnit)}`
                         : 'Já otimizado'}

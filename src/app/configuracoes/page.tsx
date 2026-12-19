@@ -396,7 +396,7 @@ export default function ConfiguracoesPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-left text-sm">
+            <table className="table-cards w-full text-left text-sm sm:min-w-[700px]">
               <thead>
                 <tr className="border-b border-black/[0.06] text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:border-white/[0.08] dark:text-zinc-400">
                   <th className="py-2.5 pr-3">Canal</th>
@@ -416,7 +416,7 @@ export default function ConfiguracoesPage() {
                     ch.anticipation_fee_rate;
                   return (
                     <tr key={ch.id}>
-                      <td className="py-3 pr-3 font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      <td data-cell="main" className="py-3 pr-3 font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
                         <div className="flex items-center gap-2">
                           <span
                             className="h-2.5 w-2.5 rounded-full"
@@ -425,7 +425,7 @@ export default function ConfiguracoesPage() {
                           <span>{ch.name}</span>
                         </div>
                       </td>
-                      <td className="py-3 px-2">
+                      <td data-label="Comissão (%)" className="py-3 px-2">
                         <input
                           type="number"
                           step="0.5"
@@ -443,7 +443,7 @@ export default function ConfiguracoesPage() {
                           className="glass-input w-20 px-2 py-1 font-mono text-xs tabular-nums"
                         />
                       </td>
-                      <td className="py-3 px-2">
+                      <td data-label="Pgto / Cartão (%)" className="py-3 px-2">
                         <input
                           type="number"
                           step="0.1"
@@ -461,7 +461,7 @@ export default function ConfiguracoesPage() {
                           className="glass-input w-20 px-2 py-1 font-mono text-xs tabular-nums"
                         />
                       </td>
-                      <td className="py-3 px-2">
+                      <td data-label="Antecipação (%)" className="py-3 px-2">
                         <input
                           type="number"
                           step="0.1"
@@ -479,7 +479,7 @@ export default function ConfiguracoesPage() {
                           className="glass-input w-20 px-2 py-1 font-mono text-xs tabular-nums"
                         />
                       </td>
-                      <td className="py-3 px-2">
+                      <td data-label="Taxa fixa (R$)" className="py-3 px-2">
                         <input
                           type="number"
                           step="0.5"
@@ -496,10 +496,10 @@ export default function ConfiguracoesPage() {
                           className="glass-input w-20 px-2 py-1 font-mono text-xs tabular-nums"
                         />
                       </td>
-                      <td className="py-3 px-2 font-mono text-xs font-semibold tabular-nums text-[#D97706] dark:text-[#FFD60A]">
+                      <td data-label="Total %" className="py-3 px-2 font-mono text-xs font-semibold tabular-nums text-[#D97706] dark:text-[#FFD60A]">
                         {formatPercent(totalRate)}
                       </td>
-                      <td className="py-3 pl-2 text-right">
+                      <td data-cell="actions" className="py-3 pl-2 text-right">
                         <button
                           type="button"
                           onClick={() => deleteChannel(ch.id)}

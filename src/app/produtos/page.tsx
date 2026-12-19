@@ -823,7 +823,7 @@ function ProdutosContent() {
       ) : (
         <div className="glass-panel">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] text-left text-sm">
+            <table className="table-cards w-full text-left text-sm sm:min-w-[680px]">
               <thead>
                 <tr className="border-b border-black/[0.06] text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:border-white/[0.08] dark:text-zinc-400">
                   <th className="w-10 px-4 py-3.5">
@@ -859,7 +859,7 @@ function ProdutosContent() {
                           : 'hover:bg-white/40 dark:hover:bg-white/[0.04]'
                       }`}
                     >
-                      <td className="px-4 py-3.5">
+                      <td data-cell="select" className="px-4 py-3.5">
                         <input
                           type="checkbox"
                           aria-label={`Selecionar ${product.name}`}
@@ -868,7 +868,7 @@ function ProdutosContent() {
                           className="h-4 w-4 rounded accent-[#0071E3] dark:accent-[#0A84FF]"
                         />
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td data-cell="main" className="px-4 py-3.5">
                         <p className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
                           {product.name}
                         </p>
@@ -880,7 +880,7 @@ function ProdutosContent() {
                           · {product.monthly_units_sold} un/mês
                         </p>
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
+                      <td data-label="Preço atual" className="px-4 py-3.5 whitespace-nowrap">
                         {isEditing ? (
                           <div className="space-y-1">
                             <div className="flex items-center gap-1.5">
@@ -947,12 +947,12 @@ function ProdutosContent() {
                           </button>
                         )}
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap font-mono text-xs font-medium tabular-nums text-zinc-600 dark:text-zinc-300">
+                      <td data-label="Sugerido" className="px-4 py-3.5 whitespace-nowrap font-mono text-xs font-medium tabular-nums text-zinc-600 dark:text-zinc-300">
                         {metrics.idealPrice !== null
                           ? formatBRL(metrics.idealPrice)
                           : 'Inviável'}
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
+                      <td data-label="Lucro & margem" className="px-4 py-3.5 whitespace-nowrap">
                         <div className="flex items-center gap-2.5">
                           <span
                             className={`font-mono text-sm font-medium tabular-nums ${
@@ -969,7 +969,7 @@ function ProdutosContent() {
                           />
                         </div>
                       </td>
-                      <td className="relative px-4 py-3.5 text-right">
+                      <td data-cell="actions" className="relative px-4 py-3.5 text-right">
                         <button
                           type="button"
                           onClick={() =>
