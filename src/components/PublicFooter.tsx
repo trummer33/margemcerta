@@ -44,6 +44,18 @@ export function PublicFooter() {
           >
             Entrar
           </Link>
+          <Link
+            href="/termos"
+            className="transition hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
+          >
+            Termos
+          </Link>
+          <Link
+            href="/privacidade"
+            className="transition hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
+          >
+            Privacidade
+          </Link>
         </div>
       </div>
     </footer>
