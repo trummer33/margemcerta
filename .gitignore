@@ -1,0 +1,30 @@
+# Dependencies & builds
+node_modules/
+.next/
+out/
+
+# Environment & local secrets
+.env
+.env*.local
+!.env.local.example
+
+# Local host/workspace dotfiles
+.android/
+.gradle/
+.gemini/
+.config/
+.cache/
+.local/
+.npm/
+.bun/
+.bash_logout
+.bashrc
+.profile
+.bash_history
+.firebaserc
+.gitconfig
+
+# Logs & OS files
+*.log
+*.tsbuildinfo
+.DS_Store

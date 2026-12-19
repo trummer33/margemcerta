@@ -1,0 +1,54 @@
+# MargemCerta
+
+Plataforma SaaS B2B de **Precificação Inteligente (Markup Divisor)**, **Reconciliação de Taxas de Canais** e **Controle de Margem Líquida** para restaurantes (iFood/delivery), lojas físicas e sellers (Mercado Livre e Shopee).
+
+- **Stack:** Next.js 15 (App Router) · TypeScript · Tailwind CSS · Lucide React · Recharts · Supabase (PostgreSQL + Auth + RLS)
+- **Idioma e Moeda:** 100% pt-BR (BRL / R$)
+
+---
+
+## Checklist de Produção (Google Cloud Run)
+
+### 1. Banco de Dados (Supabase)
+1. Crie um projeto no Supabase e execute [supabase/schema.sql](supabase/schema.sql) no SQL Editor (script idempotente com políticas RLS por `organization_id`).
+2. Habilite autenticação por **Email/Password** em *Authentication → Providers*.
+
+### 2. Variáveis de Ambiente (Cloud Run)
+
+> Sem variáveis configuradas, a aplicação opera automaticamente no **Modo Demonstração** com dados locais seguros e checkout sandbox.
+
+| Variável | Obrigatória | Escopo | Finalidade |
+| :--- | :---: | :---: | :--- |
+| `NEXT_PUBLIC_APP_URL` | Recomendada | Build + Runtime | URL pública do app (OpenGraph/WhatsApp e retorno de checkout) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Produção | Build + Runtime | URL do projeto Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Produção | Build + Runtime | Chave pública anon do Supabase (client + SSR) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Produção | Runtime (Secret) | Sincronização server-side de webhooks, entitlements e links públicos |
+| `STRIPE_SECRET_KEY` | Opcional | Runtime (Secret) | Checkout e Portal do Cliente Stripe (Cartão) |
+| `STRIPE_WEBHOOK_SECRET` | Opcional | Runtime (Secret) | Verificação HMAC-SHA256 em `POST /api/billing/webhook` |
+| `MERCADOPAGO_ACCESS_TOKEN` | Opcional | Runtime (Secret) | Geração de Pix nativo via Mercado Pago em `POST /api/billing/pix` |
+| `ASAAS_API_KEY` | Opcional | Runtime (Secret) | Geração de Pix nativo via Asaas (usado se Mercado Pago não estiver ativo) |
+| `ASAAS_BASE_URL` | Opcional | Runtime | Endpoint Asaas (padrão `https://api.asaas.com/v3`, use sandbox para testes) |
+| `PIX_WEBHOOK_TOKEN` | Opcional | Runtime (Secret) | Token compartilhado (`asaas-access-token` / `x-webhook-token`) em `POST /api/billing/pix/webhook` |
+
+### 3. Webhooks de Pagamento
+- **Stripe:** aponte para `https://<sua-url>/api/billing/webhook` (`checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`).
+- **Pix (Mercado Pago / Asaas):** aponte para `https://<sua-url>/api/billing/pix/webhook`. Ambos os endpoints são idempotentes via `billing_webhook_events`.
+
+### 4. Build Standalone, Deploy e Testes E2E
+
+```bash
+# 1. Validar tipos e gerar build standalone
+npm run typecheck
+npm run build
+rm -rf .next/standalone/.next/static && cp -r .next/static .next/standalone/.next/static
+
+# 2. Deploy no Google Cloud Run (us-east1)
+CLOUDSDK_CORE_INTERACTIVE_UX_STYLE=OFF gcloud alpha run deploy margemcerta \
+  --project=<PROJECT_ID> \
+  --source . --no-build --base-image=nodejs22 --run-upload \
+  --region=us-east1 --allow-unauthenticated \
+  --labels=managed-by=antigravity --quiet
+
+# 3. Executar suíte E2E contra a URL publicada
+E2E_BASE_URL=https://<sua-url-cloud-run> npm run test:e2e
+```

@@ -1,0 +1,129 @@
+import crypto from 'node:crypto';
+import { NextResponse } from 'next/server';
+import { getPlanEntitlements, type PlanTier } from '@/lib/plans';
+
+const BILLABLE_PLANS = new Set<PlanTier>(['essencial', 'pro', 'multi_loja']);
+
+export async function POST(request: Request) {
+  let body: {
+    plan?: string;
+    cycle?: 'monthly' | 'annual';
+    organizationId?: string | null;
+    email?: string | null;
+  };
+
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: 'Dados de checkout inválidos.' },
+      { status: 400 }
+    );
+  }
+
+  const plan = body.plan as PlanTier;
+  const cycle = body.cycle === 'monthly' ? 'monthly' : 'annual';
+
+  if (!BILLABLE_PLANS.has(plan)) {
+    return NextResponse.json(
+      { error: 'Plano selecionado inválido.' },
+      { status: 400 }
+    );
+  }
+
+  const entitlement = getPlanEntitlements(plan);
+  const origin =
+    request.headers.get('origin') ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    'https://margemcerta-657518661246.us-east1.run.app';
+
+  const unitAmountCents = Math.round(
+    (cycle === 'annual'
+      ? Math.round(entitlement.monthlyPriceBRL * 0.8) * 12
+      : entitlement.monthlyPriceBRL) * 100
+  );
+
+  const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
+
+  if (stripeSecretKey) {
+    try {
+      const form = new URLSearchParams();
+      form.set('mode', 'subscription');
+      form.set(
+        'success_url',
+        `${origin}/precos?checkout=success&plan=${plan}&session_id={CHECKOUT_SESSION_ID}`
+      );
+      form.set('cancel_url', `${origin}/precos?checkout=canceled`);
+      form.set('line_items[0][quantity]', '1');
+      form.set('line_items[0][price_data][currency]', 'brl');
+      form.set(
+        'line_items[0][price_data][unit_amount]',
+        String(unitAmountCents)
+      );
+      form.set(
+        'line_items[0][price_data][recurring][interval]',
+        cycle === 'annual' ? 'year' : 'month'
+      );
+      form.set(
+        'line_items[0][price_data][product_data][name]',
+        `MargemCerta — Plano ${entitlement.label}`
+      );
+      if (body.organizationId) {
+        form.set('client_reference_id', body.organizationId);
+        form.set('metadata[organization_id]', body.organizationId);
+      }
+      form.set('metadata[plan_tier]', plan);
+      if (body.email && !body.email.startsWith('demo@')) {
+        form.set('customer_email', body.email);
+      }
+
+      const stripeRes = await fetch(
+        'https://api.stripe.com/v1/checkout/sessions',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${stripeSecretKey}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: form.toString(),
+        }
+      );
+
+      const session = (await stripeRes.json()) as {
+        id?: string;
+        url?: string;
+        error?: { message?: string };
+      };
+
+      if (!stripeRes.ok || !session.url) {
+        return NextResponse.json(
+          {
+            error:
+              session.error?.message ||
+              'Não foi possível iniciar o checkout no provedor de pagamentos.',
+          },
+          { status: 502 }
+        );
+      }
+
+      return NextResponse.json({
+        mode: 'stripe',
+        sessionId: session.id,
+        url: session.url,
+      });
+    } catch {
+      return NextResponse.json(
+        { error: 'Falha de comunicação com o gateway de pagamentos.' },
+        { status: 502 }
+      );
+    }
+  }
+
+  // Sandbox / Demo Instant Checkout Flow (keeps UX 100% testable end-to-end)
+  const sessionId = `cs_sim_${crypto.randomBytes(8).toString('hex')}`;
+  return NextResponse.json({
+    mode: 'sandbox',
+    sessionId,
+    url: `/precos?checkout=success&plan=${plan}&cycle=${cycle}&session_id=${sessionId}`,
+  });
+}

@@ -1,0 +1,1645 @@
+'use client';
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import {
+  DEMO_CHANNELS,
+  DEMO_FIXED_COSTS,
+  DEMO_ORGANIZATION,
+  DEMO_PRODUCTS,
+} from '@/lib/demo-data';
+import {
+  getPlanEntitlements,
+  type PlanEntitlements,
+  type PlanTier,
+} from '@/lib/plans';
+import type { ReconciliationResult } from '@/lib/reconciliation';
+import {
+  createSupabaseBrowserClient,
+  isSupabaseConfigured,
+} from '@/lib/supabase/client';
+import { formatSupabaseError } from '@/lib/supabase/errors';
+import type {
+  BusinessType,
+  CommercialLead,
+  FixedCost,
+  Organization,
+  PriceAdjustmentLog,
+  Product,
+  SalesChannel,
+  TaxRegime,
+  ToastItem,
+} from '@/lib/types';
+
+interface AuthUser {
+  id: string;
+  email: string;
+}
+
+interface DemoPersistedState {
+  organization: Organization;
+  channels: SalesChannel[];
+  fixedCosts: FixedCost[];
+  products: Product[];
+  priceAdjustments?: PriceAdjustmentLog[];
+  reconciliations?: ReconciliationResult[];
+  demoExportsUsed?: number;
+}
+
+export const DEMO_LIMITS = {
+  maxProducts: 15,
+  maxExports: 5,
+} as const;
+
+interface AppContextValue {
+  user: AuthUser | null;
+  isDemoMode: boolean;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  supabaseEnabled: boolean;
+  theme: 'dark' | 'light';
+  toggleTheme: () => void;
+  organization: Organization | null;
+  activePlanTier: PlanTier;
+  planLimits: PlanEntitlements;
+  activatePlan: (tier: PlanTier) => Promise<void>;
+  channels: SalesChannel[];
+  fixedCosts: FixedCost[];
+  products: Product[];
+  priceAdjustments: PriceAdjustmentLog[];
+  reconciliations: ReconciliationResult[];
+  saveReconciliation: (item: ReconciliationResult) => Promise<void>;
+  demoExportsUsed: number;
+  demoLimits: typeof DEMO_LIMITS;
+  trackExport: () => Promise<boolean>;
+  leadModalOpen: boolean;
+  leadModalPlan: CommercialLead['plan_interest'];
+  openLeadModal: (plan?: CommercialLead['plan_interest']) => void;
+  closeLeadModal: () => void;
+  submitCommercialLead: (
+    payload: Omit<CommercialLead, 'id' | 'organization_id' | 'created_at'>
+  ) => Promise<boolean>;
+  totalMonthlyFixedCosts: number;
+  allocatedFixedCostPerUnit: number;
+  toasts: ToastItem[];
+  addToast: (toast: Omit<ToastItem, 'id'>) => void;
+  removeToast: (id: string) => void;
+  enterDemoMode: (showOnboarding?: boolean) => void;
+  resetDemoData: () => void;
+  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signUp: (
+    email: string,
+    password: string,
+    companyName: string
+  ) => Promise<{ error: string | null }>;
+  signOut: () => Promise<void>;
+  completeOnboarding: (payload: {
+    name: string;
+    business_type: BusinessType;
+    tax_regime: TaxRegime;
+    default_tax_rate: number;
+  }) => Promise<void>;
+  updateOrganization: (patch: Partial<Organization>) => Promise<void>;
+  addProduct: (
+    product: Omit<Product, 'id' | 'organization_id' | 'created_at' | 'updated_at'>
+  ) => Promise<Product | null>;
+  updateProduct: (
+    id: string,
+    patch: Partial<Product>,
+    adjustmentReason?: string
+  ) => Promise<void>;
+  bulkUpdateProducts: (
+    updates: Array<{ id: string; patch: Partial<Product> }>,
+    reason?: string
+  ) => Promise<number>;
+  deleteProduct: (id: string) => Promise<void>;
+  bulkImportProducts: (
+    items: Array<
+      Omit<Product, 'id' | 'organization_id' | 'created_at' | 'updated_at'>
+    >
+  ) => Promise<number>;
+  addChannel: (
+    channel: Omit<SalesChannel, 'id' | 'organization_id'>
+  ) => Promise<void>;
+  updateChannel: (id: string, patch: Partial<SalesChannel>) => Promise<void>;
+  deleteChannel: (id: string) => Promise<void>;
+  addFixedCost: (
+    cost: Omit<FixedCost, 'id' | 'organization_id'>
+  ) => Promise<void>;
+  updateFixedCost: (id: string, patch: Partial<FixedCost>) => Promise<void>;
+  deleteFixedCost: (id: string) => Promise<void>;
+}
+
+const DEMO_STORAGE_KEY = 'margemcerta_demo_state_v1';
+const DEMO_ACTIVE_KEY = 'margemcerta_demo_active_v1';
+const THEME_STORAGE_KEY = 'margemcerta_theme_v1';
+
+const AppContext = createContext<AppContextValue | undefined>(undefined);
+
+function generateId(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const supabaseEnabled = isSupabaseConfigured();
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+
+  const [organization, setOrganization] = useState<Organization | null>(null);
+  const [channels, setChannels] = useState<SalesChannel[]>([]);
+  const [fixedCosts, setFixedCosts] = useState<FixedCost[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [priceAdjustments, setPriceAdjustments] = useState<PriceAdjustmentLog[]>(
+    []
+  );
+  const [reconciliations, setReconciliations] = useState<
+    ReconciliationResult[]
+  >([]);
+  const [demoExportsUsed, setDemoExportsUsed] = useState(0);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  const [leadModalOpen, setLeadModalOpen] = useState(false);
+  const [leadModalPlan, setLeadModalPlan] =
+    useState<CommercialLead['plan_interest']>('pro');
+
+  const activePlanTier: PlanTier =
+    organization?.plan_tier ?? (isDemoMode ? 'demo' : 'essencial');
+  const planLimits = useMemo(
+    () => getPlanEntitlements(activePlanTier),
+    [activePlanTier]
+  );
+
+  const openLeadModal = useCallback(
+    (plan: CommercialLead['plan_interest'] = 'pro') => {
+      setLeadModalPlan(plan);
+      setLeadModalOpen(true);
+    },
+    []
+  );
+
+  const closeLeadModal = useCallback(() => {
+    setLeadModalOpen(false);
+  }, []);
+
+  const addToast = useCallback((toast: Omit<ToastItem, 'id'>) => {
+    const id = generateId('toast');
+    setToasts((prev) => [...prev, { ...toast, id }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4200);
+  }, []);
+
+  const removeToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  useEffect(() => {
+    const stored =
+      typeof window !== 'undefined'
+        ? (localStorage.getItem(THEME_STORAGE_KEY) as 'dark' | 'light' | null)
+        : null;
+    const initial = stored ?? 'dark';
+    setTheme(initial);
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', initial === 'dark');
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(THEME_STORAGE_KEY, next);
+      }
+      if (typeof document !== 'undefined') {
+        document.documentElement.classList.toggle('dark', next === 'dark');
+      }
+      return next;
+    });
+  }, []);
+
+  const persistDemoState = useCallback((state: DemoPersistedState) => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(state));
+    }
+  }, []);
+
+  const loadDemoData = useCallback((forceOnboarding = false) => {
+    let state: DemoPersistedState = {
+      organization: {
+        ...DEMO_ORGANIZATION,
+        plan_tier: 'demo',
+        subscription_status: 'inactive',
+        onboarding_completed: !forceOnboarding,
+      },
+      channels: DEMO_CHANNELS,
+      fixedCosts: DEMO_FIXED_COSTS,
+      products: DEMO_PRODUCTS,
+      priceAdjustments: [],
+      reconciliations: [],
+      demoExportsUsed: 0,
+    };
+
+    if (!forceOnboarding && typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as DemoPersistedState;
+          if (parsed?.organization && Array.isArray(parsed?.products)) {
+            state = {
+              ...parsed,
+              organization: {
+                ...parsed.organization,
+                plan_tier: parsed.organization.plan_tier ?? 'demo',
+              },
+              priceAdjustments: Array.isArray(parsed.priceAdjustments)
+                ? parsed.priceAdjustments
+                : [],
+              reconciliations: Array.isArray(parsed.reconciliations)
+                ? parsed.reconciliations
+                : [],
+              demoExportsUsed: Number(parsed.demoExportsUsed) || 0,
+            };
+          }
+        }
+      } catch {
+        // Fallback to default demo state
+      }
+    }
+
+    setIsDemoMode(true);
+    setUser({ id: 'demo-user', email: 'demo@margemcerta.com.br' });
+    setOrganization(state.organization);
+    setChannels(state.channels);
+    setFixedCosts(state.fixedCosts);
+    setProducts(state.products);
+    setPriceAdjustments(state.priceAdjustments ?? []);
+    setReconciliations(state.reconciliations ?? []);
+    setDemoExportsUsed(state.demoExportsUsed ?? 0);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(DEMO_ACTIVE_KEY, 'true');
+      localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(state));
+    }
+  }, []);
+
+  const fetchSupabaseTenantData = useCallback(
+    async (userId: string) => {
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) return;
+
+      try {
+        const { data: membership, error: memErr } = await supabase
+          .from('organization_members')
+          .select('organization_id')
+          .eq('user_id', userId)
+          .limit(1)
+          .maybeSingle();
+
+        if (memErr) {
+          addToast({
+            type: 'error',
+            title: 'Erro ao carregar organização',
+            description: formatSupabaseError(memErr),
+          });
+          return;
+        }
+
+        if (!membership?.organization_id) return;
+        const orgId = membership.organization_id as string;
+
+        const [orgRes, chRes, fcRes, prodRes, adjRes, recRes] =
+          await Promise.all([
+            supabase.from('organizations').select('*').eq('id', orgId).single(),
+            supabase
+              .from('sales_channels')
+              .select('*')
+              .eq('organization_id', orgId)
+              .order('created_at', { ascending: true }),
+            supabase
+              .from('fixed_costs')
+              .select('*')
+              .eq('organization_id', orgId)
+              .order('created_at', { ascending: true }),
+            supabase
+              .from('products')
+              .select('*')
+              .eq('organization_id', orgId)
+              .order('created_at', { ascending: false }),
+            supabase
+              .from('price_adjustments')
+              .select('*')
+              .eq('organization_id', orgId)
+              .order('created_at', { ascending: false })
+              .limit(50),
+            supabase
+              .from('channel_reconciliations')
+              .select('*')
+              .eq('organization_id', orgId)
+              .order('created_at', { ascending: false })
+              .limit(10),
+          ]);
+
+        if (orgRes.data) {
+          setOrganization({
+            ...orgRes.data,
+            default_tax_rate: Number(orgRes.data.default_tax_rate),
+            monthly_sales_estimate: Number(orgRes.data.monthly_sales_estimate),
+            exports_used_this_month: Number(
+              orgRes.data.exports_used_this_month || 0
+            ),
+          });
+          setDemoExportsUsed(Number(orgRes.data.exports_used_this_month || 0));
+        }
+
+        if (chRes.data) {
+          setChannels(
+            chRes.data.map((c) => ({
+              ...c,
+              commission_rate: Number(c.commission_rate),
+              payment_fee_rate: Number(c.payment_fee_rate),
+              anticipation_fee_rate: Number(c.anticipation_fee_rate),
+              fixed_fee: Number(c.fixed_fee),
+            }))
+          );
+        }
+
+        if (fcRes.data) {
+          setFixedCosts(
+            fcRes.data.map((f) => ({
+              ...f,
+              monthly_amount: Number(f.monthly_amount),
+            }))
+          );
+        }
+
+        if (prodRes.data) {
+          setProducts(
+            prodRes.data.map((p) => ({
+              ...p,
+              cmv: Number(p.cmv),
+              packaging_cost: Number(p.packaging_cost),
+              labor_cost: Number(p.labor_cost),
+              commission_rate: Number(p.commission_rate),
+              payment_fee_rate: Number(p.payment_fee_rate),
+              anticipation_fee_rate: Number(p.anticipation_fee_rate),
+              fixed_fee: Number(p.fixed_fee),
+              tax_rate: Number(p.tax_rate),
+              selling_price: Number(p.selling_price),
+              desired_margin: Number(p.desired_margin),
+              monthly_units_sold: Number(p.monthly_units_sold),
+            }))
+          );
+        }
+
+        if (adjRes.data) {
+          setPriceAdjustments(
+            adjRes.data.map((a) => ({
+              ...a,
+              previous_price: Number(a.previous_price),
+              new_price: Number(a.new_price),
+            }))
+          );
+        }
+
+        if (recRes.data) {
+          setReconciliations(
+            recRes.data.map((r) => ({
+              id: r.id,
+              presetId: r.preset_id,
+              channelName: r.channel_name,
+              expectedRatePct: Number(r.expected_rate_pct),
+              effectiveRatePct: Number(r.effective_rate_pct),
+              divergencePct: Number(r.divergence_pct),
+              totalGrossBRL: 0,
+              totalFeesBRL: 0,
+              monthlyImpactBRL: Number(r.monthly_impact_brl),
+              rowsAnalyzed: Number(r.rows_analyzed),
+              createdAt: r.created_at,
+            }))
+          );
+        }
+      } catch (err) {
+        addToast({
+          type: 'error',
+          title: 'Falha ao sincronizar dados',
+          description: formatSupabaseError(err),
+        });
+      }
+    },
+    [addToast]
+  );
+
+  useEffect(() => {
+    let active = true;
+
+    async function init() {
+      setIsLoading(true);
+      const demoActive =
+        typeof window !== 'undefined' &&
+        localStorage.getItem(DEMO_ACTIVE_KEY) === 'true';
+
+      if (demoActive) {
+        if (active) {
+          loadDemoData(false);
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      const supabase = createSupabaseBrowserClient();
+      if (supabase) {
+        try {
+          const {
+            data: { session },
+          } = await supabase.auth.getSession();
+
+          if (session?.user && active) {
+            setUser({
+              id: session.user.id,
+              email: session.user.email ?? '',
+            });
+            setIsDemoMode(false);
+            await fetchSupabaseTenantData(session.user.id);
+          }
+        } catch {
+          // Safe fallback when offline
+        }
+      }
+
+      if (active) {
+        setIsLoading(false);
+      }
+    }
+
+    init();
+
+    return () => {
+      active = false;
+    };
+  }, [fetchSupabaseTenantData, loadDemoData]);
+
+  useEffect(() => {
+    if (isDemoMode && organization) {
+      persistDemoState({
+        organization,
+        channels,
+        fixedCosts,
+        products,
+        priceAdjustments,
+        reconciliations,
+        demoExportsUsed,
+      });
+    }
+  }, [
+    isDemoMode,
+    organization,
+    channels,
+    fixedCosts,
+    products,
+    priceAdjustments,
+    reconciliations,
+    demoExportsUsed,
+    persistDemoState,
+  ]);
+
+  // Backend entitlement enforcement helper
+  const checkBackendEntitlement = useCallback(
+    async (
+      action: 'create_product' | 'import_products' | 'export_report',
+      requestedAddition = 1
+    ): Promise<boolean> => {
+      try {
+        const res = await fetch('/api/entitlements/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action,
+            organizationId: organization?.id ?? null,
+            planTier: activePlanTier,
+            currentProductCount: products.length,
+            requestedAddition,
+            currentExportsUsed: demoExportsUsed,
+          }),
+        });
+
+        const data = (await res.json()) as {
+          allowed?: boolean;
+          error?: string;
+        };
+
+        if (!res.ok || !data.allowed) {
+          addToast({
+            type: 'warning',
+            title: 'Limite do plano atingido',
+            description:
+              data.error ||
+              'Faça upgrade do seu plano em /precos para liberar mais recursos.',
+          });
+          openLeadModal('pro');
+          return false;
+        }
+        return true;
+      } catch {
+        // Fallback client-side check if offline
+        if (
+          (action === 'create_product' || action === 'import_products') &&
+          planLimits.maxProducts !== null &&
+          products.length + requestedAddition > planLimits.maxProducts
+        ) {
+          openLeadModal('pro');
+          return false;
+        }
+        if (
+          action === 'export_report' &&
+          planLimits.maxExportsPerMonth !== null &&
+          demoExportsUsed >= planLimits.maxExportsPerMonth
+        ) {
+          openLeadModal('pro');
+          return false;
+        }
+        return true;
+      }
+    },
+    [
+      activePlanTier,
+      addToast,
+      demoExportsUsed,
+      openLeadModal,
+      organization?.id,
+      planLimits.maxExportsPerMonth,
+      planLimits.maxProducts,
+      products.length,
+    ]
+  );
+
+  const trackExport = useCallback(async (): Promise<boolean> => {
+    const allowed = await checkBackendEntitlement('export_report');
+    if (!allowed) return false;
+
+    const nextCount = demoExportsUsed + 1;
+    setDemoExportsUsed(nextCount);
+
+    if (!isDemoMode && organization) {
+      const supabase = createSupabaseBrowserClient();
+      if (supabase) {
+        try {
+          await supabase
+            .from('organizations')
+            .update({ exports_used_this_month: nextCount })
+            .eq('id', organization.id);
+        } catch {
+          // Non-blocking export counter sync
+        }
+      }
+    }
+    return true;
+  }, [checkBackendEntitlement, demoExportsUsed, isDemoMode, organization]);
+
+  const activatePlan = useCallback(
+    async (tier: PlanTier) => {
+      if (!organization) return;
+      const updated: Organization = {
+        ...organization,
+        plan_tier: tier,
+        subscription_status: tier === 'demo' ? 'inactive' : 'active',
+      };
+      setOrganization(updated);
+
+      if (!isDemoMode) {
+        const supabase = createSupabaseBrowserClient();
+        if (supabase) {
+          try {
+            await supabase
+              .from('organizations')
+              .update({
+                plan_tier: tier,
+                subscription_status: tier === 'demo' ? 'inactive' : 'active',
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', organization.id);
+          } catch {
+            // Handled via webhook sync as well
+          }
+        }
+      }
+
+      addToast({
+        type: 'success',
+        title: `Plano ${getPlanEntitlements(tier).label} ativado!`,
+        description: 'Seus novos limites de SKUs e exportações já estão ativos.',
+      });
+    },
+    [addToast, isDemoMode, organization]
+  );
+
+  const saveReconciliation = useCallback(
+    async (item: ReconciliationResult) => {
+      setReconciliations((prev) => {
+        const filtered = prev.filter((r) => r.presetId !== item.presetId);
+        return [item, ...filtered];
+      });
+
+      if (!isDemoMode && organization) {
+        const supabase = createSupabaseBrowserClient();
+        if (supabase) {
+          try {
+            await supabase.from('channel_reconciliations').insert({
+              organization_id: organization.id,
+              preset_id: item.presetId,
+              channel_name: item.channelName,
+              expected_rate_pct: item.expectedRatePct,
+              effective_rate_pct: item.effectiveRatePct,
+              divergence_pct: item.divergencePct,
+              monthly_impact_brl: item.monthlyImpactBRL,
+              rows_analyzed: item.rowsAnalyzed,
+            });
+          } catch {
+            // Keep local reconciliation alert visible
+          }
+        }
+      }
+    },
+    [isDemoMode, organization]
+  );
+
+  const submitCommercialLead = useCallback(
+    async (
+      payload: Omit<CommercialLead, 'id' | 'organization_id' | 'created_at'>
+    ): Promise<boolean> => {
+      try {
+        const res = await fetch('/api/leads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...payload,
+            organization_id: organization?.id ?? null,
+          }),
+        });
+
+        const data = (await res.json()) as { ok?: boolean; error?: string };
+
+        if (!res.ok || !data.ok) {
+          addToast({
+            type: res.status === 429 ? 'warning' : 'error',
+            title:
+              res.status === 429
+                ? 'Aguarde antes de reenviar'
+                : 'Não foi possível enviar contato',
+            description:
+              data.error || 'Verifique os campos informados e tente novamente.',
+          });
+          return false;
+        }
+
+        addToast({
+          type: 'success',
+          title: 'Solicitação comercial recebida!',
+          description:
+            'Nossa equipe entrará em contato via WhatsApp ou e-mail em breve.',
+        });
+        return true;
+      } catch (err) {
+        addToast({
+          type: 'error',
+          title: 'Erro de conexão',
+          description: formatSupabaseError(err),
+        });
+        return false;
+      }
+    },
+    [addToast, organization?.id]
+  );
+
+  const enterDemoMode = useCallback(
+    (showOnboarding = false) => {
+      loadDemoData(showOnboarding);
+      addToast({
+        type: 'info',
+        title: 'Modo Demonstração ativado',
+        description: 'Explore os 8 produtos realistas e edite tudo livremente.',
+      });
+    },
+    [addToast, loadDemoData]
+  );
+
+  const resetDemoData = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(DEMO_STORAGE_KEY);
+    }
+    loadDemoData(false);
+    addToast({
+      type: 'success',
+      title: 'Dados de demonstração restaurados',
+      description: 'Os 8 produtos e presets originais foram recarregados.',
+    });
+  }, [addToast, loadDemoData]);
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) {
+        return {
+          error:
+            'Login corporativo indisponível no ambiente atual. Utilize o Modo Demonstração para explorar todos os recursos.',
+        };
+      }
+
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+
+        if (error || !data.user) {
+          return { error: formatSupabaseError(error) };
+        }
+
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem(DEMO_ACTIVE_KEY);
+        }
+        setIsDemoMode(false);
+        setUser({ id: data.user.id, email: data.user.email ?? email });
+        await fetchSupabaseTenantData(data.user.id);
+        addToast({
+          type: 'success',
+          title: 'Bem-vindo de volta!',
+          description: `Conectado como ${data.user.email}`,
+        });
+        return { error: null };
+      } catch (err) {
+        return { error: formatSupabaseError(err) };
+      }
+    },
+    [addToast, fetchSupabaseTenantData]
+  );
+
+  const signUp = useCallback(
+    async (email: string, password: string, companyName: string) => {
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) {
+        return {
+          error:
+            'Cadastro corporativo indisponível no ambiente atual. Utilize o Modo Demonstração para testar agora.',
+        };
+      }
+
+      try {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { company_name: companyName || 'Minha Empresa' },
+          },
+        });
+
+        if (error) {
+          return { error: formatSupabaseError(error) };
+        }
+
+        if (data.session && data.user) {
+          if (typeof window !== 'undefined') {
+            localStorage.removeItem(DEMO_ACTIVE_KEY);
+          }
+          setIsDemoMode(false);
+          setUser({ id: data.user.id, email: data.user.email ?? email });
+          await fetchSupabaseTenantData(data.user.id);
+          addToast({
+            type: 'success',
+            title: 'Conta criada com sucesso!',
+            description: 'Vamos configurar seu perfil fiscal em 30 segundos.',
+          });
+          return { error: null };
+        }
+
+        addToast({
+          type: 'info',
+          title: 'Verifique seu e-mail',
+          description:
+            'Enviamos um link de confirmação para ativar sua conta.',
+        });
+        return { error: null };
+      } catch (err) {
+        return { error: formatSupabaseError(err) };
+      }
+    },
+    [addToast, fetchSupabaseTenantData]
+  );
+
+  const signOut = useCallback(async () => {
+    const supabase = createSupabaseBrowserClient();
+    if (supabase && !isDemoMode) {
+      try {
+        await supabase.auth.signOut();
+      } catch {
+        // Proceed with local cleanup
+      }
+    }
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(DEMO_ACTIVE_KEY);
+    }
+    setUser(null);
+    setIsDemoMode(false);
+    setOrganization(null);
+    setChannels([]);
+    setFixedCosts([]);
+    setProducts([]);
+    setPriceAdjustments([]);
+    setReconciliations([]);
+    addToast({ type: 'info', title: 'Sessão encerrada' });
+  }, [addToast, isDemoMode]);
+
+  const updateOrganization = useCallback(
+    async (patch: Partial<Organization>) => {
+      if (!organization) return;
+      const updated = { ...organization, ...patch };
+      setOrganization(updated);
+
+      if (!isDemoMode) {
+        const supabase = createSupabaseBrowserClient();
+        if (supabase) {
+          try {
+            const { error } = await supabase
+              .from('organizations')
+              .update({ ...patch, updated_at: new Date().toISOString() })
+              .eq('id', organization.id);
+            if (error) {
+              addToast({
+                type: 'error',
+                title: 'Erro ao salvar organização',
+                description: formatSupabaseError(error),
+              });
+              return;
+            }
+          } catch (err) {
+            addToast({
+              type: 'error',
+              title: 'Erro de conexão',
+              description: formatSupabaseError(err),
+            });
+            return;
+          }
+        }
+      }
+      addToast({ type: 'success', title: 'Configurações atualizadas' });
+    },
+    [addToast, isDemoMode, organization]
+  );
+
+  const completeOnboarding = useCallback(
+    async (payload: {
+      name: string;
+      business_type: BusinessType;
+      tax_regime: TaxRegime;
+      default_tax_rate: number;
+    }) => {
+      await updateOrganization({
+        ...payload,
+        onboarding_completed: true,
+      });
+    },
+    [updateOrganization]
+  );
+
+  const recordPriceAdjustments = useCallback(
+    async (
+      entries: Array<{
+        product_id: string;
+        product_name: string;
+        previous_price: number;
+        new_price: number;
+        reason: string;
+      }>
+    ) => {
+      if (!organization || entries.length === 0) return;
+      const now = new Date().toISOString();
+
+      const logs: PriceAdjustmentLog[] = entries.map((e) => ({
+        ...e,
+        id: generateId('adj'),
+        organization_id: organization.id,
+        created_at: now,
+      }));
+
+      setPriceAdjustments((prev) => [...logs, ...prev].slice(0, 100));
+
+      if (!isDemoMode) {
+        const supabase = createSupabaseBrowserClient();
+        if (supabase) {
+          try {
+            await supabase.from('price_adjustments').insert(
+              entries.map((e) => ({
+                organization_id: organization.id,
+                product_id: e.product_id,
+                product_name: e.product_name,
+                previous_price: e.previous_price,
+                new_price: e.new_price,
+                reason: e.reason,
+              }))
+            );
+          } catch {
+            // Non-blocking audit log fallback
+          }
+        }
+      }
+    },
+    [isDemoMode, organization]
+  );
+
+  const addProduct = useCallback(
+    async (
+      input: Omit<
+        Product,
+        'id' | 'organization_id' | 'created_at' | 'updated_at'
+      >
+    ): Promise<Product | null> => {
+      if (!organization) return null;
+
+      const allowed = await checkBackendEntitlement('create_product', 1);
+      if (!allowed) return null;
+
+      if (isDemoMode) {
+        const created: Product = {
+          ...input,
+          id: generateId('prod'),
+          organization_id: organization.id,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        };
+        setProducts((prev) => [created, ...prev]);
+        addToast({
+          type: 'success',
+          title: 'Produto salvo no catálogo',
+          description: created.name,
+        });
+        return created;
+      }
+
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) return null;
+
+      try {
+        const { data, error } = await supabase
+          .from('products')
+          .insert({ ...input, organization_id: organization.id })
+          .select()
+          .single();
+
+        if (error || !data) {
+          addToast({
+            type: 'error',
+            title: 'Erro ao salvar produto',
+            description: formatSupabaseError(error),
+          });
+          return null;
+        }
+
+        const created: Product = {
+          ...data,
+          cmv: Number(data.cmv),
+          packaging_cost: Number(data.packaging_cost),
+          labor_cost: Number(data.labor_cost),
+          commission_rate: Number(data.commission_rate),
+          payment_fee_rate: Number(data.payment_fee_rate),
+          anticipation_fee_rate: Number(data.anticipation_fee_rate),
+          fixed_fee: Number(data.fixed_fee),
+          tax_rate: Number(data.tax_rate),
+          selling_price: Number(data.selling_price),
+          desired_margin: Number(data.desired_margin),
+          monthly_units_sold: Number(data.monthly_units_sold),
+        };
+
+        setProducts((prev) => [created, ...prev]);
+        addToast({
+          type: 'success',
+          title: 'Produto salvo no catálogo',
+          description: created.name,
+        });
+        return created;
+      } catch (err) {
+        addToast({
+          type: 'error',
+          title: 'Erro de conexão',
+          description: formatSupabaseError(err),
+        });
+        return null;
+      }
+    },
+    [addToast, checkBackendEntitlement, isDemoMode, organization]
+  );
+
+  const updateProduct = useCallback(
+    async (id: string, patch: Partial<Product>, adjustmentReason?: string) => {
+      const existing = products.find((p) => p.id === id);
+
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.id === id
+            ? { ...p, ...patch, updated_at: new Date().toISOString() }
+            : p
+        )
+      );
+
+      if (
+        existing &&
+        typeof patch.selling_price === 'number' &&
+        Math.abs(patch.selling_price - existing.selling_price) >= 0.01
+      ) {
+        await recordPriceAdjustments([
+          {
+            product_id: existing.id,
+            product_name: existing.name,
+            previous_price: existing.selling_price,
+            new_price: patch.selling_price,
+            reason: adjustmentReason || 'Edição manual de preço',
+          },
+        ]);
+      }
+
+      if (!isDemoMode) {
+        const supabase = createSupabaseBrowserClient();
+        if (supabase) {
+          try {
+            const { error } = await supabase
+              .from('products')
+              .update({ ...patch, updated_at: new Date().toISOString() })
+              .eq('id', id);
+            if (error) {
+              addToast({
+                type: 'error',
+                title: 'Erro ao atualizar produto',
+                description: formatSupabaseError(error),
+              });
+              return;
+            }
+          } catch (err) {
+            addToast({
+              type: 'error',
+              title: 'Erro de conexão',
+              description: formatSupabaseError(err),
+            });
+            return;
+          }
+        }
+      }
+      addToast({ type: 'success', title: 'Produto atualizado' });
+    },
+    [addToast, isDemoMode, products, recordPriceAdjustments]
+  );
+
+  const bulkUpdateProducts = useCallback(
+    async (
+      updates: Array<{ id: string; patch: Partial<Product> }>,
+      reason = 'Aplicar Preço Sugerido em Lote'
+    ): Promise<number> => {
+      if (updates.length === 0) return 0;
+      const now = new Date().toISOString();
+      const map = new Map(updates.map((u) => [u.id, u.patch]));
+
+      const adjustmentEntries: Array<{
+        product_id: string;
+        product_name: string;
+        previous_price: number;
+        new_price: number;
+        reason: string;
+      }> = [];
+
+      products.forEach((p) => {
+        const patch = map.get(p.id);
+        if (
+          patch &&
+          typeof patch.selling_price === 'number' &&
+          Math.abs(patch.selling_price - p.selling_price) >= 0.01
+        ) {
+          adjustmentEntries.push({
+            product_id: p.id,
+            product_name: p.name,
+            previous_price: p.selling_price,
+            new_price: patch.selling_price,
+            reason,
+          });
+        }
+      });
+
+      setProducts((prev) =>
+        prev.map((p) => {
+          const patch = map.get(p.id);
+          return patch ? { ...p, ...patch, updated_at: now } : p;
+        })
+      );
+
+      if (!isDemoMode) {
+        const supabase = createSupabaseBrowserClient();
+        if (supabase) {
+          try {
+            await Promise.all(
+              updates.map(({ id, patch }) =>
+                supabase
+                  .from('products')
+                  .update({ ...patch, updated_at: now })
+                  .eq('id', id)
+              )
+            );
+          } catch (err) {
+            addToast({
+              type: 'error',
+              title: 'Erro ao salvar reajuste em lote',
+              description: formatSupabaseError(err),
+            });
+          }
+        }
+      }
+
+      if (adjustmentEntries.length > 0) {
+        await recordPriceAdjustments(adjustmentEntries);
+      }
+
+      addToast({
+        type: 'success',
+        title: `${updates.length} ${updates.length === 1 ? 'preço atualizado' : 'preços atualizados'} em lote`,
+        description: 'Reajuste registrado no histórico de auditoria.',
+      });
+      return updates.length;
+    },
+    [addToast, isDemoMode, products, recordPriceAdjustments]
+  );
+
+  const deleteProduct = useCallback(
+    async (id: string) => {
+      const target = products.find((p) => p.id === id);
+      setProducts((prev) => prev.filter((p) => p.id !== id));
+
+      if (!isDemoMode) {
+        const supabase = createSupabaseBrowserClient();
+        if (supabase) {
+          try {
+            const { error } = await supabase
+              .from('products')
+              .delete()
+              .eq('id', id);
+            if (error) {
+              addToast({
+                type: 'error',
+                title: 'Erro ao excluir produto',
+                description: formatSupabaseError(error),
+              });
+              return;
+            }
+          } catch (err) {
+            addToast({
+              type: 'error',
+              title: 'Erro de conexão',
+              description: formatSupabaseError(err),
+            });
+            return;
+          }
+        }
+      }
+      addToast({
+        type: 'success',
+        title: 'Produto excluído',
+        description: target?.name,
+      });
+    },
+    [addToast, isDemoMode, products]
+  );
+
+  const bulkImportProducts = useCallback(
+    async (
+      items: Array<
+        Omit<Product, 'id' | 'organization_id' | 'created_at' | 'updated_at'>
+      >
+    ): Promise<number> => {
+      if (!organization || items.length === 0) return 0;
+
+      const allowed = await checkBackendEntitlement(
+        'import_products',
+        items.length
+      );
+      if (!allowed) return 0;
+
+      if (isDemoMode) {
+        const created = items.map((item) => ({
+          ...item,
+          id: generateId('prod'),
+          organization_id: organization.id,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }));
+        setProducts((prev) => [...created, ...prev]);
+        addToast({
+          type: 'success',
+          title: `${created.length} produtos importados`,
+          description: 'Catálogo atualizado com recálculo automático de margens.',
+        });
+        return created.length;
+      }
+
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) return 0;
+
+      try {
+        const payload = items.map((item) => ({
+          ...item,
+          organization_id: organization.id,
+        }));
+
+        const { data, error } = await supabase
+          .from('products')
+          .insert(payload)
+          .select();
+
+        if (error || !data) {
+          addToast({
+            type: 'error',
+            title: 'Erro ao importar CSV',
+            description: formatSupabaseError(error),
+          });
+          return 0;
+        }
+
+        const normalized: Product[] = data.map((p) => ({
+          ...p,
+          cmv: Number(p.cmv),
+          packaging_cost: Number(p.packaging_cost),
+          labor_cost: Number(p.labor_cost),
+          commission_rate: Number(p.commission_rate),
+          payment_fee_rate: Number(p.payment_fee_rate),
+          anticipation_fee_rate: Number(p.anticipation_fee_rate),
+          fixed_fee: Number(p.fixed_fee),
+          tax_rate: Number(p.tax_rate),
+          selling_price: Number(p.selling_price),
+          desired_margin: Number(p.desired_margin),
+          monthly_units_sold: Number(p.monthly_units_sold),
+        }));
+
+        setProducts((prev) => [...normalized, ...prev]);
+        addToast({
+          type: 'success',
+          title: `${normalized.length} produtos importados`,
+        });
+        return normalized.length;
+      } catch (err) {
+        addToast({
+          type: 'error',
+          title: 'Erro ao importar CSV',
+          description: formatSupabaseError(err),
+        });
+        return 0;
+      }
+    },
+    [addToast, checkBackendEntitlement, isDemoMode, organization]
+  );
+
+  const addChannel = useCallback(
+    async (input: Omit<SalesChannel, 'id' | 'organization_id'>) => {
+      if (!organization) return;
+
+      if (isDemoMode) {
+        const created: SalesChannel = {
+          ...input,
+          id: generateId('ch'),
+          organization_id: organization.id,
+        };
+        setChannels((prev) => [...prev, created]);
+        addToast({
+          type: 'success',
+          title: 'Canal de venda adicionado',
+          description: created.name,
+        });
+        return;
+      }
+
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) return;
+      try {
+        const { data, error } = await supabase
+          .from('sales_channels')
+          .insert({ ...input, organization_id: organization.id })
+          .select()
+          .single();
+
+        if (error || !data) {
+          addToast({
+            type: 'error',
+            title: 'Erro ao adicionar canal',
+            description: formatSupabaseError(error),
+          });
+          return;
+        }
+
+        setChannels((prev) => [
+          ...prev,
+          {
+            ...data,
+            commission_rate: Number(data.commission_rate),
+            payment_fee_rate: Number(data.payment_fee_rate),
+            anticipation_fee_rate: Number(data.anticipation_fee_rate),
+            fixed_fee: Number(data.fixed_fee),
+          },
+        ]);
+        addToast({
+          type: 'success',
+          title: 'Canal de venda adicionado',
+          description: data.name,
+        });
+      } catch (err) {
+        addToast({
+          type: 'error',
+          title: 'Erro ao adicionar canal',
+          description: formatSupabaseError(err),
+        });
+      }
+    },
+    [addToast, isDemoMode, organization]
+  );
+
+  const updateChannel = useCallback(
+    async (id: string, patch: Partial<SalesChannel>) => {
+      setChannels((prev) =>
+        prev.map((c) => (c.id === id ? { ...c, ...patch } : c))
+      );
+      if (!isDemoMode) {
+        const supabase = createSupabaseBrowserClient();
+        if (supabase) {
+          try {
+            const { error } = await supabase
+              .from('sales_channels')
+              .update(patch)
+              .eq('id', id);
+            if (error) {
+              addToast({
+                type: 'error',
+                title: 'Erro ao atualizar canal',
+                description: formatSupabaseError(error),
+              });
+              return;
+            }
+          } catch (err) {
+            addToast({
+              type: 'error',
+              title: 'Erro ao atualizar canal',
+              description: formatSupabaseError(err),
+            });
+            return;
+          }
+        }
+      }
+      addToast({ type: 'success', title: 'Preset de canal atualizado' });
+    },
+    [addToast, isDemoMode]
+  );
+
+  const deleteChannel = useCallback(
+    async (id: string) => {
+      setChannels((prev) => prev.filter((c) => c.id !== id));
+      if (!isDemoMode) {
+        const supabase = createSupabaseBrowserClient();
+        if (supabase) {
+          try {
+            const { error } = await supabase
+              .from('sales_channels')
+              .delete()
+              .eq('id', id);
+            if (error) {
+              addToast({
+                type: 'error',
+                title: 'Erro ao remover canal',
+                description: formatSupabaseError(error),
+              });
+              return;
+            }
+          } catch (err) {
+            addToast({
+              type: 'error',
+              title: 'Erro ao remover canal',
+              description: formatSupabaseError(err),
+            });
+            return;
+          }
+        }
+      }
+      addToast({ type: 'success', title: 'Canal removido' });
+    },
+    [addToast, isDemoMode]
+  );
+
+  const addFixedCost = useCallback(
+    async (input: Omit<FixedCost, 'id' | 'organization_id'>) => {
+      if (!organization) return;
+
+      if (isDemoMode) {
+        const created: FixedCost = {
+          ...input,
+          id: generateId('fc'),
+          organization_id: organization.id,
+        };
+        setFixedCosts((prev) => [...prev, created]);
+        addToast({
+          type: 'success',
+          title: 'Custo fixo adicionado',
+          description: created.name,
+        });
+        return;
+      }
+
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) return;
+      try {
+        const { data, error } = await supabase
+          .from('fixed_costs')
+          .insert({ ...input, organization_id: organization.id })
+          .select()
+          .single();
+
+        if (error || !data) {
+          addToast({
+            type: 'error',
+            title: 'Erro ao adicionar custo fixo',
+            description: formatSupabaseError(error),
+          });
+          return;
+        }
+
+        setFixedCosts((prev) => [
+          ...prev,
+          { ...data, monthly_amount: Number(data.monthly_amount) },
+        ]);
+        addToast({
+          type: 'success',
+          title: 'Custo fixo adicionado',
+          description: data.name,
+        });
+      } catch (err) {
+        addToast({
+          type: 'error',
+          title: 'Erro ao adicionar custo fixo',
+          description: formatSupabaseError(err),
+        });
+      }
+    },
+    [addToast, isDemoMode, organization]
+  );
+
+  const updateFixedCost = useCallback(
+    async (id: string, patch: Partial<FixedCost>) => {
+      setFixedCosts((prev) =>
+        prev.map((fc) => (fc.id === id ? { ...fc, ...patch } : fc))
+      );
+      if (!isDemoMode) {
+        const supabase = createSupabaseBrowserClient();
+        if (supabase) {
+          try {
+            const { error } = await supabase
+              .from('fixed_costs')
+              .update(patch)
+              .eq('id', id);
+            if (error) {
+              addToast({
+                type: 'error',
+                title: 'Erro ao atualizar custo fixo',
+                description: formatSupabaseError(error),
+              });
+              return;
+            }
+          } catch (err) {
+            addToast({
+              type: 'error',
+              title: 'Erro ao atualizar custo fixo',
+              description: formatSupabaseError(err),
+            });
+            return;
+          }
+        }
+      }
+      addToast({ type: 'success', title: 'Custo fixo atualizado' });
+    },
+    [addToast, isDemoMode]
+  );
+
+  const deleteFixedCost = useCallback(
+    async (id: string) => {
+      setFixedCosts((prev) => prev.filter((fc) => fc.id !== id));
+      if (!isDemoMode) {
+        const supabase = createSupabaseBrowserClient();
+        if (supabase) {
+          try {
+            const { error } = await supabase
+              .from('fixed_costs')
+              .delete()
+              .eq('id', id);
+            if (error) {
+              addToast({
+                type: 'error',
+                title: 'Erro ao excluir custo fixo',
+                description: formatSupabaseError(error),
+              });
+              return;
+            }
+          } catch (err) {
+            addToast({
+              type: 'error',
+              title: 'Erro ao excluir custo fixo',
+              description: formatSupabaseError(err),
+            });
+            return;
+          }
+        }
+      }
+      addToast({ type: 'success', title: 'Custo fixo excluído' });
+    },
+    [addToast, isDemoMode]
+  );
+
+  const totalMonthlyFixedCosts = useMemo(
+    () =>
+      fixedCosts
+        .filter((f) => f.active)
+        .reduce((acc, item) => acc + (Number(item.monthly_amount) || 0), 0),
+    [fixedCosts]
+  );
+
+  const allocatedFixedCostPerUnit = useMemo(() => {
+    if (!organization?.include_fixed_cost_allocation) return 0;
+    const totalSold = products.reduce(
+      (sum, p) => sum + (Number(p.monthly_units_sold) || 0),
+      0
+    );
+    const divisor = Math.max(
+      totalSold,
+      organization.monthly_sales_estimate || 1
+    );
+    return totalMonthlyFixedCosts / divisor;
+  }, [organization, products, totalMonthlyFixedCosts]);
+
+  const value: AppContextValue = {
+    user,
+    isDemoMode,
+    isAuthenticated: Boolean(user || isDemoMode),
+    isLoading,
+    supabaseEnabled,
+    theme,
+    toggleTheme,
+    organization,
+    activePlanTier,
+    planLimits,
+    activatePlan,
+    channels,
+    fixedCosts,
+    products,
+    priceAdjustments,
+    reconciliations,
+    saveReconciliation,
+    demoExportsUsed,
+    demoLimits: DEMO_LIMITS,
+    trackExport,
+    leadModalOpen,
+    leadModalPlan,
+    openLeadModal,
+    closeLeadModal,
+    submitCommercialLead,
+    totalMonthlyFixedCosts,
+    allocatedFixedCostPerUnit,
+    toasts,
+    addToast,
+    removeToast,
+    enterDemoMode,
+    resetDemoData,
+    signIn,
+    signUp,
+    signOut,
+    completeOnboarding,
+    updateOrganization,
+    addProduct,
+    updateProduct,
+    bulkUpdateProducts,
+    deleteProduct,
+    bulkImportProducts,
+    addChannel,
+    updateChannel,
+    deleteChannel,
+    addFixedCost,
+    updateFixedCost,
+    deleteFixedCost,
+  };
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) {
+    throw new Error('useApp deve ser usado dentro de AppProvider');
+  }
+  return ctx;
+}
