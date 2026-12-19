@@ -85,8 +85,7 @@ export default function ComoFuncionaPage() {
       router.push('/dashboard');
       return;
     }
-    enterDemoMode();
-    router.push('/dashboard');
+    router.push('/entrar?mode=signup');
   };
 
   return (

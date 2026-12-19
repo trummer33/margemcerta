@@ -35,12 +35,6 @@ export default function TermosPage() {
           ],
         },
         {
-          title: 'Modo Demonstração',
-          paragraphs: [
-            'O Modo Demonstração usa dados fictícios, fica salvo apenas no seu navegador e pode ser apagado a qualquer momento. Não use o modo demonstração para guardar informações reais.',
-          ],
-        },
-        {
           title: 'Planos e pagamento',
           paragraphs: [
             <>

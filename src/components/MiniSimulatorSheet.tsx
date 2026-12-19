@@ -119,11 +119,8 @@ export function MiniSimulatorSheet({
     if (typeof window !== 'undefined') {
       localStorage.setItem(PENDING_SIM_STORAGE_KEY, JSON.stringify(scenario));
     }
-    if (!isAuthenticated) {
-      enterDemoMode();
-    }
     onClose();
-    router.push('/simulador');
+    router.push(isAuthenticated ? '/simulador' : '/entrar?mode=signup');
   };
 
   return (

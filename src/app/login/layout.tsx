@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Entrar ou Testar Grátis',
   description:
-    'Simule seu preço ideal ao vivo no iFood, Mercado Livre, Shopee e Balcão ou teste o MargemCerta no Modo Demonstração com 8 produtos reais.',
+    'Simule seu preço ideal ao vivo no iFood, Mercado Livre, Shopee e Balcão. Crie sua conta grátis.',
   openGraph: {
     title: 'MargemCerta — Simule sua Margem Líquida ao Vivo',
     description:

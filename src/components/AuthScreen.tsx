@@ -27,7 +27,9 @@ function AuthContent() {
     enterDemoMode,
   } = useApp();
 
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup'>(
+    searchParams.get('mode') === 'signup' ? 'signup' : 'login'
+  );
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -203,37 +205,6 @@ function AuthContent() {
                 <ArrowRight className="h-4 w-4" />
               </motion.button>
             </form>
-
-            <div className="my-5 flex items-center gap-3">
-              <div className="h-px flex-1 bg-black/[0.08] dark:bg-white/[0.1]" />
-              <span className="text-[11px] text-zinc-500">ou teste agora</span>
-              <div className="h-px flex-1 bg-black/[0.08] dark:bg-white/[0.1]" />
-            </div>
-
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.96 }}
-              onClick={handleDemo}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-black/[0.08] bg-white/60 py-2.5 text-xs font-medium text-[#1D1D1F] backdrop-blur-xl transition hover:bg-white/85 dark:border-white/15 dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-white/[0.14]"
-            >
-              <PlayCircle className="h-4 w-4 text-[#0071E3] dark:text-[#0A84FF]" />
-              Entrar no Modo Demonstração (8 produtos)
-            </motion.button>
-
-            <div className="mt-4 flex items-center justify-between text-xs text-zinc-500">
-              <button
-                type="button"
-                onClick={handleOnboardingPreview}
-                className="inline-flex items-center gap-1 transition hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                Testar Onboarding
-              </button>
-              <span className="inline-flex items-center gap-1">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#16A34A] dark:text-[#30D158]" />
-                Sem cartão
-              </span>
-            </div>
 
             {/* Protected Admin Diagnostics (?admin=1) */}
             {isAdminPanel && (

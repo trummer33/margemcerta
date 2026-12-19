@@ -135,10 +135,7 @@ export default function CanaisPage() {
         })
       );
     }
-    if (!isAuthenticated) {
-      enterDemoMode();
-    }
-    router.push('/simulador');
+    router.push(isAuthenticated ? '/simulador' : '/entrar?mode=signup');
   };
 
   return (
