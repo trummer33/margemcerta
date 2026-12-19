@@ -1,9 +1,27 @@
 # MargemCerta
 
-Plataforma SaaS B2B de **Precificação Inteligente (Markup Divisor)**, **Reconciliação de Taxas de Canais** e **Controle de Margem Líquida** para restaurantes (iFood/delivery), lojas físicas e sellers (Mercado Livre e Shopee).
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Live Demo](https://img.shields.io/badge/Demo-margemcerta--six.vercel.app-0071E3)](https://margemcerta-six.vercel.app)
 
-- **Stack:** Next.js 15 (App Router) · TypeScript · Tailwind CSS · Lucide React · Recharts · Supabase (PostgreSQL + Auth + RLS)
+Plataforma SaaS B2B **open source** de **Precificação Inteligente (Markup Divisor)**, **Reconciliação de Taxas de Canais** e **Controle de Margem Líquida** para restaurantes (iFood/delivery), lojas físicas e sellers (Mercado Livre e Shopee).
+
+- **Demo ao vivo:** https://margemcerta-six.vercel.app
+- **Stack:** Next.js 15 (App Router) · TypeScript · Tailwind CSS · Framer Motion · Lucide React · Recharts · Supabase (PostgreSQL + Auth + RLS)
 - **Idioma e Moeda:** 100% pt-BR (BRL / R$)
+
+---
+
+## Rodando localmente
+
+```bash
+git clone https://github.com/trummer33/margemcerta.git
+cd margemcerta
+npm install
+cp .env.local.example .env.local # opcional (Supabase / Stripe / Pix)
+npm run dev
+```
+
+Acesse `http://localhost:8080`.
 
 ---
 
@@ -54,3 +72,13 @@ CLOUDSDK_CORE_INTERACTIVE_UX_STYLE=OFF gcloud alpha run deploy margemcerta \
 # 3. Executar suíte E2E contra a URL publicada
 E2E_BASE_URL=https://<sua-url-cloud-run> npm run test:e2e
 ```
+
+---
+
+## Contribuindo
+
+Contribuições são muito bem-vindas! Veja o guia em [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licença
+
+Distribuído sob a licença **MIT**. Consulte [LICENSE](LICENSE) para mais informações.
