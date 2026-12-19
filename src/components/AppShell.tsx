@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Calculator,
   ChevronLeft,
@@ -16,7 +17,6 @@ import {
   Package,
   RotateCcw,
   Settings,
-  Sparkles,
   Sun,
   TrendingUp,
   X,
@@ -24,14 +24,15 @@ import {
 import { useApp } from '@/context/AppContext';
 import { OnboardingModal } from '@/components/OnboardingModal';
 import { LeadCaptureModal } from '@/components/LeadCaptureModal';
+import { ThemeSwitch } from '@/components/ThemeSwitch';
 
 const NAV_ITEMS = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/simulador', label: 'Simulador Cirúrgico', icon: Calculator },
-  { href: '/produtos', label: 'Catálogo de Produtos', icon: Package },
-  { href: '/auditoria', label: 'Auditoria & PDF', icon: FileText },
-  { href: '/configuracoes', label: 'Canais e Custos Fixos', icon: Settings },
-  { href: '/precos', label: 'Planos & Upgrade', icon: CreditCard },
+  { href: '/simulador', label: 'Simulador', icon: Calculator },
+  { href: '/produtos', label: 'Produtos', icon: Package },
+  { href: '/auditoria', label: 'Auditoria', icon: FileText },
+  { href: '/configuracoes', label: 'Configurações', icon: Settings },
+  { href: '/precos', label: 'Planos', icon: CreditCard },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -43,8 +44,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     isDemoMode,
     organization,
     user,
-    theme,
-    toggleTheme,
     signOut,
     resetDemoData,
   } = useApp();
@@ -54,7 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.replace('/login');
+      router.replace('/entrar');
     }
   }, [isAuthenticated, isLoading, router]);
 
@@ -64,29 +63,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isLoading || !isAuthenticated) {
     return (
-      <div className="flex min-h-screen bg-[#F8FAFC] dark:bg-[#0A0A0B]">
-        <div className="hidden w-64 border-r border-zinc-200 p-4 dark:border-zinc-800 lg:block">
-          <div className="h-8 w-36 animate-pulse rounded-lg bg-zinc-200 dark:bg-zinc-800" />
+      <div className="flex min-h-screen">
+        <div className="glass-chrome hidden w-56 border-r p-4 lg:block">
+          <div className="h-7 w-28 animate-pulse rounded-lg bg-black/10 dark:bg-white/10" />
           <div className="mt-8 space-y-2">
-            {[1, 2, 3, 4].map((i) => (
+            {[1, 2, 3, 4, 5].map((i) => (
               <div
                 key={i}
-                className="h-10 w-full animate-pulse rounded-xl bg-zinc-200/70 dark:bg-zinc-900"
+                className="h-9 w-full animate-pulse rounded-xl bg-black/[0.06] dark:bg-white/[0.06]"
               />
             ))}
           </div>
         </div>
-        <div className="flex-1 p-6 lg:p-8">
-          <div className="h-8 w-56 animate-pulse rounded-lg bg-zinc-200 dark:bg-zinc-800" />
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="h-28 animate-pulse rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#111113]"
-              />
-            ))}
+        <div className="flex-1 p-6 lg:p-10">
+          <div className="mx-auto max-w-6xl space-y-6">
+            <div className="h-8 w-48 animate-pulse rounded-lg bg-black/10 dark:bg-white/10" />
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="glass-panel h-28 animate-pulse"
+                />
+              ))}
+            </div>
+            <div className="glass-panel h-80 animate-pulse" />
           </div>
-          <div className="mt-6 h-80 animate-pulse rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#111113]" />
         </div>
       </div>
     );
@@ -94,35 +95,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const handleLogout = async () => {
     await signOut();
-    router.replace('/login');
+    router.replace('/entrar');
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC] text-zinc-900 dark:bg-[#0A0A0B] dark:text-zinc-100">
+    <div className="flex min-h-screen text-[#1D1D1F] dark:text-[#F5F5F7]">
       <OnboardingModal />
       <LeadCaptureModal />
 
-      {/* Desktop Sidebar */}
+      {/* Frosted Liquid Glass Desktop Sidebar */}
       <aside
-        className={`hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 z-30 border-r border-zinc-200 bg-white transition-all duration-200 dark:border-zinc-800 dark:bg-[#111113] ${
-          collapsed ? 'lg:w-[76px]' : 'lg:w-64'
+        className={`glass-chrome hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 z-30 border-r transition-all duration-200 ${
+          collapsed ? 'lg:w-[68px]' : 'lg:w-56'
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-zinc-200 px-4 dark:border-zinc-800">
+        <div className="flex h-14 items-center justify-between px-4">
           <Link
             href="/dashboard"
             className="flex items-center gap-2.5 overflow-hidden"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-zinc-950 shadow-sm shadow-emerald-500/20">
-              <TrendingUp className="h-5 w-5 stroke-[2.5]" />
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0071E3] text-white shadow-sm dark:bg-[#0A84FF]">
+              <TrendingUp className="h-4 w-4 stroke-[2.4]" />
             </div>
             {!collapsed && (
               <div className="min-w-0">
-                <span className="block truncate text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+                <span className="block truncate text-sm font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
                   MargemCerta
-                </span>
-                <span className="block truncate text-[11px] text-zinc-500 dark:text-zinc-400">
-                  {organization?.name || 'Precificação Inteligente'}
                 </span>
               </div>
             )}
@@ -130,7 +128,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <button
             onClick={() => setCollapsed((c) => !c)}
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+            className="rounded-lg p-1 text-zinc-500 transition hover:bg-black/[0.06] hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-[#F5F5F7]"
             aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
           >
             {collapsed ? (
@@ -141,28 +139,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
 
-        {isDemoMode && !collapsed && (
-          <div className="mx-3 mt-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-2.5">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                <Sparkles className="h-3.5 w-3.5" />
-                Modo Demonstração
-              </span>
-              <button
-                onClick={resetDemoData}
-                title="Restaurar dados originais"
-                className="rounded p-1 text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
-            </div>
-            <p className="mt-1 text-[11px] leading-snug text-zinc-600 dark:text-zinc-400">
-              Alterações salvas localmente no navegador.
+        {!collapsed && organization?.name && (
+          <div className="px-4 pb-2">
+            <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+              {organization.name}
             </p>
           </div>
         )}
 
-        <nav className="flex-1 space-y-1 p-3">
+        <nav className="flex-1 space-y-1 px-2.5 py-2">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active =
@@ -172,174 +157,180 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 title={collapsed ? item.label : undefined}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium transition-all ${
                   active
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                    : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-zinc-100'
+                    ? 'bg-white/75 text-[#1D1D1F] shadow-sm dark:bg-white/[0.12] dark:text-[#F5F5F7]'
+                    : 'text-zinc-600 hover:bg-white/40 hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-[#F5F5F7]'
                 } ${collapsed ? 'justify-center px-0' : ''}`}
               >
-                <Icon className="h-5 w-5 shrink-0" />
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${
+                    active
+                      ? 'text-[#0071E3] dark:text-[#0A84FF]'
+                      : 'text-zinc-500 dark:text-zinc-400'
+                  }`}
+                />
                 {!collapsed && <span className="truncate">{item.label}</span>}
               </Link>
             );
           })}
         </nav>
 
-        <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
-          {!collapsed && (
-            <div className="mb-2 truncate px-2 text-xs text-zinc-500 dark:text-zinc-400">
-              {user?.email}
+        <div className="space-y-2.5 border-t border-black/[0.06] p-2.5 dark:border-white/[0.08]">
+          {isDemoMode && !collapsed && (
+            <div className="glass-subpanel flex items-center justify-between px-2.5 py-1.5 text-[11px] text-zinc-600 dark:text-zinc-400">
+              <span>Modo Demo</span>
+              <button
+                onClick={resetDemoData}
+                title="Restaurar dados originais"
+                className="text-zinc-500 transition hover:text-[#0071E3] dark:hover:text-[#0A84FF]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+              </button>
             </div>
           )}
-          <div
-            className={`flex items-center gap-2 ${collapsed ? 'flex-col' : 'justify-between'}`}
-          >
-            <button
-              onClick={toggleTheme}
-              title={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
-              className="flex items-center gap-2 rounded-xl border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800"
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4 text-amber-400" />
-              ) : (
-                <Moon className="h-4 w-4 text-zinc-700" />
-              )}
-              {!collapsed && <span>{theme === 'dark' ? 'Claro' : 'Escuro'}</span>}
-            </button>
 
-            <button
-              onClick={handleLogout}
-              title="Sair"
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-zinc-500 hover:bg-red-500/10 hover:text-red-500 dark:text-zinc-400"
-            >
-              <LogOut className="h-4 w-4" />
-              {!collapsed && <span>Sair</span>}
-            </button>
-          </div>
+          {!collapsed && user?.email && (
+            <p className="truncate px-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+              {user.email}
+            </p>
+          )}
+
+          {!collapsed && (
+            <div className="flex justify-center">
+              <ThemeSwitch layoutGroup="sidebar-theme-pill" />
+            </div>
+          )}
+
+          <button
+            onClick={handleLogout}
+            title="Sair"
+            className={`flex w-full items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-[#DC2626]/10 hover:text-[#DC2626] dark:text-zinc-400 dark:hover:bg-[#FF453A]/15 dark:hover:text-[#FF453A] ${
+              collapsed ? 'justify-center' : 'justify-center'
+            }`}
+          >
+            <LogOut className="h-4 w-4" />
+            {!collapsed && <span>Sair da conta</span>}
+          </button>
         </div>
       </aside>
 
-      {/* Mobile Header */}
-      <div className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between border-b border-zinc-200 bg-white/95 px-4 backdrop-blur-md dark:border-zinc-800 dark:bg-[#111113]/95 lg:hidden">
-        <div className="flex items-center gap-2.5">
+      {/* Mobile Glass Header */}
+      <div className="no-print glass-chrome fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between border-b px-3.5 lg:hidden">
+        <div className="flex min-w-0 items-center gap-2">
           <button
             onClick={() => setMobileOpen(true)}
-            className="rounded-lg p-1.5 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className="rounded-xl p-1.5 text-zinc-600 transition hover:bg-black/[0.06] dark:text-zinc-300 dark:hover:bg-white/10"
             aria-label="Abrir menu"
           >
             <Menu className="h-5 w-5" />
           </button>
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500 text-zinc-950">
-              <TrendingUp className="h-4 w-4 stroke-[2.5]" />
+          <Link href="/dashboard" className="flex min-w-0 items-center gap-2">
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#0071E3] text-white dark:bg-[#0A84FF]">
+              <TrendingUp className="h-3.5 w-3.5 stroke-[2.4]" />
             </div>
-            <span className="text-sm font-bold tracking-tight">MargemCerta</span>
+            <span className="truncate text-sm font-bold tracking-tight">
+              MargemCerta
+            </span>
           </Link>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          {isDemoMode && (
-            <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-500">
-              Demo
-            </span>
-          )}
-          <button
-            onClick={toggleTheme}
-            className="rounded-lg p-2 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
-            aria-label="Alternar tema"
-          >
-            {theme === 'dark' ? (
-              <Sun className="h-4 w-4 text-amber-400" />
-            ) : (
-              <Moon className="h-4 w-4" />
-            )}
-          </button>
-        </div>
+        <ThemeSwitch compact layoutGroup="mobile-app-theme-pill" />
       </div>
 
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={() => setMobileOpen(false)}
-          />
-          <div className="relative z-10 flex w-72 max-w-[85vw] flex-col bg-white shadow-2xl dark:bg-[#111113]">
-            <div className="flex h-14 items-center justify-between border-b border-zinc-200 px-4 dark:border-zinc-800">
-              <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500 text-zinc-950">
-                  <TrendingUp className="h-4 w-4 stroke-[2.5]" />
+      {/* Animated Frosted Glass Mobile Drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 bg-black/25 backdrop-blur-sm"
+              onClick={() => setMobileOpen(false)}
+            />
+            <motion.div
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'spring', stiffness: 340, damping: 32 }}
+              className="glass-chrome relative z-10 flex w-64 max-w-[82vw] flex-col border-r"
+            >
+              <div className="flex h-14 items-center justify-between border-b border-black/[0.06] px-4 dark:border-white/[0.08]">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0071E3] text-white dark:bg-[#0A84FF]">
+                    <TrendingUp className="h-3.5 w-3.5 stroke-[2.4]" />
+                  </div>
+                  <span className="text-sm font-semibold">MargemCerta</span>
                 </div>
-                <span className="text-sm font-bold">MargemCerta</span>
-              </div>
-              <button
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                aria-label="Fechar menu"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {isDemoMode && (
-              <div className="mx-3 mt-3 flex items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2">
-                <span className="text-xs font-medium text-emerald-500">
-                  Modo Demonstração
-                </span>
                 <button
-                  onClick={resetDemoData}
-                  className="text-xs font-medium text-emerald-500 underline"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-xl p-1.5 text-zinc-500 transition hover:bg-black/[0.06] dark:text-zinc-400 dark:hover:bg-white/10"
+                  aria-label="Fechar menu"
                 >
-                  Resetar
+                  <X className="h-5 w-5" />
                 </button>
               </div>
-            )}
 
-            <nav className="flex-1 space-y-1 p-3">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active =
-                  pathname === item.href || pathname.startsWith(`${item.href}/`);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${
-                      active
-                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                        : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800'
-                    }`}
+              <nav className="flex-1 space-y-1 p-3">
+                {NAV_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  const active =
+                    pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                        active
+                          ? 'bg-white/75 text-[#1D1D1F] shadow-sm dark:bg-white/[0.12] dark:text-[#F5F5F7]'
+                          : 'text-zinc-600 hover:bg-white/40 dark:text-zinc-400 dark:hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <Icon
+                        className={`h-4 w-4 ${
+                          active
+                            ? 'text-[#0071E3] dark:text-[#0A84FF]'
+                            : 'text-zinc-500 dark:text-zinc-400'
+                        }`}
+                      />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+
+              <div className="border-t border-black/[0.06] p-4 dark:border-white/[0.08]">
+                {isDemoMode && (
+                  <button
+                    onClick={resetDemoData}
+                    className="btn-apple-secondary mb-2.5 w-full py-2 text-xs"
                   >
-                    <Icon className="h-5 w-5" />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-
-            <div className="border-t border-zinc-200 p-4 dark:border-zinc-800">
-              <p className="mb-3 truncate text-xs text-zinc-500 dark:text-zinc-400">
-                {user?.email}
-              </p>
-              <button
-                onClick={handleLogout}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 py-2 text-xs font-medium text-red-500 hover:bg-red-500/10 dark:border-zinc-800"
-              >
-                <LogOut className="h-4 w-4" />
-                Sair da conta
-              </button>
-            </div>
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Restaurar dados Demo
+                  </button>
+                )}
+                <button
+                  onClick={handleLogout}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#DC2626]/20 bg-[#DC2626]/10 py-2 text-xs font-medium text-[#DC2626] transition hover:bg-[#DC2626]/15 dark:border-[#FF453A]/25 dark:bg-[#FF453A]/10 dark:text-[#FF453A]"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Sair da conta
+                </button>
+              </div>
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
 
       {/* Main Content */}
       <main
         className={`min-w-0 flex-1 pt-14 transition-all duration-200 lg:pt-0 ${
-          collapsed ? 'lg:pl-[76px]' : 'lg:pl-64'
+          collapsed ? 'lg:pl-[68px]' : 'lg:pl-56'
         }`}
       >
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8 sm:py-8">
           {children}
         </div>
       </main>

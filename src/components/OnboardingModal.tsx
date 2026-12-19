@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   ArrowRight,
   Check,
@@ -101,22 +102,27 @@ export function OnboardingModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-xl rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-[#111113]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-md">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+        className="glass-panel w-full max-w-xl p-6 sm:p-7"
+      >
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-500">
+            <span className="inline-flex items-center rounded-full bg-[#0071E3]/12 px-2.5 py-0.5 text-xs font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
               Passo {step} de 2
             </span>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+            <h2 className="mt-2 text-xl font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
               {step === 1
                 ? 'Qual é o perfil do seu negócio?'
                 : 'Qual é a sua alíquota média de imposto?'}
             </h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
               {step === 1
                 ? 'Personalizamos os presets de taxas e simulações para a sua operação.'
-                : 'Usaremos essa alíquota como padrão no Simulador Cirúrgico.'}
+                : 'Usaremos essa alíquota como padrão no Simulador.'}
             </p>
           </div>
         </div>
@@ -124,7 +130,7 @@ export function OnboardingModal() {
         {step === 1 ? (
           <div className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              <label className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                 Nome da empresa ou loja
               </label>
               <input
@@ -132,7 +138,7 @@ export function OnboardingModal() {
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder="Ex: Burger House ou Loja Prime"
-                className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 outline-none focus:border-emerald-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
+                className="glass-input w-full px-3.5 py-2.5 text-sm"
               />
             </div>
 
@@ -146,29 +152,29 @@ export function OnboardingModal() {
                     onClick={() => setBusinessType(opt.value)}
                     className={`flex items-start gap-3.5 rounded-xl border p-4 text-left transition-all ${
                       selected
-                        ? 'border-emerald-500 bg-emerald-500/5 ring-1 ring-emerald-500/30'
-                        : 'border-zinc-200 hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700'
+                        ? 'border-[#0071E3] bg-[#0071E3]/[0.08] ring-1 ring-[#0071E3]/30 dark:border-[#0A84FF] dark:bg-[#0A84FF]/[0.12] dark:ring-[#0A84FF]/30'
+                        : 'border-black/[0.08] bg-white/40 hover:bg-white/65 dark:border-white/10 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]'
                     }`}
                   >
                     <div
                       className={`mt-0.5 rounded-lg p-2 ${
                         selected
-                          ? 'bg-emerald-500 text-white'
-                          : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400'
+                          ? 'bg-[#0071E3] text-white dark:bg-[#0A84FF]'
+                          : 'bg-black/[0.06] text-zinc-600 dark:bg-white/[0.08] dark:text-zinc-300'
                       }`}
                     >
                       {opt.icon}
                     </div>
                     <div className="flex-1">
-                      <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                      <p className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                         {opt.label}
                       </p>
-                      <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                      <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
                         {opt.desc}
                       </p>
                     </div>
                     {selected && (
-                      <Check className="h-5 w-5 text-emerald-500 shrink-0" />
+                      <Check className="h-5 w-5 shrink-0 text-[#0071E3] dark:text-[#0A84FF]" />
                     )}
                   </button>
                 );
@@ -179,7 +185,7 @@ export function OnboardingModal() {
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
+                className="btn-apple-primary px-5 py-2.5 text-sm"
               >
                 Continuar
                 <ArrowRight className="h-4 w-4" />
@@ -200,19 +206,19 @@ export function OnboardingModal() {
                     }
                     className={`flex items-center justify-between rounded-xl border p-4 text-left transition-all ${
                       selected
-                        ? 'border-emerald-500 bg-emerald-500/5 ring-1 ring-emerald-500/30'
-                        : 'border-zinc-200 hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700'
+                        ? 'border-[#0071E3] bg-[#0071E3]/[0.08] ring-1 ring-[#0071E3]/30 dark:border-[#0A84FF] dark:bg-[#0A84FF]/[0.12] dark:ring-[#0A84FF]/30'
+                        : 'border-black/[0.08] bg-white/40 hover:bg-white/65 dark:border-white/10 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]'
                     }`}
                   >
                     <div>
-                      <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                      <p className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                         {opt.label}
                       </p>
-                      <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                      <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
                         {opt.desc}
                       </p>
                     </div>
-                    <span className="ml-4 rounded-lg bg-zinc-100 px-2.5 py-1 font-mono text-xs font-semibold text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+                    <span className="ml-4 rounded-lg bg-black/[0.06] px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-[#1D1D1F] dark:bg-white/[0.1] dark:text-[#F5F5F7]">
                       {opt.suggestedRate.toFixed(1).replace('.', ',')}%
                     </span>
                   </button>
@@ -221,7 +227,7 @@ export function OnboardingModal() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              <label className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                 Alíquota média sobre a venda (%)
               </label>
               <input
@@ -231,7 +237,7 @@ export function OnboardingModal() {
                 onChange={(e) =>
                   setTaxRate(e.target.value.replace(/[^0-9.,]/g, ''))
                 }
-                className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 font-mono text-sm text-zinc-900 outline-none focus:border-emerald-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
+                className="glass-input w-full px-3.5 py-2.5 font-mono text-sm tabular-nums"
               />
             </div>
 
@@ -239,7 +245,7 @@ export function OnboardingModal() {
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="rounded-xl border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
+                className="btn-apple-secondary px-4 py-2.5 text-sm"
               >
                 Voltar
               </button>
@@ -247,7 +253,7 @@ export function OnboardingModal() {
                 type="button"
                 disabled={saving}
                 onClick={handleFinish}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-60"
+                className="btn-apple-primary px-5 py-2.5 text-sm"
               >
                 {saving ? 'Salvando...' : 'Começar a precificar'}
                 <Check className="h-4 w-4" />
@@ -255,7 +261,7 @@ export function OnboardingModal() {
             </div>
           </div>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }

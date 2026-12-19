@@ -1,6 +1,7 @@
 import type { MarginStatus, PricingInput, PricingResult, Product } from './types';
 
 export const PENDING_SIM_STORAGE_KEY = 'margemcerta_pending_sim_v1';
+export const ACTIVE_SIM_STORAGE_KEY = 'margemcerta_active_sim_v1';
 
 /**
  * Motor matemático exato de precificação baseado em Markup Divisor.

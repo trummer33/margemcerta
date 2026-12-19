@@ -19,17 +19,17 @@ export function MarginBadge({
 }: MarginBadgeProps) {
   const styles: Record<MarginStatus, string> = {
     healthy:
-      'bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400',
+      'bg-[#16A34A]/10 text-[#16A34A] dark:bg-[#30D158]/15 dark:text-[#30D158]',
     warning:
-      'bg-amber-500/10 text-amber-600 border-amber-500/20 dark:text-amber-400',
+      'bg-[#D97706]/10 text-[#D97706] dark:bg-[#FFD60A]/15 dark:text-[#FFD60A]',
     danger:
-      'bg-red-500/10 text-red-600 border-red-500/20 dark:text-red-400',
+      'bg-[#DC2626]/10 text-[#DC2626] dark:bg-[#FF453A]/15 dark:text-[#FF453A]',
   };
 
   const dotStyles: Record<MarginStatus, string> = {
-    healthy: 'bg-emerald-500',
-    warning: 'bg-amber-500',
-    danger: 'bg-red-500',
+    healthy: 'bg-[#16A34A] dark:bg-[#30D158]',
+    warning: 'bg-[#D97706] dark:bg-[#FFD60A]',
+    danger: 'bg-[#DC2626] dark:bg-[#FF453A]',
   };
 
   const label =
@@ -39,19 +39,17 @@ export function MarginBadge({
         ? 'Saudável'
         : status === 'warning'
           ? 'Atenção'
-          : 'Perigo';
+          : 'Risco';
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border font-medium tabular-nums ${styles[status]} ${
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-medium tabular-nums ${styles[status]} ${
         size === 'sm' ? 'px-2.5 py-0.5 text-xs' : 'px-3 py-1 text-sm'
       }`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${dotStyles[status]}`} />
       <span>{formatPercent(marginPct)}</span>
-      {showLabel && (
-        <span className="opacity-80 font-normal">· {label}</span>
-      )}
+      {showLabel && <span className="font-normal opacity-80">· {label}</span>}
     </span>
   );
 }

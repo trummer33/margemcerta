@@ -1,22 +1,464 @@
 'use client';
 
-import { useEffect } from 'react';
+import React, { useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  ArrowRight,
+  Calculator,
+  Check,
+  FileBarChart2,
+  Layers,
+  Scale,
+} from 'lucide-react';
+import { PublicHeader } from '@/components/PublicHeader';
+import { PublicFooter } from '@/components/PublicFooter';
+import { TiltGlassCard } from '@/components/TiltGlassCard';
+import { MiniSimulatorSheet } from '@/components/MiniSimulatorSheet';
+import { HeroGrowthAnimation } from '@/components/HeroGrowthAnimation';
 import { useApp } from '@/context/AppContext';
+import { formatBRL } from '@/lib/pricing';
+
+const SHORTCUT_CARDS = [
+  {
+    href: '/como-funciona',
+    title: 'Markup Divisor exato',
+    desc: 'Calcule o preço ideal sem erro de porcentagem e proteja o caixa em cada pedido.',
+    icon: Calculator,
+    iconColor: 'text-[#0071E3] dark:text-[#0A84FF]',
+    haloLight: 'rgba(0, 113, 227, 0.22)',
+    haloDark: 'rgba(10, 132, 255, 0.28)',
+    orbClass: 'bg-[#38BDF8]/30 dark:bg-[#0A84FF]/30',
+  },
+  {
+    href: '/canais',
+    title: 'Canais lado a lado',
+    desc: 'Compare Balcão, iFood, Mercado Livre e Shopee para descobrir onde sobra mais lucro.',
+    icon: Layers,
+    iconColor: 'text-[#6366F1] dark:text-[#818CF8]',
+    haloLight: 'rgba(99, 102, 241, 0.20)',
+    haloDark: 'rgba(129, 140, 248, 0.28)',
+    orbClass: 'bg-[#818CF8]/30 dark:bg-[#6366F1]/30',
+  },
+  {
+    href: '/como-funciona#auditoria',
+    title: 'Auditoria e reconciliação',
+    desc: 'Detecte divergência de taxas nos extratos e gere diagnóstico em PDF ou WhatsApp.',
+    icon: FileBarChart2,
+    iconColor: 'text-[#0EA5E9] dark:text-[#38BDF8]',
+    haloLight: 'rgba(14, 165, 233, 0.20)',
+    haloDark: 'rgba(56, 189, 248, 0.26)',
+    orbClass: 'bg-[#67E8F9]/30 dark:bg-[#0EA5E9]/30',
+  },
+];
+
+const HOME_PLANS = [
+  {
+    id: 'essencial',
+    name: 'Essencial',
+    monthly: 79,
+    summary: 'Para sair das planilhas com precisão.',
+    bullets: [
+      'Até 50 SKUs ativos',
+      'Simulador com Markup Divisor',
+      'Presets de iFood, ML, Shopee e Balcão',
+    ],
+    cta: 'Começar Essencial',
+    popular: false,
+  },
+  {
+    id: 'pro',
+    name: 'Pro',
+    monthly: 169,
+    summary: 'Para escalar lucro em múltiplos canais.',
+    bullets: [
+      'SKUs e exportações ilimitadas',
+      'Reconciliação de taxas e Modo Reverso',
+      'Auditoria em PDF e link para WhatsApp',
+    ],
+    cta: 'Assinar Plano Pro',
+    popular: true,
+  },
+  {
+    id: 'multi_loja',
+    name: 'Multi-Loja',
+    monthly: 349,
+    summary: 'Para redes, dark kitchens e grupos.',
+    bullets: [
+      'Múltiplas lojas e CNPJs isolados',
+      'Onboarding assistido da ficha técnica',
+      'Suporte prioritário dedicado',
+    ],
+    cta: 'Escolher Multi-Loja',
+    popular: false,
+  },
+];
+
+const ELASTIC_SPRING = {
+  type: 'spring' as const,
+  stiffness: 450,
+  damping: 18,
+};
 
 export default function HomePage() {
   const router = useRouter();
-  const { isAuthenticated, isLoading } = useApp();
+  const { isAuthenticated } = useApp();
+  const prefersReducedMotion = useReducedMotion();
 
-  useEffect(() => {
-    if (!isLoading) {
-      router.replace(isAuthenticated ? '/dashboard' : '/login');
-    }
-  }, [isAuthenticated, isLoading, router]);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>(
+    'annual'
+  );
+
+  const handleGetStarted = () => {
+    router.push(isAuthenticated ? '/dashboard' : '/entrar');
+  };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0A0A0B]">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
+    <div className="relative min-h-screen w-full overflow-x-hidden text-[#1D1D1F] dark:text-[#F5F5F7]">
+      {/* Additional seeded vertical light spots along the page scroll */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+      >
+        <div className="absolute top-[620px] left-[8%] h-72 w-72 rounded-full bg-[#60A5FA]/30 blur-3xl dark:bg-[#2563EB]/25" />
+        <div className="absolute top-[1020px] right-[6%] h-80 w-80 rounded-full bg-[#A78BFA]/30 blur-3xl dark:bg-[#4F46E5]/25" />
+        <div className="absolute top-[1540px] left-[22%] h-72 w-72 rounded-full bg-[#38BDF8]/25 blur-3xl dark:bg-[#0284C7]/25" />
+      </div>
+
+      <PublicHeader
+        onOpenSimulator={() => setSheetOpen(true)}
+        manageOwnSheet={false}
+      />
+
+      <main className="mx-auto w-full max-w-5xl px-4 sm:px-6">
+        {/* 1. HERO (Short, Staggered, Perfectly Centered on iPhone & Desktop) */}
+        <section className="pt-10 pb-10 text-center sm:pt-16 sm:pb-14">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto flex max-w-3xl flex-col items-center"
+          >
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/70 bg-white/55 px-3.5 py-1 text-[11px] font-medium text-[#0071E3] backdrop-blur-xl sm:text-xs dark:border-white/15 dark:bg-white/[0.08] dark:text-[#0A84FF]">
+              <Scale className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">
+                Precificação real para delivery, varejo e marketplaces
+              </span>
+            </span>
+
+            <h1 className="mt-5 text-[2rem] font-bold leading-[1.1] tracking-tight text-[#1D1D1F] sm:text-5xl md:text-6xl md:leading-[1.06] dark:text-[#F5F5F7]">
+              Descubra sua margem real antes de vender.
+            </h1>
+
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-zinc-600 sm:text-lg dark:text-zinc-400">
+              Simule taxas de iFood, Mercado Livre, Shopee e Balcão em segundos
+              e defina o preço exato com Markup Divisor.
+            </p>
+
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.45,
+                delay: 0.1,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="mt-7 flex w-full flex-col items-center justify-center gap-3 sm:mt-8 sm:w-auto sm:flex-row"
+            >
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.96 }}
+                transition={ELASTIC_SPRING}
+                onClick={handleGetStarted}
+                className="glass-shimmer inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0071E3] px-6 py-3 text-sm font-medium text-white shadow-sm transition hover:bg-[#0077ED] sm:w-auto dark:bg-[#0A84FF] dark:hover:bg-[#1C8DFF]"
+              >
+                {isAuthenticated ? 'Ir para o Dashboard' : 'Criar conta grátis'}
+                <ArrowRight className="h-4 w-4" />
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.96 }}
+                transition={ELASTIC_SPRING}
+                onClick={() => setSheetOpen(true)}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/75 bg-white/60 px-6 py-3 text-sm font-medium text-[#1D1D1F] shadow-sm backdrop-blur-xl transition hover:bg-white/85 sm:w-auto dark:border-white/15 dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-white/[0.14]"
+              >
+                <Calculator className="h-4 w-4 text-[#0071E3] dark:text-[#0A84FF]" />
+                Abrir Simulador
+              </motion.button>
+            </motion.div>
+          </motion.div>
+
+          {/* Animated 60fps Liquid Glass Growth Chart (replaces static image) */}
+          <motion.div
+            initial={
+              prefersReducedMotion
+                ? false
+                : { opacity: 0, y: 18, scale: 0.98 }
+            }
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{
+              duration: 0.55,
+              delay: 0.16,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="mt-9 sm:mt-12"
+          >
+            <HeroGrowthAnimation />
+          </motion.div>
+        </section>
+
+        {/* 2. 3 SHORTCUT CARDS BELOW HERO — Free minimalist icons + diffuse radial light + 3D Tilt */}
+        <section className="py-5 sm:py-10">
+          <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-3">
+            {SHORTCUT_CARDS.map((card, idx) => {
+              const Icon = card.icon;
+              return (
+                <motion.div
+                  key={card.title}
+                  initial={
+                    prefersReducedMotion ? false : { opacity: 0, y: 16 }
+                  }
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.45,
+                    delay: 0.14 + idx * 0.08,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                >
+                  <Link href={card.href} className="block h-full">
+                    <TiltGlassCard
+                      glowColor={card.haloLight}
+                      glowColorDark={card.haloDark}
+                      className="p-6 sm:p-7"
+                    >
+                      <div className="flex h-full flex-col justify-between">
+                        <div>
+                          <div className="relative mb-5 inline-flex items-center justify-center">
+                            <span
+                              aria-hidden="true"
+                              className={`pointer-events-none absolute -inset-3 rounded-full blur-2xl transition-opacity duration-300 group-hover:opacity-100 ${card.orbClass}`}
+                            />
+                            <Icon
+                              className={`relative h-7 w-7 stroke-[1.75] ${card.iconColor}`}
+                            />
+                          </div>
+
+                          <h2 className="text-lg font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+                            {card.title}
+                          </h2>
+                          <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                            {card.desc}
+                          </p>
+                        </div>
+
+                        <div className="mt-6 inline-flex items-center gap-1.5 text-xs font-medium text-[#0071E3] dark:text-[#0A84FF]">
+                          <span>Explorar</span>
+                          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                        </div>
+                      </div>
+                    </TiltGlassCard>
+                  </Link>
+                </motion.div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 3. PENULTIMATE SECTION — PLANOS E ASSINATURAS */}
+        <motion.section
+          id="planos"
+          initial={
+            prefersReducedMotion
+              ? false
+              : { opacity: 0, y: 20, scale: 0.98, filter: 'blur(6px)' }
+          }
+          whileInView={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="py-12 sm:py-20"
+        >
+          <div className="mb-8 grid grid-cols-1 items-center gap-6 sm:mb-10 md:grid-cols-12 md:gap-8">
+            <div className="text-center md:col-span-8 md:text-left">
+              <h2 className="text-2xl font-bold tracking-tight text-[#1D1D1F] sm:text-4xl dark:text-[#F5F5F7]">
+                Planos simples para crescer com margem
+              </h2>
+              <p className="mt-2.5 text-sm text-zinc-600 sm:text-base dark:text-zinc-400">
+                Escolha o ideal para sua operação e mude quando quiser.
+              </p>
+
+              {/* Animated Mensal / Anual Toggle */}
+              <div className="mt-5 inline-flex items-center rounded-full border border-white/70 bg-white/55 p-1 backdrop-blur-xl sm:mt-6 dark:border-white/15 dark:bg-white/[0.06]">
+                {(['monthly', 'annual'] as const).map((cycle) => {
+                  const active = billingCycle === cycle;
+                  return (
+                    <button
+                      key={cycle}
+                      type="button"
+                      onClick={() => setBillingCycle(cycle)}
+                      className={`relative rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                        active
+                          ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
+                          : 'text-zinc-500 hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:text-[#F5F5F7]'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="home-billing-pill"
+                          transition={{
+                            type: 'spring',
+                            stiffness: 380,
+                            damping: 30,
+                          }}
+                          className="absolute inset-0 rounded-full bg-white/90 shadow-sm dark:bg-white/[0.16]"
+                        />
+                      )}
+                      <span className="relative z-10">
+                        {cycle === 'monthly' ? 'Mensal' : 'Anual (-20%)'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 3D Translucent Glass Prism Illustration */}
+            <div className="mx-auto w-full max-w-[240px] md:col-span-4 md:max-w-none">
+              <div className="glass-card-ios p-2">
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[18px]">
+                  <Image
+                    src="/images/glass-prism.webp"
+                    alt="Ilustração 3D translúcida em vidro representando crescimento de margem"
+                    fill
+                    sizes="(max-width: 768px) 240px, 320px"
+                    className="object-cover"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-3">
+            {HOME_PLANS.map((plan) => {
+              const price =
+                billingCycle === 'annual'
+                  ? Math.round(plan.monthly * 0.8)
+                  : plan.monthly;
+              return (
+                <div
+                  key={plan.id}
+                  className={`glass-card-ios glass-shimmer flex flex-col p-6 ${
+                    plan.popular
+                      ? 'ring-1 ring-[#0071E3]/45 dark:ring-[#0A84FF]/50'
+                      : ''
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-base font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      {plan.name}
+                    </h3>
+                    {plan.popular && (
+                      <span className="rounded-full bg-[#0071E3]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+                        Mais escolhido
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                    {plan.summary}
+                  </p>
+
+                  <div className="mt-5 flex items-baseline gap-1">
+                    <motion.span
+                      key={`${plan.id}-${billingCycle}`}
+                      initial={{ opacity: 0.65, y: 2 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.16 }}
+                      className="font-mono text-3xl font-bold tracking-tight tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]"
+                    >
+                      {formatBRL(price)}
+                    </motion.span>
+                    <span className="text-xs text-zinc-500">/mês</span>
+                  </div>
+
+                  <ul className="mt-5 flex-1 space-y-2.5 text-xs text-zinc-700 dark:text-zinc-300">
+                    {plan.bullets.map((bullet) => (
+                      <li key={bullet} className="flex items-start gap-2">
+                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0071E3] dark:text-[#0A84FF]" />
+                        <span>{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <motion.div
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.94 }}
+                    transition={ELASTIC_SPRING}
+                    className="mt-6"
+                  >
+                    <Link
+                      href="/precos"
+                      className={`inline-flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-medium transition ${
+                        plan.popular
+                          ? 'glass-shimmer bg-[#0071E3] text-white shadow-sm hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#1C8DFF]'
+                          : 'border border-black/[0.08] bg-white/60 text-[#1D1D1F] hover:bg-white/85 dark:border-white/15 dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-white/[0.14]'
+                      }`}
+                    >
+                      {plan.cta}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </motion.div>
+                </div>
+              );
+            })}
+          </div>
+        </motion.section>
+
+        {/* 4. FINAL CTA */}
+        <motion.section
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="pb-4"
+        >
+          <div className="glass-card-ios flex flex-col items-center justify-between gap-5 p-6 text-center sm:flex-row sm:p-10 sm:text-left">
+            <div>
+              <h2 className="text-xl font-bold tracking-tight text-[#1D1D1F] sm:text-2xl dark:text-[#F5F5F7]">
+                Pronto para enxergar seu lucro líquido?
+              </h2>
+              <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">
+                Crie sua conta gratuita com e-mail e senha em menos de 1 minuto.
+              </p>
+            </div>
+
+            <div className="flex w-full shrink-0 flex-wrap items-center justify-center gap-2.5 sm:w-auto">
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.96 }}
+                transition={ELASTIC_SPRING}
+                onClick={handleGetStarted}
+                className="glass-shimmer inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0071E3] px-6 py-3 text-sm font-medium text-white shadow-sm hover:bg-[#0077ED] sm:w-auto dark:bg-[#0A84FF] dark:hover:bg-[#1C8DFF]"
+              >
+                {isAuthenticated ? 'Acessar Painel' : 'Criar conta agora'}
+                <ArrowRight className="h-4 w-4" />
+              </motion.button>
+            </div>
+          </div>
+        </motion.section>
+      </main>
+
+      <PublicFooter />
+
+      <MiniSimulatorSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+      />
     </div>
   );
 }

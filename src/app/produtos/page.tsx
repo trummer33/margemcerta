@@ -13,6 +13,7 @@ import {
   FileSpreadsheet,
   Filter,
   History,
+  MoreHorizontal,
   Package,
   Plus,
   Scale,
@@ -97,6 +98,7 @@ function ProdutosContent() {
   const [sortBy, setSortBy] = useState<SortKey>('margin_asc');
   const [showHistory, setShowHistory] = useState(false);
   const [reconcileModalOpen, setReconcileModalOpen] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
   // Selection for batch actions
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -587,15 +589,14 @@ function ProdutosContent() {
 
   return (
     <AppShell>
-      {/* Header */}
-      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      {/* Clean Header */}
+      <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-            Catálogo & Auditoria de Produtos
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+            Produtos
           </h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Ordene por margem/prejuízo, edite preços inline ou aplique o preço
-            sugerido em lote com histórico automático.
+          <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
+            Clique no preço para editar inline ou aplique reajustes em lote.
           </p>
         </div>
 
@@ -603,10 +604,10 @@ function ProdutosContent() {
           <button
             type="button"
             onClick={() => setShowHistory((s) => !s)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-medium transition ${
+            className={`btn-apple-secondary px-3 py-2 text-xs ${
               showHistory
-                ? 'border-emerald-500 bg-emerald-500/10 text-emerald-500'
-                : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-300 dark:hover:bg-zinc-900'
+                ? 'ring-1 ring-[#0071E3]/40 dark:ring-[#0A84FF]/45'
+                : ''
             }`}
           >
             <History className="h-3.5 w-3.5" />
@@ -614,87 +615,76 @@ function ProdutosContent() {
           </button>
           <button
             type="button"
-            disabled={batchCandidates.length === 0}
-            onClick={handleBatchApplyIdealPrice}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-600 transition hover:bg-emerald-500 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-40 dark:text-emerald-400"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            Aplicar Preço Sugerido em Lote ({batchCandidates.length})
-          </button>
-          <button
-            type="button"
             onClick={() => setReconcileModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-600 transition hover:bg-amber-500 hover:text-zinc-950 dark:text-amber-400"
+            className="btn-apple-secondary px-3 py-2 text-xs"
           >
-            <Scale className="h-3.5 w-3.5" />
-            Reconciliar Canal
+            <Scale className="h-3.5 w-3.5 text-zinc-500" />
+            Reconciliar
           </button>
           <button
             type="button"
             onClick={() => setCsvModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-300 dark:hover:bg-zinc-900"
+            className="btn-apple-secondary px-3 py-2 text-xs"
           >
-            <Upload className="h-3.5 w-3.5" />
+            <Upload className="h-3.5 w-3.5 text-zinc-500" />
             Importar CSV
           </button>
           <button
             type="button"
             onClick={handleExportCsv}
             disabled={filtered.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-300 dark:hover:bg-zinc-900"
+            className="btn-apple-secondary px-3 py-2 text-xs"
           >
-            <Download className="h-3.5 w-3.5" />
-            Exportar CSV
+            <Download className="h-3.5 w-3.5 text-zinc-500" />
+            Exportar
           </button>
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 shadow-sm shadow-emerald-500/20 hover:bg-emerald-400"
+            className="btn-apple-primary px-4 py-2 text-xs"
           >
-            <Plus className="h-4 w-4" />
-            Novo Produto
+            <Plus className="h-3.5 w-3.5" />
+            Novo produto
           </button>
         </div>
       </div>
 
       {/* Price Adjustment History Panel */}
       {showHistory && (
-        <div className="mb-5 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111113]">
+        <div className="glass-panel mb-6 p-6">
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-emerald-500" />
-              <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                Histórico de Reajustes de Preço
+              <Clock className="h-4 w-4 text-zinc-500" />
+              <h2 className="text-sm font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+                Histórico de reajustes
               </h2>
             </div>
             <button
               type="button"
               onClick={() => setShowHistory(false)}
-              className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="rounded-lg p-1 text-zinc-500 transition hover:bg-black/[0.06] dark:text-zinc-400 dark:hover:bg-white/10"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
           {priceAdjustments.length === 0 ? (
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Nenhum reajuste registrado ainda. Clique em{' '}
-              <strong>&ldquo;Aplicar Preço Sugerido em Lote&rdquo;</strong> ou
-              edite um preço inline para auditar as alterações aqui.
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">
+              Nenhum reajuste registrado ainda.
             </p>
           ) : (
             <div className="max-h-56 overflow-y-auto">
-              <table className="w-full min-w-[600px] text-left text-xs">
+              <table className="w-full min-w-[540px] text-left text-xs">
                 <thead>
-                  <tr className="border-b border-zinc-200 text-[11px] uppercase tracking-wider text-zinc-500 dark:border-zinc-800">
-                    <th className="py-2 pr-3">Data / Hora</th>
-                    <th className="py-2 px-3">Produto</th>
-                    <th className="py-2 px-3">Anterior → Novo</th>
-                    <th className="py-2 px-3">Variação</th>
-                    <th className="py-2 pl-3">Origem</th>
+                  <tr className="border-b border-black/[0.06] text-[11px] text-zinc-500 dark:border-white/[0.08]">
+                    <th className="py-2 pr-3 font-medium">Data</th>
+                    <th className="py-2 px-3 font-medium">Produto</th>
+                    <th className="py-2 px-3 font-medium">Anterior → Novo</th>
+                    <th className="py-2 px-3 font-medium">Variação</th>
+                    <th className="py-2 pl-3 font-medium">Origem</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-200/70 dark:divide-zinc-800/70">
+                <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                   {priceAdjustments.slice(0, 20).map((log) => {
                     const diffPct =
                       log.previous_price > 0
@@ -704,7 +694,7 @@ function ProdutosContent() {
                         : 0;
                     return (
                       <tr key={log.id}>
-                        <td className="py-2 pr-3 font-mono text-zinc-500">
+                        <td className="py-2.5 pr-3 font-mono tabular-nums text-zinc-500">
                           {new Date(log.created_at).toLocaleString('pt-BR', {
                             day: '2-digit',
                             month: '2-digit',
@@ -712,27 +702,29 @@ function ProdutosContent() {
                             minute: '2-digit',
                           })}
                         </td>
-                        <td className="py-2 px-3 font-medium text-zinc-900 dark:text-zinc-100">
+                        <td className="py-2.5 px-3 font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
                           {log.product_name}
                         </td>
-                        <td className="py-2 px-3 font-mono">
-                          <span className="text-zinc-400 line-through">
+                        <td className="py-2.5 px-3 font-mono tabular-nums">
+                          <span className="text-zinc-500 line-through">
                             {formatBRL(log.previous_price)}
                           </span>{' '}
                           →{' '}
-                          <span className="font-semibold text-emerald-500">
+                          <span className="font-medium text-[#16A34A] dark:text-[#30D158]">
                             {formatBRL(log.new_price)}
                           </span>
                         </td>
                         <td
-                          className={`py-2 px-3 font-mono font-semibold ${
-                            diffPct >= 0 ? 'text-emerald-500' : 'text-amber-500'
+                          className={`py-2.5 px-3 font-mono font-medium tabular-nums ${
+                            diffPct >= 0
+                              ? 'text-[#16A34A] dark:text-[#30D158]'
+                              : 'text-[#D97706] dark:text-[#FFD60A]'
                           }`}
                         >
                           {diffPct >= 0 ? '+' : ''}
                           {formatPercent(diffPct)}
                         </td>
-                        <td className="py-2 pl-3 text-zinc-500">
+                        <td className="py-2.5 pl-3 text-zinc-600 dark:text-zinc-400">
                           {log.reason}
                         </td>
                       </tr>
@@ -745,30 +737,28 @@ function ProdutosContent() {
         </div>
       )}
 
-      {/* Filters & Sorting Toolbar */}
-      <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 lg:flex-row lg:items-center dark:border-zinc-800 dark:bg-[#111113]">
+      {/* Clean Filter & Batch Bar */}
+      <div className="glass-panel mb-6 flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Busca instantânea por nome, SKU, categoria ou canal..."
-            className="w-full rounded-xl border border-zinc-300 bg-white py-2 pl-9 pr-3 text-sm text-zinc-900 outline-none focus:border-emerald-500 focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
+            placeholder="Buscar produto, SKU ou canal..."
+            className="glass-input w-full py-2 pl-9 pr-3 text-sm"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 text-xs text-zinc-500">
-            <Filter className="h-3.5 w-3.5" />
-          </div>
+          <Filter className="hidden h-3.5 w-3.5 text-zinc-500 sm:block" />
           <select
             aria-label="Filtrar por canal"
             value={channelFilter}
             onChange={(e) => setChannelFilter(e.target.value)}
-            className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-medium text-zinc-700 outline-none focus:border-emerald-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200"
+            className="glass-input px-3 py-2 text-xs font-medium"
           >
-            <option value="all">Todos os Canais</option>
+            <option value="all">Todos os canais</option>
             {uniqueChannelNames.map((name) => (
               <option key={name} value={name}>
                 {name}
@@ -782,128 +772,115 @@ function ProdutosContent() {
             onChange={(e) =>
               setStatusFilter(e.target.value as 'all' | MarginStatus)
             }
-            className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-medium text-zinc-700 outline-none focus:border-emerald-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200"
+            className="glass-input px-3 py-2 text-xs font-medium"
           >
-            <option value="all">Todas as Margens</option>
+            <option value="all">Todas as margens</option>
             <option value="healthy">Saudável (&gt; 20%)</option>
-            <option value="warning">Atenção (10% a 20%)</option>
-            <option value="danger">Perigo / Prejuízo (&lt; 10%)</option>
+            <option value="warning">Atenção (10%–20%)</option>
+            <option value="danger">Risco / Prejuízo (&lt; 10%)</option>
           </select>
 
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-2.5 py-2 dark:border-zinc-800 dark:bg-zinc-950">
-            <ArrowUpDown className="h-3.5 w-3.5 text-zinc-400" />
+          <div className="glass-input inline-flex items-center gap-1.5 px-2.5 py-2">
+            <ArrowUpDown className="h-3.5 w-3.5 text-zinc-500" />
             <select
               aria-label="Ordenar produtos"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortKey)}
-              className="bg-transparent text-xs font-medium text-zinc-700 outline-none dark:text-zinc-200"
+              className="bg-transparent text-xs font-medium text-[#1D1D1F] outline-none dark:text-[#F5F5F7]"
             >
-              <option value="margin_asc">Menor Margem (Vilões)</option>
-              <option value="margin_desc">Maior Margem</option>
-              <option value="loss_desc">Maior Prejuízo (R$)</option>
-              <option value="price_desc">Maior Preço</option>
+              <option value="margin_asc">Menor margem</option>
+              <option value="margin_desc">Maior margem</option>
+              <option value="loss_desc">Maior prejuízo</option>
+              <option value="price_desc">Maior preço</option>
               <option value="name_asc">Nome (A–Z)</option>
             </select>
           </div>
 
-          {(search || channelFilter !== 'all' || statusFilter !== 'all') && (
+          {batchCandidates.length > 0 && (
             <button
               type="button"
-              onClick={() => {
-                setSearch('');
-                setChannelFilter('all');
-                setStatusFilter('all');
-              }}
-              className="rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              onClick={handleBatchApplyIdealPrice}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0071E3]/30 bg-[#0071E3]/10 px-3 py-2 text-xs font-medium text-[#0071E3] transition hover:bg-[#0071E3] hover:text-white dark:border-[#0A84FF]/35 dark:bg-[#0A84FF]/15 dark:text-[#0A84FF] dark:hover:bg-[#0A84FF] dark:hover:text-white"
             >
-              Limpar
+              <Sparkles className="h-3.5 w-3.5" />
+              Aplicar sugerido ({batchCandidates.length})
             </button>
           )}
         </div>
       </div>
 
-      {/* Table */}
+      {/* Airy Table with Fewer Columns & Row Action Menu */}
       {filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-300 bg-white p-12 text-center dark:border-zinc-800 dark:bg-[#111113]">
-          <Package className="h-8 w-8 text-zinc-400" />
-          <h3 className="mt-3 text-base font-semibold text-zinc-900 dark:text-zinc-100">
+        <div className="glass-panel flex flex-col items-center justify-center p-12 text-center">
+          <Package className="h-8 w-8 text-zinc-500" />
+          <h3 className="mt-3 text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
             Nenhum produto encontrado
           </h3>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            Ajuste os filtros acima ou cadastre um novo produto no catálogo.
+          <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+            Ajuste os filtros ou cadastre um novo produto.
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#111113]">
+        <div className="glass-panel">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-sm">
+            <table className="w-full min-w-[680px] text-left text-sm">
               <thead>
-                <tr className="border-b border-zinc-200 bg-zinc-50/70 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-400">
-                  <th className="w-9 px-3 py-3">
+                <tr className="border-b border-black/[0.06] text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:border-white/[0.08] dark:text-zinc-400">
+                  <th className="w-10 px-4 py-3.5">
                     <input
                       type="checkbox"
                       aria-label="Selecionar todos"
                       checked={allFilteredSelected}
                       onChange={toggleSelectAll}
-                      className="h-4 w-4 rounded accent-emerald-500"
+                      className="h-4 w-4 rounded accent-[#0071E3] dark:accent-[#0A84FF]"
                     />
                   </th>
-                  <th className="px-3 py-3">Produto</th>
-                  <th className="px-3 py-3">Canal</th>
-                  <th className="px-3 py-3 whitespace-nowrap">Custo Unit.</th>
-                  <th className="px-3 py-3 whitespace-nowrap">Preço Atual</th>
-                  <th className="px-3 py-3 whitespace-nowrap">Sugerido</th>
-                  <th className="px-3 py-3 whitespace-nowrap">Lucro Líq.</th>
-                  <th className="px-3 py-3 whitespace-nowrap">Margem</th>
-                  <th className="px-3 py-3 text-right">Ações</th>
+                  <th className="px-4 py-3.5">Produto</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">Preço atual</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">Sugerido</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">
+                    Lucro & margem
+                  </th>
+                  <th className="w-14 px-4 py-3.5 text-right" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-200/70 dark:divide-zinc-800/70">
+              <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
                 {filtered.map(({ product, metrics }) => {
                   const isEditing = editingPriceId === product.id;
                   const isSelected = selectedIds.has(product.id);
+                  const menuOpen = openMenuId === product.id;
+
                   return (
                     <tr
                       key={product.id}
                       className={`transition-colors ${
                         isSelected
-                          ? 'bg-emerald-500/5'
-                          : 'hover:bg-zinc-50 dark:hover:bg-zinc-900/40'
+                          ? 'bg-[#0071E3]/[0.06] dark:bg-[#0A84FF]/[0.1]'
+                          : 'hover:bg-white/40 dark:hover:bg-white/[0.04]'
                       }`}
                     >
-                      <td className="px-3 py-3">
+                      <td className="px-4 py-3.5">
                         <input
                           type="checkbox"
                           aria-label={`Selecionar ${product.name}`}
                           checked={isSelected}
                           onChange={() => toggleSelectRow(product.id)}
-                          className="h-4 w-4 rounded accent-emerald-500"
+                          className="h-4 w-4 rounded accent-[#0071E3] dark:accent-[#0A84FF]"
                         />
                       </td>
-                      <td className="px-3 py-3">
-                        <p className="font-medium text-zinc-900 dark:text-zinc-100">
+                      <td className="px-4 py-3.5">
+                        <p className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
                           {product.name}
                         </p>
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                          {product.sku || 'Sem SKU'} · {product.category} ·{' '}
-                          {product.monthly_units_sold} un/mês
+                        <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
+                          {product.channel_name} · Custo{' '}
+                          <span className="font-mono tabular-nums">
+                            {formatBRL(metrics.totalUnitCost)}
+                          </span>{' '}
+                          · {product.monthly_units_sold} un/mês
                         </p>
                       </td>
-                      <td className="px-3 py-3">
-                        <span className="inline-flex whitespace-nowrap rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-                          {product.channel_name}
-                        </span>
-                        <p className="mt-0.5 whitespace-nowrap font-mono text-[11px] text-zinc-500">
-                          {formatPercent(metrics.totalFeeRatePct)}
-                          {product.fixed_fee > 0
-                            ? ` + ${formatBRL(product.fixed_fee)}`
-                            : ''}
-                        </p>
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap font-mono text-xs text-zinc-700 dark:text-zinc-300">
-                        {formatBRL(metrics.totalUnitCost)}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
+                      <td className="px-4 py-3.5 whitespace-nowrap">
                         {isEditing ? (
                           <div className="space-y-1">
                             <div className="flex items-center gap-1.5">
@@ -926,17 +903,17 @@ function ProdutosContent() {
                                     setInlineError(null);
                                   }
                                 }}
-                                className={`w-24 rounded-lg border bg-white px-2 py-1 font-mono text-xs font-semibold text-zinc-900 outline-none dark:bg-zinc-950 dark:text-zinc-100 ${
+                                className={`glass-input w-24 px-2.5 py-1 font-mono text-xs font-medium tabular-nums ${
                                   inlineError
-                                    ? 'border-red-500'
-                                    : 'border-emerald-500'
+                                    ? 'border-[#DC2626] dark:border-[#FF453A]'
+                                    : 'border-[#0071E3] dark:border-[#0A84FF]'
                                 }`}
                               />
                               <button
                                 type="button"
                                 onClick={() => commitInlineEdit(product)}
-                                className="rounded-lg bg-emerald-500 p-1 text-zinc-950 hover:bg-emerald-400"
-                                title="Salvar preço"
+                                className="rounded-lg bg-[#0071E3] p-1 text-white transition hover:bg-[#0077ED] dark:bg-[#0A84FF]"
+                                title="Salvar"
                               >
                                 <Check className="h-3.5 w-3.5" />
                               </button>
@@ -946,14 +923,14 @@ function ProdutosContent() {
                                   setEditingPriceId(null);
                                   setInlineError(null);
                                 }}
-                                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800"
+                                className="rounded-lg p-1 text-zinc-500 transition hover:bg-black/[0.06] dark:text-zinc-400 dark:hover:bg-white/10"
                                 title="Cancelar"
                               >
                                 <X className="h-3.5 w-3.5" />
                               </button>
                             </div>
                             {inlineError && (
-                              <p className="text-[10px] text-red-400">
+                              <p className="text-[10px] text-[#DC2626] dark:text-[#FF453A]">
                                 {inlineError}
                               </p>
                             )}
@@ -962,80 +939,97 @@ function ProdutosContent() {
                           <button
                             type="button"
                             onClick={() => startInlineEdit(product)}
-                            className="group inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent px-2 py-1 font-mono text-sm font-semibold text-zinc-900 hover:border-zinc-300 hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-zinc-100 dark:hover:border-zinc-700 dark:hover:bg-zinc-800"
-                            title="Clique para editar preço rapidamente"
+                            className="group inline-flex items-center gap-1.5 rounded-lg px-2 py-1 font-mono text-sm font-medium tabular-nums text-[#1D1D1F] transition hover:bg-black/[0.05] dark:text-[#F5F5F7] dark:hover:bg-white/[0.08]"
+                            title="Clique para editar preço"
                           >
                             {formatBRL(product.selling_price)}
-                            <Edit3 className="h-3 w-3 text-zinc-400 opacity-0 transition-opacity group-hover:opacity-100" />
+                            <Edit3 className="h-3 w-3 text-zinc-500 opacity-0 transition-opacity group-hover:opacity-100" />
                           </button>
                         )}
                       </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
-                        {metrics.idealPrice !== null ? (
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                              {formatBRL(metrics.idealPrice)}
-                            </span>
-                            {metrics.idealPrice > product.selling_price + 0.5 && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateProduct(
-                                    product.id,
-                                    {
-                                      selling_price: Number(
-                                        metrics.idealPrice!.toFixed(2)
-                                      ),
-                                    },
-                                    'Aplicar Preço Sugerido'
-                                  )
-                                }
-                                title={`Aplicar preço ideal para ${formatPercent(product.desired_margin)} de margem`}
-                                className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-500 hover:bg-emerald-500/20"
-                              >
-                                <Sparkles className="h-2.5 w-2.5" />
-                                Aplicar
-                              </button>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-xs text-red-500">Inviável</span>
-                        )}
+                      <td className="px-4 py-3.5 whitespace-nowrap font-mono text-xs font-medium tabular-nums text-zinc-600 dark:text-zinc-300">
+                        {metrics.idealPrice !== null
+                          ? formatBRL(metrics.idealPrice)
+                          : 'Inviável'}
                       </td>
-                      <td
-                        className={`px-3 py-3 whitespace-nowrap font-mono text-sm font-semibold ${
-                          metrics.netProfit >= 0
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-red-500'
-                        }`}
-                      >
-                        {formatBRL(metrics.netProfit)}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
-                        <MarginBadge
-                          marginPct={metrics.netMarginPct}
-                          status={metrics.status}
-                        />
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap text-right">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(product)}
-                            className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                            title="Editar ficha técnica"
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={`font-mono text-sm font-medium tabular-nums ${
+                              metrics.netProfit >= 0
+                                ? 'text-[#16A34A] dark:text-[#30D158]'
+                                : 'text-[#DC2626] dark:text-[#FF453A]'
+                            }`}
                           >
-                            <Edit3 className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => deleteProduct(product.id)}
-                            className="rounded-lg p-1.5 text-zinc-500 hover:bg-red-500/10 hover:text-red-500"
-                            title="Excluir produto"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                            {formatBRL(metrics.netProfit)}
+                          </span>
+                          <MarginBadge
+                            marginPct={metrics.netMarginPct}
+                            status={metrics.status}
+                          />
                         </div>
+                      </td>
+                      <td className="relative px-4 py-3.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenMenuId(menuOpen ? null : product.id)
+                          }
+                          aria-label={`Ações para ${product.name}`}
+                          className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-black/[0.06] hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-[#F5F5F7]"
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </button>
+
+                        {menuOpen && (
+                          <div className="glass-panel absolute right-4 top-11 z-20 w-44 p-1 text-left">
+                            {metrics.idealPrice !== null &&
+                              metrics.idealPrice >
+                                product.selling_price + 0.5 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    updateProduct(
+                                      product.id,
+                                      {
+                                        selling_price: Number(
+                                          metrics.idealPrice!.toFixed(2)
+                                        ),
+                                      },
+                                      'Aplicar Preço Sugerido'
+                                    );
+                                  }}
+                                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs text-[#0071E3] transition hover:bg-black/[0.05] dark:text-[#0A84FF] dark:hover:bg-white/[0.08]"
+                                >
+                                  <Sparkles className="h-3.5 w-3.5" />
+                                  Aplicar sugerido
+                                </button>
+                              )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                openEditModal(product);
+                              }}
+                              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs text-[#1D1D1F] transition hover:bg-black/[0.05] dark:text-[#F5F5F7] dark:hover:bg-white/[0.08]"
+                            >
+                              <Edit3 className="h-3.5 w-3.5 text-zinc-500" />
+                              Editar ficha
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                deleteProduct(product.id);
+                              }}
+                              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs text-[#DC2626] transition hover:bg-[#DC2626]/10 dark:text-[#FF453A] dark:hover:bg-[#FF453A]/15"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Excluir
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );
@@ -1048,16 +1042,16 @@ function ProdutosContent() {
 
       {/* Create / Edit Product Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-[#111113]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-md">
+          <div className="glass-panel max-h-[90vh] w-full max-w-xl overflow-y-auto p-6">
             <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+              <h2 className="text-lg font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
                 {editingProduct ? 'Editar Produto' : 'Novo Produto no Catálogo'}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                className="rounded-xl p-1.5 text-zinc-500 transition hover:bg-black/[0.06] dark:text-zinc-400 dark:hover:bg-white/10"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1066,7 +1060,7 @@ function ProdutosContent() {
             <form onSubmit={handleSaveModal} className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-medium text-zinc-500">
+                  <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                     Nome do Produto *
                   </label>
                   <input
@@ -1076,11 +1070,11 @@ function ProdutosContent() {
                     onChange={(e) =>
                       setFormState((s) => ({ ...s, name: e.target.value }))
                     }
-                    className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                    className="glass-input w-full px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-500">
+                  <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                     SKU
                   </label>
                   <input
@@ -1089,14 +1083,14 @@ function ProdutosContent() {
                     onChange={(e) =>
                       setFormState((s) => ({ ...s, sku: e.target.value }))
                     }
-                    className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 font-mono text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                    className="glass-input w-full px-3 py-2 font-mono text-sm"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-500">
+                  <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                     Categoria
                   </label>
                   <input
@@ -1105,11 +1099,11 @@ function ProdutosContent() {
                     onChange={(e) =>
                       setFormState((s) => ({ ...s, category: e.target.value }))
                     }
-                    className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                    className="glass-input w-full px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-500">
+                  <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                     Canal de Venda
                   </label>
                   <select
@@ -1120,7 +1114,7 @@ function ProdutosContent() {
                         channel_id: e.target.value,
                       }))
                     }
-                    className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                    className="glass-input w-full px-3 py-2 text-sm"
                   >
                     {channels.map((ch) => (
                       <option key={ch.id} value={ch.id}>
@@ -1133,7 +1127,7 @@ function ProdutosContent() {
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-500">
+                  <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                     CMV (R$)
                   </label>
                   <input
@@ -1147,11 +1141,11 @@ function ProdutosContent() {
                         cmv: Number(e.target.value) || 0,
                       }))
                     }
-                    className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 font-mono text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                    className="glass-input w-full px-3 py-2 font-mono text-sm tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-500">
+                  <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                     Embalagem (R$)
                   </label>
                   <input
@@ -1165,11 +1159,11 @@ function ProdutosContent() {
                         packaging_cost: Number(e.target.value) || 0,
                       }))
                     }
-                    className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 font-mono text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                    className="glass-input w-full px-3 py-2 font-mono text-sm tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-500">
+                  <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                     Mão de Obra (R$)
                   </label>
                   <input
@@ -1183,14 +1177,14 @@ function ProdutosContent() {
                         labor_cost: Number(e.target.value) || 0,
                       }))
                     }
-                    className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 font-mono text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                    className="glass-input w-full px-3 py-2 font-mono text-sm tabular-nums"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-500">
+                  <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                     Preço Venda (R$)
                   </label>
                   <input
@@ -1204,11 +1198,11 @@ function ProdutosContent() {
                         selling_price: Number(e.target.value) || 0,
                       }))
                     }
-                    className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 font-mono text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                    className="glass-input w-full px-3 py-2 font-mono text-sm tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-500">
+                  <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                     Imposto (%)
                   </label>
                   <input
@@ -1223,11 +1217,11 @@ function ProdutosContent() {
                         tax_rate: Number(e.target.value) || 0,
                       }))
                     }
-                    className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 font-mono text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                    className="glass-input w-full px-3 py-2 font-mono text-sm tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-500">
+                  <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                     Margem Alvo (%)
                   </label>
                   <input
@@ -1242,11 +1236,11 @@ function ProdutosContent() {
                         desired_margin: Number(e.target.value) || 0,
                       }))
                     }
-                    className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 font-mono text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                    className="glass-input w-full px-3 py-2 font-mono text-sm tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-500">
+                  <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                     Vendas / Mês
                   </label>
                   <input
@@ -1259,7 +1253,7 @@ function ProdutosContent() {
                         monthly_units_sold: Number(e.target.value) || 0,
                       }))
                     }
-                    className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 font-mono text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                    className="glass-input w-full px-3 py-2 font-mono text-sm tabular-nums"
                   />
                 </div>
               </div>
@@ -1268,13 +1262,13 @@ function ProdutosContent() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
+                  className="btn-apple-secondary px-4 py-2 text-sm"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-emerald-500 px-5 py-2 text-sm font-semibold text-zinc-950 hover:bg-emerald-400"
+                  className="btn-apple-primary px-5 py-2 text-sm"
                 >
                   {editingProduct ? 'Salvar Alterações' : 'Adicionar Produto'}
                 </button>
@@ -1286,25 +1280,25 @@ function ProdutosContent() {
 
       {/* Assisted CSV Import Modal with Row Validation */}
       {csvModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-[#111113]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-md">
+          <div className="glass-panel max-h-[90vh] w-full max-w-3xl overflow-y-auto p-6">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <FileSpreadsheet className="h-5 w-5 text-emerald-500" />
-                <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+                <FileSpreadsheet className="h-5 w-5 text-[#0071E3] dark:text-[#0A84FF]" />
+                <h2 className="text-lg font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Importação Assistida CSV / Excel
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setCsvModalOpen(false)}
-                className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                className="rounded-xl p-1.5 text-zinc-500 transition hover:bg-black/[0.06] dark:text-zinc-400 dark:hover:bg-white/10"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600 dark:text-zinc-400">
               <span>
                 Envie um arquivo <code>.csv</code> (vírgula ou ponto-e-vírgula).
                 Validamos cada linha antes de salvar.
@@ -1312,7 +1306,7 @@ function ProdutosContent() {
               <button
                 type="button"
                 onClick={handleDownloadCsvTemplate}
-                className="font-semibold text-emerald-500 hover:underline"
+                className="font-medium text-[#0071E3] hover:underline dark:text-[#0A84FF]"
               >
                 Baixar modelo CSV
               </button>
@@ -1322,7 +1316,7 @@ function ProdutosContent() {
               type="file"
               accept=".csv,text/csv"
               onChange={handleCsvFileChange}
-              className="mb-4 block w-full rounded-xl border border-dashed border-zinc-300 p-4 text-xs text-zinc-600 file:mr-4 file:rounded-lg file:border-0 file:bg-emerald-500 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-zinc-950 hover:file:bg-emerald-400 dark:border-zinc-700 dark:text-zinc-400"
+              className="mb-4 block w-full rounded-xl border border-dashed border-black/15 bg-white/30 p-4 text-xs text-zinc-600 file:mr-4 file:rounded-lg file:border-0 file:bg-[#0071E3] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-[#0077ED] dark:border-white/15 dark:bg-white/[0.04] dark:text-zinc-400 dark:file:bg-[#0A84FF]"
             />
 
             {csvHeaders.length > 0 && (
@@ -1339,7 +1333,7 @@ function ProdutosContent() {
                     ] as const
                   ).map((field) => (
                     <div key={field.key}>
-                      <label className="mb-1 block text-xs font-medium text-zinc-500">
+                      <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                         {field.label}
                       </label>
                       <select
@@ -1350,7 +1344,7 @@ function ProdutosContent() {
                             [field.key]: Number(e.target.value),
                           }))
                         }
-                        className="w-full rounded-xl border border-zinc-300 bg-white px-2.5 py-2 text-xs dark:border-zinc-800 dark:bg-zinc-950"
+                        className="glass-input w-full px-2.5 py-2 text-xs"
                       >
                         <option value={-1}>— Ignorar —</option>
                         {csvHeaders.map((h, idx) => (
@@ -1365,12 +1359,12 @@ function ProdutosContent() {
 
                 {/* Validation Summary Pills */}
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 font-semibold text-emerald-500">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#16A34A]/10 px-3 py-1 font-medium text-[#16A34A] dark:bg-[#30D158]/15 dark:text-[#30D158]">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {csvValidation.validRows.length} linhas válidas
                   </span>
                   {csvValidation.invalidRows.length > 0 && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-3 py-1 font-semibold text-red-400">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DC2626]/10 px-3 py-1 font-medium text-[#DC2626] dark:bg-[#FF453A]/15 dark:text-[#FF453A]">
                       <AlertCircle className="h-3.5 w-3.5" />
                       {csvValidation.invalidRows.length} inválidas (serão
                       ignoradas)
@@ -1379,10 +1373,10 @@ function ProdutosContent() {
                 </div>
 
                 {/* Row-by-row Preview Table */}
-                <div className="max-h-56 overflow-auto rounded-xl border border-zinc-200 dark:border-zinc-800">
+                <div className="glass-subpanel max-h-56 overflow-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="sticky top-0 bg-zinc-50 dark:bg-zinc-900">
-                      <tr className="border-b border-zinc-200 text-[10px] uppercase tracking-wider text-zinc-500 dark:border-zinc-800">
+                    <thead className="sticky top-0 bg-white/80 backdrop-blur-md dark:bg-[#1C1C1E]/90">
+                      <tr className="border-b border-black/[0.06] text-[10px] uppercase tracking-wider text-zinc-500 dark:border-white/[0.08]">
                         <th className="px-3 py-2">Linha</th>
                         <th className="px-3 py-2">Status</th>
                         <th className="px-3 py-2">Produto</th>
@@ -1391,33 +1385,35 @@ function ProdutosContent() {
                         <th className="px-3 py-2">Canal</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-200/70 dark:divide-zinc-800/70">
+                    <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                       {csvValidation.evaluated.slice(0, 25).map((row) => (
                         <tr
                           key={row.lineNumber}
                           className={
-                            row.isValid ? '' : 'bg-red-500/5 text-red-400'
+                            row.isValid
+                              ? ''
+                              : 'bg-[#DC2626]/5 text-[#DC2626] dark:text-[#FF453A]'
                           }
                         >
-                          <td className="px-3 py-2 font-mono">
+                          <td className="px-3 py-2 font-mono tabular-nums">
                             #{row.lineNumber}
                           </td>
                           <td className="px-3 py-2">
                             {row.isValid ? (
-                              <span className="text-emerald-500 font-medium">
+                              <span className="font-medium text-[#16A34A] dark:text-[#30D158]">
                                 OK
                               </span>
                             ) : (
-                              <span className="font-medium text-red-400">
+                              <span className="font-medium text-[#DC2626] dark:text-[#FF453A]">
                                 {row.errors.join(', ')}
                               </span>
                             )}
                           </td>
                           <td className="px-3 py-2 font-medium">{row.name}</td>
-                          <td className="px-3 py-2 font-mono">
+                          <td className="px-3 py-2 font-mono tabular-nums">
                             {formatBRL(row.cmv)}
                           </td>
-                          <td className="px-3 py-2 font-mono">
+                          <td className="px-3 py-2 font-mono tabular-nums">
                             {formatBRL(row.price)}
                           </td>
                           <td className="px-3 py-2">{row.channelName}</td>
@@ -1431,7 +1427,7 @@ function ProdutosContent() {
                   <button
                     type="button"
                     onClick={() => setCsvModalOpen(false)}
-                    className="rounded-xl border border-zinc-300 px-4 py-2 text-xs font-medium dark:border-zinc-800"
+                    className="btn-apple-secondary px-4 py-2 text-xs"
                   >
                     Cancelar
                   </button>
@@ -1439,7 +1435,7 @@ function ProdutosContent() {
                     type="button"
                     disabled={csvValidation.validRows.length === 0}
                     onClick={handleConfirmCsvImport}
-                    className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-40"
+                    className="btn-apple-primary px-4 py-2 text-xs"
                   >
                     Importar {csvValidation.validRows.length} válidas
                   </button>
@@ -1461,8 +1457,8 @@ export default function ProdutosPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#0A0A0B]">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
+        <div className="flex min-h-screen items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#0071E3] border-t-transparent dark:border-[#0A84FF]" />
         </div>
       }
     >

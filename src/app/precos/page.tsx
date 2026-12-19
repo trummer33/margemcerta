@@ -2,6 +2,7 @@
 
 import React, { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { motion } from 'framer-motion';
 import {
   ArrowRight,
   Building2,
@@ -11,11 +12,12 @@ import {
   ExternalLink,
   QrCode,
   ShieldCheck,
-  Sparkles,
   X,
-  Zap,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { PublicHeader } from '@/components/PublicHeader';
+import { PublicFooter } from '@/components/PublicFooter';
+import { LeadCaptureModal } from '@/components/LeadCaptureModal';
 import { useApp } from '@/context/AppContext';
 import { formatBRL } from '@/lib/pricing';
 import type { PlanTier } from '@/lib/plans';
@@ -35,13 +37,13 @@ const PLANS: PlanTierCard[] = [
   {
     id: 'essencial',
     name: 'Essencial',
-    tagline: 'Ideal para restaurantes e lojas individuais saindo das planilhas.',
+    tagline: 'Para sair das planilhas com precisão.',
     monthlyPrice: 79,
     cta: 'Assinar Essencial',
     features: [
       'Até 50 SKUs ativos com auditoria contínua',
       'Até 50 exportações/mês (CSV, JSON e PDF)',
-      'Simulador Cirúrgico com Markup Divisor exato',
+      'Simulador com Markup Divisor exato',
       'Presets de iFood, Mercado Livre, Shopee e Balcão',
       '1 organização com isolamento de dados',
     ],
@@ -49,8 +51,7 @@ const PLANS: PlanTierCard[] = [
   {
     id: 'pro',
     name: 'Pro',
-    tagline:
-      'Para operações em escala que precisam eliminar prejuízo e maximizar caixa.',
+    tagline: 'Para escalar lucro em múltiplos canais.',
     monthlyPrice: 169,
     popular: true,
     cta: 'Assinar Plano Pro',
@@ -66,8 +67,7 @@ const PLANS: PlanTierCard[] = [
   {
     id: 'multi_loja',
     name: 'Multi-Loja',
-    tagline:
-      'Redes de franquias, dark kitchens e sellers com múltiplos CNPJs.',
+    tagline: 'Para redes, dark kitchens e múltiplos CNPJs.',
     monthlyPrice: 349,
     cta: 'Assinar Multi-Loja',
     features: [
@@ -95,6 +95,7 @@ function PrecosContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const {
+    isAuthenticated,
     organization,
     user,
     activePlanTier,
@@ -299,34 +300,34 @@ function PrecosContent() {
     }
   };
 
-  return (
-    <AppShell>
-      <div className="mx-auto max-w-5xl">
-        {/* Active Subscription Status Banner */}
-        <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-[#111113]">
+  const content = (
+    <div className="mx-auto max-w-5xl">
+      {/* Active Subscription Status Banner (authenticated only) */}
+      {isAuthenticated && (
+        <div className="glass-card-ios mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0071E3]/12 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
               <CreditCard className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
+                <span className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Plano Atual: {planLimits.label}
                 </span>
-                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-emerald-500">
+                <span className="rounded-full bg-[#0071E3]/12 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
                   {activePlanTier === 'demo' ? 'Avaliação' : 'Ativo'}
                 </span>
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">
                 SKUs:{' '}
-                <strong className="font-mono">
+                <strong className="font-mono tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
                   {products.length}/
                   {planLimits.maxProducts === null
                     ? 'Ilimitado'
                     : planLimits.maxProducts}
                 </strong>{' '}
                 · Exportações:{' '}
-                <strong className="font-mono">
+                <strong className="font-mono tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
                   {demoExportsUsed}/
                   {planLimits.maxExportsPerMonth === null
                     ? 'Ilimitado'
@@ -336,221 +337,251 @@ function PrecosContent() {
             </div>
           </div>
 
-          <button
+          <motion.button
             type="button"
             disabled={portalLoading}
+            whileTap={{ scale: 0.96 }}
             onClick={handleOpenCustomerPortal}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-zinc-50 px-4 py-2 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            className="btn-apple-secondary rounded-full px-4 py-2 text-xs"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             {portalLoading
               ? 'Abrindo portal...'
               : 'Gerenciar Assinatura (Portal)'}
-          </button>
+          </motion.button>
         </div>
+      )}
 
-        {/* Header */}
-        <div className="text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-            <Sparkles className="h-3.5 w-3.5" />
-            Planos Comerciais MargemCerta
-          </span>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
-            Recupere o investimento já na primeira semana de reajuste.
-          </h1>
-          <p className="mx-auto mt-2 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
-            Ativação imediata com sincronização automática de limites por
-            organização. Sem fidelidade forçada.
-          </p>
+      {/* Header */}
+      <div className="text-center">
+        <h1 className="text-3xl font-semibold tracking-tight text-[#1D1D1F] sm:text-4xl dark:text-[#F5F5F7]">
+          Planos simples para crescer com margem
+        </h1>
+        <p className="mx-auto mt-2 max-w-lg text-sm text-zinc-600 dark:text-zinc-400">
+          Escolha o ideal para sua operação e mude quando quiser. Cartão ou Pix
+          Nacional.
+        </p>
 
-          {/* Billing Cycle + Payment Method Toggles */}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <div className="inline-flex items-center rounded-xl border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-[#111113]">
-              <button
-                type="button"
-                onClick={() => setBillingCycle('monthly')}
-                className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
-                  billingCycle === 'monthly'
-                    ? 'bg-zinc-900 text-white dark:bg-zinc-800'
-                    : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-                }`}
-              >
-                Mensal
-              </button>
-              <button
-                type="button"
-                onClick={() => setBillingCycle('annual')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition ${
-                  billingCycle === 'annual'
-                    ? 'bg-emerald-500 text-zinc-950'
-                    : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-                }`}
-              >
-                Anual
-                <span className="rounded bg-black/15 px-1.5 py-0.5 text-[10px] font-bold">
-                  -20%
-                </span>
-              </button>
-            </div>
-
-            <div className="inline-flex items-center rounded-xl border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-[#111113]">
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('card')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
-                  paymentMethod === 'card'
-                    ? 'bg-zinc-900 text-white dark:bg-zinc-800'
-                    : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-                }`}
-              >
-                <CreditCard className="h-3.5 w-3.5" />
-                Cartão
-              </button>
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('pix')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
-                  paymentMethod === 'pix'
-                    ? 'bg-emerald-500 text-zinc-950'
-                    : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-                }`}
-              >
-                <QrCode className="h-3.5 w-3.5" />
-                Pix Nacional
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Pricing Grid */}
-        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {PLANS.map((plan) => {
-            const displayPrice =
-              billingCycle === 'annual'
-                ? Math.round(plan.monthlyPrice * 0.8)
-                : plan.monthlyPrice;
-            const isCurrent = activePlanTier === plan.id;
-
-            return (
-              <div
-                key={plan.id}
-                className={`relative flex flex-col rounded-2xl border p-6 transition ${
-                  plan.popular
-                    ? 'border-emerald-500 bg-white shadow-xl shadow-emerald-500/10 dark:bg-[#111113]'
-                    : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#111113]'
-                }`}
-              >
-                {plan.popular && (
-                  <span className="absolute -top-3 right-5 inline-flex items-center gap-1 rounded-full bg-emerald-500 px-3 py-0.5 text-[11px] font-bold text-zinc-950">
-                    <Zap className="h-3 w-3" />
-                    Mais Popular
-                  </span>
-                )}
-
-                <div>
-                  <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-50">
-                    {plan.name}
-                  </h2>
-                  <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-                    {plan.tagline}
-                  </p>
-                </div>
-
-                <div className="mt-5 flex items-baseline gap-1">
-                  <span className="font-mono text-3xl font-bold text-zinc-900 dark:text-zinc-50">
-                    {formatBRL(displayPrice)}
-                  </span>
-                  <span className="text-xs text-zinc-500">/mês</span>
-                </div>
-                {billingCycle === 'annual' && (
-                  <p className="mt-1 text-[11px] text-emerald-600 dark:text-emerald-400">
-                    Cobrado anualmente ({formatBRL(displayPrice * 12)}/ano)
-                  </p>
-                )}
-
-                <ul className="mt-6 flex-1 space-y-2.5 text-xs text-zinc-700 dark:text-zinc-300">
-                  {plan.features.map((feat) => (
-                    <li key={feat} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-
+        {/* Billing Cycle + Payment Method Toggles with Framer Motion layoutId */}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="glass-subpanel inline-flex items-center rounded-full p-1">
+            {(['monthly', 'annual'] as const).map((cycle) => {
+              const active = billingCycle === cycle;
+              return (
                 <button
+                  key={cycle}
                   type="button"
-                  disabled={isCurrent || loadingPlan === plan.id}
-                  onClick={() => handleStartCheckout(plan.id)}
-                  className={`mt-6 inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50 ${
-                    plan.popular
-                      ? 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'
-                      : 'border border-zinc-300 bg-zinc-50 text-zinc-900 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800'
+                  onClick={() => setBillingCycle(cycle)}
+                  className={`relative rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                    active
+                      ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
+                      : 'text-zinc-500 hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:text-[#F5F5F7]'
                   }`}
                 >
-                  {isCurrent
-                    ? 'Plano Ativo'
-                    : loadingPlan === plan.id
-                      ? 'Redirecionando...'
-                      : plan.cta}
-                  {!isCurrent && <ArrowRight className="h-3.5 w-3.5" />}
+                  {active && (
+                    <motion.span
+                      layoutId="billing-cycle-pill"
+                      transition={{
+                        type: 'spring',
+                        stiffness: 380,
+                        damping: 30,
+                      }}
+                      className="absolute inset-0 rounded-full bg-white/85 shadow-sm dark:bg-white/[0.15]"
+                    />
+                  )}
+                  <span className="relative z-10">
+                    {cycle === 'monthly' ? 'Mensal' : 'Anual (-20%)'}
+                  </span>
                 </button>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Enterprise Assurance Strip */}
-        <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-5 sm:flex-row dark:border-zinc-800 dark:bg-[#111113]">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-emerald-500/10 p-2.5 text-emerald-500">
-              <Building2 className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                Precisa de implantação guiada para sua equipe financeira?
-              </p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Importamos seu cardápio ou catálogo de marketplace junto com
-                você em 30 minutos.
-              </p>
-            </div>
+              );
+            })}
           </div>
-          <button
-            type="button"
-            onClick={() => openLeadModal('multi_loja')}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-600 hover:bg-emerald-500 hover:text-zinc-950 dark:text-emerald-400"
-          >
-            <ShieldCheck className="h-4 w-4" />
-            Agendar Demonstração B2B
-          </button>
+
+          <div className="glass-subpanel inline-flex items-center rounded-full p-1">
+            {(
+              [
+                { id: 'card', label: 'Cartão', Icon: CreditCard },
+                { id: 'pix', label: 'Pix Nacional', Icon: QrCode },
+              ] as const
+            ).map(({ id, label, Icon }) => {
+              const active = paymentMethod === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setPaymentMethod(id)}
+                  className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                    active
+                      ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
+                      : 'text-zinc-500 hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:text-[#F5F5F7]'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="payment-method-pill"
+                      transition={{
+                        type: 'spring',
+                        stiffness: 380,
+                        damping: 30,
+                      }}
+                      className="absolute inset-0 rounded-full bg-white/85 shadow-sm dark:bg-white/[0.15]"
+                    />
+                  )}
+                  <Icon className="relative z-10 h-3.5 w-3.5" />
+                  <span className="relative z-10">{label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
+      {/* Pricing Grid */}
+      <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {PLANS.map((plan, idx) => {
+          const displayPrice =
+            billingCycle === 'annual'
+              ? Math.round(plan.monthlyPrice * 0.8)
+              : plan.monthlyPrice;
+          const isCurrent = isAuthenticated && activePlanTier === plan.id;
+
+          return (
+            <motion.div
+              key={plan.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: idx * 0.06 }}
+              whileHover={{ y: -4 }}
+              className={`glass-card-ios glass-shimmer relative flex flex-col p-6 transition ${
+                plan.popular
+                  ? 'ring-1 ring-[#0071E3]/45 dark:ring-[#0A84FF]/50'
+                  : ''
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  {plan.name}
+                </h2>
+                {plan.popular && (
+                  <span className="rounded-full bg-[#0071E3]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+                    Popular
+                  </span>
+                )}
+              </div>
+              <p className="mt-1.5 text-xs text-zinc-600 dark:text-zinc-400">
+                {plan.tagline}
+              </p>
+
+              <div className="mt-6 flex items-baseline gap-1">
+                <motion.span
+                  key={`${plan.id}-${billingCycle}`}
+                  initial={{ opacity: 0.6, y: 2 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.16 }}
+                  className="font-mono text-3xl font-semibold tracking-tight tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]"
+                >
+                  {formatBRL(displayPrice)}
+                </motion.span>
+                <span className="text-xs text-zinc-500">/mês</span>
+              </div>
+              {billingCycle === 'annual' && (
+                <p className="mt-1 font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+                  {formatBRL(displayPrice * 12)}/ano
+                </p>
+              )}
+
+              <ul className="mt-6 flex-1 space-y-2.5 text-xs text-zinc-700 dark:text-zinc-300">
+                {plan.features.map((feat) => (
+                  <li key={feat} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0071E3] dark:text-[#0A84FF]" />
+                    <span>{feat}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <motion.button
+                type="button"
+                disabled={isCurrent || loadingPlan === plan.id}
+                whileHover={isCurrent ? undefined : { scale: 1.03 }}
+                whileTap={isCurrent ? undefined : { scale: 0.94 }}
+                transition={{ type: 'spring', stiffness: 450, damping: 18 }}
+                onClick={() => handleStartCheckout(plan.id)}
+                className={`mt-6 inline-flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-medium transition disabled:opacity-50 ${
+                  plan.popular
+                    ? 'glass-shimmer bg-[#0071E3] text-white shadow-sm hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#1C8DFF]'
+                    : 'border border-black/[0.08] bg-white/60 text-[#1D1D1F] hover:bg-white/85 dark:border-white/15 dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-white/[0.14]'
+                }`}
+              >
+                {isCurrent
+                  ? 'Plano Ativo'
+                  : loadingPlan === plan.id
+                    ? 'Redirecionando...'
+                    : plan.cta}
+                {!isCurrent && <ArrowRight className="h-3.5 w-3.5" />}
+              </motion.button>
+            </motion.div>
+          );
+        })}
+      </div>
+
+      {/* Enterprise Assurance Strip */}
+      <div className="glass-card-ios mt-8 flex flex-col items-center justify-between gap-4 p-5 sm:flex-row">
+        <div className="flex items-center gap-3">
+          <div className="rounded-full bg-[#0071E3]/10 p-2.5 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+            <Building2 className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+              Precisa de implantação guiada para sua equipe?
+            </p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">
+              Importamos seu cardápio ou catálogo junto com você em 30 minutos.
+            </p>
+          </div>
+        </div>
+        <motion.button
+          type="button"
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.94 }}
+          transition={{ type: 'spring', stiffness: 450, damping: 18 }}
+          onClick={() => openLeadModal('multi_loja')}
+          className="btn-apple-secondary shrink-0 rounded-full px-4 py-2 text-xs"
+        >
+          <ShieldCheck className="h-4 w-4 text-[#0071E3] dark:text-[#0A84FF]" />
+          Agendar Demonstração B2B
+        </motion.button>
+      </div>
+    </div>
+  );
+
+  const modals = (
+    <>
+
       {/* Managed Customer Portal Modal */}
       {portalModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-[#111113]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-md">
+          <div className="glass-panel w-full max-w-md p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">
+              <h2 className="text-base font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
                 Portal do Cliente — Assinatura
               </h2>
               <button
                 type="button"
                 onClick={() => setPortalModalOpen(false)}
-                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                className="rounded-xl p-1 text-zinc-500 transition hover:bg-black/[0.06] dark:text-zinc-400 dark:hover:bg-white/10"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-800 dark:bg-zinc-950">
+              <div className="glass-subpanel p-3.5">
                 <p className="text-zinc-500">Organização</p>
-                <p className="mt-0.5 font-semibold text-zinc-900 dark:text-zinc-100">
+                <p className="mt-0.5 font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                   {organization?.name}
                 </p>
                 <p className="mt-2 text-zinc-500">Plano e Limites Ativos</p>
-                <p className="mt-0.5 font-mono font-semibold text-emerald-500">
+                <p className="mt-0.5 font-mono font-semibold text-[#0071E3] dark:text-[#0A84FF]">
                   {planLimits.label} ·{' '}
                   {planLimits.maxProducts === null
                     ? 'SKUs ilimitados'
@@ -569,8 +600,8 @@ function PrecosContent() {
                     }}
                     className={`rounded-xl border py-2 text-xs font-semibold transition ${
                       activePlanTier === tier
-                        ? 'border-emerald-500 bg-emerald-500/15 text-emerald-500'
-                        : 'border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800'
+                        ? 'border-[#0071E3] bg-[#0071E3]/12 text-[#0071E3] dark:border-[#0A84FF] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]'
+                        : 'border-black/[0.08] bg-white/40 hover:bg-white/70 dark:border-white/10 dark:bg-white/[0.05] dark:hover:bg-white/10'
                     }`}
                   >
                     {tier === 'essencial'
@@ -590,7 +621,7 @@ function PrecosContent() {
                     activePlanTier === 'demo' ? 'pro' : activePlanTier
                   );
                 }}
-                className="w-full rounded-xl border border-zinc-300 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
+                className="btn-apple-secondary w-full py-2 text-xs"
               >
                 Solicitar nota fiscal / suporte financeiro
               </button>
@@ -598,30 +629,33 @@ function PrecosContent() {
           </div>
         </div>
       )}
+
       {/* Pix Payment Modal */}
       {pixData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-[#111113]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-md">
+          <div className="glass-panel w-full max-w-md p-6">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <QrCode className="h-5 w-5 text-emerald-500" />
-                <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">
+                <QrCode className="h-5 w-5 text-[#0071E3] dark:text-[#0A84FF]" />
+                <h2 className="text-base font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Pagamento Instantâneo via Pix
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setPixData(null)}
-                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                className="rounded-xl p-1 text-zinc-500 transition hover:bg-black/[0.06] dark:text-zinc-400 dark:hover:bg-white/10"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="space-y-4 text-xs">
-              <div className="flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 dark:border-zinc-800 dark:bg-zinc-950">
-                <span className="text-zinc-500">Total a pagar:</span>
-                <span className="font-mono text-lg font-bold text-emerald-500">
+              <div className="glass-subpanel flex items-center justify-between p-3.5">
+                <span className="text-zinc-600 dark:text-zinc-400">
+                  Total a pagar:
+                </span>
+                <span className="font-mono text-lg font-semibold tabular-nums text-[#0071E3] dark:text-[#0A84FF]">
                   {formatBRL(pixData.amountBRL)}
                 </span>
               </div>
@@ -638,7 +672,7 @@ function PrecosContent() {
               )}
 
               <div>
-                <label className="mb-1.5 block font-medium text-zinc-500">
+                <label className="mb-1.5 block font-medium text-zinc-600 dark:text-zinc-400">
                   Pix Copia e Cola
                 </label>
                 <div className="flex gap-2">
@@ -646,7 +680,7 @@ function PrecosContent() {
                     type="text"
                     readOnly
                     value={pixData.qrCodeText}
-                    className="flex-1 rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 font-mono text-[11px] text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
+                    className="glass-input flex-1 px-3 py-2 font-mono text-[11px]"
                   />
                   <button
                     type="button"
@@ -664,7 +698,7 @@ function PrecosContent() {
                         });
                       }
                     }}
-                    className="inline-flex items-center gap-1 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950"
+                    className="btn-apple-secondary px-3 py-2 text-xs"
                   >
                     <Copy className="h-3.5 w-3.5" />
                     Copiar
@@ -677,14 +711,14 @@ function PrecosContent() {
                   type="button"
                   disabled={confirmingPix}
                   onClick={handleConfirmPix}
-                  className="w-full rounded-xl bg-emerald-500 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+                  className="btn-apple-primary w-full py-2.5 text-xs"
                 >
                   {confirmingPix
                     ? 'Confirmando via webhook...'
                     : 'Confirmar Pagamento Pix (Modo Simulação)'}
                 </button>
               ) : (
-                <p className="text-center text-[11px] text-zinc-500">
+                <p className="text-center text-[11px] text-zinc-500 dark:text-zinc-400">
                   Assim que o banco confirmar o Pix, seu plano será ativado
                   automaticamente via webhook.
                 </p>
@@ -693,7 +727,26 @@ function PrecosContent() {
           </div>
         </div>
       )}
-    </AppShell>
+    </>
+  );
+
+  if (isAuthenticated) {
+    return (
+      <AppShell>
+        {content}
+        {modals}
+      </AppShell>
+    );
+  }
+
+  return (
+    <div className="min-h-screen text-[#1D1D1F] dark:text-[#F5F5F7]">
+      <PublicHeader />
+      <main className="px-4 pt-12 pb-8 sm:px-6 sm:pt-16">{content}</main>
+      <PublicFooter />
+      <LeadCaptureModal />
+      {modals}
+    </div>
   );
 }
 
@@ -701,8 +754,8 @@ export default function PrecosPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#0A0A0B]">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
+        <div className="flex min-h-screen items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#0071E3] border-t-transparent dark:border-[#0A84FF]" />
         </div>
       }
     >

@@ -2,7 +2,6 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Sparkles } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 
 export function DemoLimitBanner() {
@@ -14,7 +13,6 @@ export function DemoLimitBanner() {
     openLeadModal,
   } = useApp();
 
-  // Hide once upgraded to unlimited tiers (Pro / Multi-Loja)
   if (
     planLimits.maxProducts === null &&
     planLimits.maxExportsPerMonth === null
@@ -23,43 +21,34 @@ export function DemoLimitBanner() {
   }
 
   return (
-    <div className="no-print mb-5 flex flex-col gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-start gap-2.5 sm:items-center">
-        <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-500 sm:mt-0">
-          <Sparkles className="h-3.5 w-3.5" />
-        </div>
-        <p className="text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
-          <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
-            {planLimits.label}:
-          </strong>{' '}
-          <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
-            {products.length}/{planLimits.maxProducts} SKUs
-          </span>{' '}
-          e{' '}
-          <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
-            {demoExportsUsed}/{planLimits.maxExportsPerMonth} exportações
-          </span>{' '}
-          utilizadas.{' '}
-          {activePlanTier === 'demo'
-            ? 'Assine um plano para liberar SKUs e exportações ilimitadas.'
-            : 'Faça upgrade para o Pro para remover todos os limites.'}
-        </p>
-      </div>
+    <div className="no-print glass-panel mb-6 flex flex-col gap-3 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-xs text-zinc-600 dark:text-zinc-400">
+        <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+          {planLimits.label}:
+        </span>{' '}
+        <span className="font-mono tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+          {products.length}/{planLimits.maxProducts} SKUs
+        </span>{' '}
+        ·{' '}
+        <span className="font-mono tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+          {demoExportsUsed}/{planLimits.maxExportsPerMonth} exportações
+        </span>
+        {activePlanTier === 'demo' ? ' no modo avaliação.' : '.'}
+      </p>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-3">
         <Link
           href="/precos"
-          className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 transition hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          className="text-xs font-medium text-zinc-600 transition hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:text-[#F5F5F7]"
         >
-          Ver Planos
+          Ver planos
         </Link>
         <button
           type="button"
           onClick={() => openLeadModal('pro')}
-          className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400"
+          className="text-xs font-medium text-[#0071E3] transition hover:opacity-80 dark:text-[#0A84FF]"
         >
-          Falar com Comercial
-          <ArrowRight className="h-3 w-3" />
+          Falar com comercial →
         </button>
       </div>
     </div>

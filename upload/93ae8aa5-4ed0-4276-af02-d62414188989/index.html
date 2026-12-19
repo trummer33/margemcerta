@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Com a margem certa seu negócio cresce</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&family=Syne:wght@800&display=swap" rel="stylesheet" />
+  <style>
+    /* Variáveis CSS para fácil personalização de cores, transparência e ritmo */
+    :root {
+      /* Para incorporar com fundo transparente no seu site, defina --bg-base: transparent; e oculte .ambient-bg */
+      --bg-base: #f0f5ff;
+      --orb-blue: #93c5fd;
+      --orb-cyan: #a5f3fc;
+      --orb-emerald: #6ee7b7;
+
+      /* Glassmorphism tokens */
+      --glass-bg: rgba(255, 255, 255, 0.25);
+      --glass-border: rgba(255, 255, 255, 0.65);
+      --glass-highlight: rgba(255, 255, 255, 0.85);
+      --glass-blur: 20px;
+
+      /* Cores do gráfico e texto */
+      --text-primary: #0f172a;
+      --text-muted: #64748b;
+      --brand-green-start: #10b981;
+      --brand-green-end: #059669;
+      --chart-blue-start: #3b82f6;
+      --chart-blue-mid: #2563eb;
+      --chart-blue-end: #1d4ed8;
+      --grid-color: rgba(59, 130, 246, 0.12);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-base);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      position: relative;
+      padding: 20px;
+    }
+
+    /* Fundo mesh gradient com orbes flutuantes suaves para destacar o vidro */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(165, 243, 252, 0.45) 0%, transparent 45%),
+        radial-gradient(circle at 82% 28%, rgba(110, 231, 183, 0.38) 0%, transparent 48%),
+        radial-gradient(circle at 50% 85%, rgba(147, 197, 253, 0.45) 0%, transparent 50%),
+        linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #ecfdf5 100%);
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.72;
+      will-change: transform;
+    }
+
+    .orb-1 {
+      width: 38vw;
+      max-width: 440px;
+      aspect-ratio: 1;
+      background: var(--orb-blue);
+      top: -10%;
+      left: 8%;
+      animation: floatOrb1 14s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: 34vw;
+      max-width: 380px;
+      aspect-ratio: 1;
+      background: var(--orb-emerald);
+      bottom: -8%;
+      right: 10%;
+      animation: floatOrb2 17s ease-in-out infinite alternate;
+    }
+
+    .orb-3 {
+      width: 28vw;
+      max-width: 320px;
+      aspect-ratio: 1;
+      background: var(--orb-cyan);
+      top: 38%;
+      left: 52%;
+      transform: translate(-50%, -50%);
+      animation: floatOrb3 12s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatOrb1 {
+      0%   { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(40px, 32px) scale(1.08); }
+    }
+
+    @keyframes floatOrb2 {
+      0%   { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-36px, -28px) scale(1.1); }
+    }
+
+    @keyframes floatOrb3 {
+      0%   { transform: translate(-50%, -50%) scale(0.95); }
+      100% { transform: translate(-42%, -58%) scale(1.08); }
+    }
+
+    /* Card Glassmorphism */
+    .glass-card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 780px;
+      padding: clamp(24px, 4.5vw, 44px);
+      border-radius: 28px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 24px 60px rgba(30, 58, 138, 0.08),
+        0 8px 24px rgba(59, 130, 246, 0.06),
+        inset 0 1px 0 var(--glass-highlight),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    /* Cabeçalho limpo dentro do card */
+    .card-header {
+      margin-bottom: clamp(16px, 3vw, 28px);
+      text-align: left;
+    }
+
+    .card-title {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      font-size: clamp(1.35rem, 3vw, 2rem);
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+    }
+
+    /* Destaque estilizado da marca MARGEM CERTA */
+    .brand-highlight {
+      font-family: 'Syne', 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: linear-gradient(135deg, var(--brand-green-start) 0%, var(--brand-green-end) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      display: inline-block;
+      filter: drop-shadow(0 2px 10px rgba(16, 185, 129, 0.2));
+    }
+
+    .chart-wrapper {
+      width: 100%;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    /* Rótulos dos meses */
+    .month-label {
+      fill: var(--text-muted);
+      font-size: 13px;
+      font-weight: 500;
+      text-anchor: middle;
+      user-select: none;
+    }
+
+    /* Linhas horizontais minimalistas e sutis */
+    .grid-line-h {
+      stroke: var(--grid-color);
+      stroke-width: 1;
+      stroke-dasharray: 4 6;
+    }
+
+    /* Pontos de dados */
+    .data-node {
+      fill: var(--chart-blue-mid);
+      stroke: #ffffff;
+      stroke-width: 3;
+      transform-box: fill-box;
+      transform-origin: center;
+      opacity: 0;
+      transform: scale(0);
+    }
+
+    /* Halo pulsante no pico final */
+    .peak-pulse {
+      fill: var(--chart-blue-start);
+      opacity: 0;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .line-path {
+      fill: none;
+      stroke: url(#lineGradient);
+      stroke-width: 3.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: url(#lineGlow);
+    }
+
+    .area-path {
+      fill: url(#areaGradient);
+      opacity: 0;
+    }
+
+    @media (max-width: 480px) {
+      .glass-card {
+        border-radius: 22px;
+        padding: 22px 18px;
+      }
+
+      .month-label {
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fundo suave com orbes flutuantes -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Card principal em estilo glassmorphism -->
+  <main class="glass-card">
+    <header class="card-header">
+      <h1 class="card-title">Com a <span class="brand-highlight">MARGEM CERTA</span> seu negócio cresce</h1>
+    </header>
+
+    <div class="chart-wrapper">
+      <svg id="chart" viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg" aria-label="Gráfico animado de crescimento">
+        <defs>
+          <!-- Gradiente azul horizontal da linha -->
+          <linearGradient id="lineGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#3b82f6" />
+            <stop offset="50%" stop-color="#2563eb" />
+            <stop offset="100%" stop-color="#1d4ed8" />
+          </linearGradient>
+
+          <!-- Gradiente vertical azul para transparente abaixo da linha -->
+          <linearGradient id="areaGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.30" />
+            <stop offset="65%" stop-color="#60a5fa" stop-opacity="0.09" />
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.0" />
+          </linearGradient>
+
+          <!-- Brilho suave sob a curva -->
+          <filter id="lineGlow" x="-10%" y="-20%" width="120%" height="140%">
+            <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#2563eb" flood-opacity="0.28" />
+          </filter>
+
+          <!-- Máscara sincronizada para revelar o preenchimento junto com a linha -->
+          <clipPath id="areaReveal">
+            <rect id="revealRect" x="40" y="0" width="0" height="260" />
+          </clipPath>
+        </defs>
+
+        <!-- Linhas de grade horizontais sutis e translúcidas -->
+        <g id="gridlines">
+          <line class="grid-line-h" x1="40" y1="45"  x2="680" y2="45" />
+          <line class="grid-line-h" x1="40" y1="98"  x2="680" y2="98" />
+          <line class="grid-line-h" x1="40" y1="150" x2="680" y2="150" />
+          <line class="grid-line-h" x1="40" y1="202" x2="680" y2="202" />
+          <line class="grid-line-h" x1="40" y1="255" x2="680" y2="255" />
+        </g>
+
+        <!-- Área com gradiente suave abaixo da curva -->
+        <path
+          id="areaPath"
+          class="area-path"
+          clip-path="url(#areaReveal)"
+          d="M 40,232
+             C 72,202 92,188 120,188
+             C 148,188 168,208 200,202
+             C 232,196 250,142 280,142
+             C 310,142 330,162 360,156
+             C 390,150 412,126 440,104
+             C 468,82  490,74  520,76
+             C 550,78  570,116 600,110
+             C 630,104 656,74  680,38
+             L 680,255 L 40,255 Z"
+        />
+
+        <!-- Curva principal azul -->
+        <path
+          id="linePath"
+          class="line-path"
+          d="M 40,232
+             C 72,202 92,188 120,188
+             C 148,188 168,208 200,202
+             C 232,196 250,142 280,142
+             C 310,142 330,162 360,156
+             C 390,150 412,126 440,104
+             C 468,82  490,74  520,76
+             C 550,78  570,116 600,110
+             C 630,104 656,74  680,38"
+        />
+
+        <!-- Halo pulsante no nó de pico final (Sep) -->
+        <circle id="peakPulse" class="peak-pulse" cx="680" cy="38" r="7.5" />
+
+        <!-- Pontos de dados circulares -->
+        <g id="nodes">
+          <circle class="data-node" cx="120" cy="188" r="5.5" data-progress="0.12" />
+          <circle class="data-node" cx="200" cy="202" r="5.5" data-progress="0.25" />
+          <circle class="data-node" cx="280" cy="142" r="5.5" data-progress="0.39" />
+          <circle class="data-node" cx="360" cy="156" r="5.5" data-progress="0.51" />
+          <circle class="data-node" cx="520" cy="76"  r="5.5" data-progress="0.76" />
+          <circle class="data-node" cx="600" cy="110" r="5.5" data-progress="0.88" />
+          <circle class="data-node" cx="680" cy="38"  r="6.5" data-progress="1.0" />
+        </g>
+
+        <!-- Rótulos dos meses -->
+        <g id="labels">
+          <text class="month-label" x="40"  y="282">Jan</text>
+          <text class="month-label" x="120" y="282">Feb</text>
+          <text class="month-label" x="200" y="282">Mar</text>
+          <text class="month-label" x="280" y="282">Apr</text>
+          <text class="month-label" x="360" y="282">May</text>
+          <text class="month-label" x="440" y="282">Jun</text>
+          <text class="month-label" x="520" y="282">Jul</text>
+          <text class="month-label" x="600" y="282">Aug</text>
+          <text class="month-label" x="680" y="282">Sep</text>
+        </g>
+      </svg>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Controlador de animação em 60fps com loop infinito perfeito.
+     * Sincroniza o desenho da linha, a revelação do gradiente,
+     * a entrada dos pontos, o halo pulsante no pico e o fade out.
+     */
+    (function () {
+      const linePath = document.getElementById('linePath');
+      const areaPath = document.getElementById('areaPath');
+      const revealRect = document.getElementById('revealRect');
+      const peakPulse = document.getElementById('peakPulse');
+      const nodes = Array.from(document.querySelectorAll('.data-node')).map((el) => ({
+        el,
+        cx: parseFloat(el.getAttribute('cx')),
+        progress: parseFloat(el.getAttribute('data-progress'))
+      }));
+
+      const totalLength = linePath.getTotalLength();
+      const startX = 40;
+      const chartWidth = 640; // 680 - 40
+
+      // Inicializa stroke-dasharray para o desenho progressivo
+      linePath.style.strokeDasharray = `${totalLength}`;
+      linePath.style.strokeDashoffset = `${totalLength}`;
+
+      // Duração de cada fase do ciclo (em milissegundos)
+      const DRAW_DURATION = 2600;   // Curva subindo suavemente
+      const HOLD_DURATION = 2100;   // Pausa no topo com pulso no pico
+      const FADE_DURATION = 700;    // Fade out suave
+      const PAUSE_DURATION = 300;   // Breve respiro antes de reiniciar
+      const LOOP_DURATION = DRAW_DURATION + HOLD_DURATION + FADE_DURATION + PAUSE_DURATION;
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function easeInOutQuad(t) {
+        return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      }
+
+      let startTime = null;
+
+      function animate(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const elapsed = (timestamp - startTime) % LOOP_DURATION;
+
+        if (elapsed < DRAW_DURATION) {
+          // Fase 1: Desenho fluido da esquerda para a direita
+          const rawT = elapsed / DRAW_DURATION;
+          const eased = easeOutCubic(rawT);
+
+          linePath.style.opacity = '1';
+          linePath.style.strokeDashoffset = `${totalLength * (1 - eased)}`;
+
+          const revealW = Math.max(0, chartWidth * eased);
+          revealRect.setAttribute('width', `${revealW}`);
+          areaPath.style.opacity = `${Math.min(1, rawT * 1.4)}`;
+
+          nodes.forEach((node) => {
+            const nodeXRatio = (node.cx - startX) / chartWidth;
+            const localT = (eased - (nodeXRatio - 0.04)) / 0.14;
+            if (localT <= 0) {
+              node.el.style.opacity = '0';
+              node.el.style.transform = 'scale(0)';
+            } else if (localT >= 1) {
+              node.el.style.opacity = '1';
+              node.el.style.transform = 'scale(1)';
+            } else {
+              const s = 1 + Math.sin(localT * Math.PI) * 0.18;
+              node.el.style.opacity = `${Math.min(1, localT * 1.5)}`;
+              node.el.style.transform = `scale(${localT * s})`;
+            }
+          });
+
+          peakPulse.style.opacity = '0';
+          peakPulse.style.transform = 'scale(1)';
+
+        } else if (elapsed < DRAW_DURATION + HOLD_DURATION) {
+          // Fase 2: Pausa no topo com brilho pulsante no último ponto
+          const holdT = (elapsed - DRAW_DURATION) / HOLD_DURATION;
+
+          linePath.style.opacity = '1';
+          linePath.style.strokeDashoffset = '0';
+          revealRect.setAttribute('width', `${chartWidth}`);
+          areaPath.style.opacity = '1';
+
+          nodes.forEach((node) => {
+            node.el.style.opacity = '1';
+            node.el.style.transform = 'scale(1)';
+          });
+
+          const pulseCycle = (holdT * 1.6) % 1;
+          const pEased = easeOutCubic(pulseCycle);
+          peakPulse.style.transform = `scale(${1 + pEased * 2.5})`;
+          peakPulse.style.opacity = `${(1 - pEased) * 0.48}`;
+
+        } else if (elapsed < DRAW_DURATION + HOLD_DURATION + FADE_DURATION) {
+          // Fase 3: Fade out suave para reiniciar sem cortes
+          const fadeT = (elapsed - DRAW_DURATION - HOLD_DURATION) / FADE_DURATION;
+          const alpha = 1 - easeInOutQuad(fadeT);
+
+          linePath.style.opacity = `${alpha}`;
+          areaPath.style.opacity = `${alpha}`;
+          peakPulse.style.opacity = '0';
+
+          nodes.forEach((node) => {
+            node.el.style.opacity = `${alpha}`;
+            node.el.style.transform = `scale(${0.85 + alpha * 0.15})`;
+          });
+
+        } else {
+          // Fase 4: Reset limpo
+          linePath.style.opacity = '0';
+          linePath.style.strokeDashoffset = `${totalLength}`;
+          areaPath.style.opacity = '0';
+          revealRect.setAttribute('width', '0');
+          peakPulse.style.opacity = '0';
+          nodes.forEach((node) => {
+            node.el.style.opacity = '0';
+            node.el.style.transform = 'scale(0)';
+          });
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>

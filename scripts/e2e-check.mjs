@@ -24,6 +24,7 @@ async function run() {
     '/login',
     '/dashboard',
     '/simulador',
+    '/simulador/canais',
     '/produtos',
     '/auditoria',
     '/precos',

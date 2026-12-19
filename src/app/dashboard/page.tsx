@@ -1,29 +1,23 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowRight,
   ArrowUpRight,
   Calculator,
-  Calendar,
-  DollarSign,
+  ChevronDown,
   Download,
   FileJson,
-  Filter,
   Package,
-  Percent,
-  Receipt,
-  TrendingDown,
-  TrendingUp,
 } from 'lucide-react';
 import {
+  Area,
   Bar,
   CartesianGrid,
   ComposedChart,
-  Legend,
-  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -75,10 +69,15 @@ function matchesChannelGroup(
   if (filter === 'all') return true;
   const lower = channelName.toLowerCase();
   if (filter === 'balcao') {
-    return lower.includes('balcão') || lower.includes('balcao') || lower.includes('whatsapp');
+    return (
+      lower.includes('balcão') ||
+      lower.includes('balcao') ||
+      lower.includes('whatsapp')
+    );
   }
   if (filter === 'ifood') return lower.includes('ifood');
-  if (filter === 'mercado_livre') return lower.includes('mercado livre') || lower.includes('ml');
+  if (filter === 'mercado_livre')
+    return lower.includes('mercado livre') || lower.includes('ml');
   if (filter === 'shopee') return lower.includes('shopee');
   return true;
 }
@@ -100,6 +99,18 @@ export default function DashboardPage() {
   const [chartGroupBy, setChartGroupBy] = useState<'channel' | 'product'>(
     'channel'
   );
+  const [exportOpen, setExportOpen] = useState(false);
+  const exportRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onClickOutside = (e: MouseEvent) => {
+      if (exportRef.current && !exportRef.current.contains(e.target as Node)) {
+        setExportOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, []);
 
   const activePeriod =
     PERIOD_OPTIONS.find((p) => p.key === period) ?? PERIOD_OPTIONS[1];
@@ -227,8 +238,8 @@ export default function DashboardPage() {
 
     return enrichedProducts.slice(0, 8).map((item) => ({
       name:
-        item.product.name.length > 18
-          ? `${item.product.name.slice(0, 18)}…`
+        item.product.name.length > 16
+          ? `${item.product.name.slice(0, 16)}…`
           : item.product.name,
       faturamentoBruto: Number(item.grossRevenue.toFixed(2)),
       taxasCustos: Number(item.totalFeesAndCosts.toFixed(2)),
@@ -249,35 +260,10 @@ export default function DashboardPage() {
   }, [enrichedProducts]);
 
   const handleExportExecutiveReport = async (format: 'csv' | 'json') => {
+    setExportOpen(false);
     const allowed = await trackExport();
     if (!allowed) return;
     const generatedAt = new Date().toISOString();
-    const dangerSummary = kpis.dangerItems.map(({ product, metrics }) => {
-      const diffBrl =
-        metrics.idealPrice !== null
-          ? Number((metrics.idealPrice - product.selling_price).toFixed(2))
-          : null;
-      const diffPct =
-        diffBrl !== null && product.selling_price > 0
-          ? Number(((diffBrl / product.selling_price) * 100).toFixed(1))
-          : null;
-
-      return {
-        produto: product.name,
-        sku: product.sku,
-        canal: product.channel_name,
-        preco_atual: Number(product.selling_price.toFixed(2)),
-        preco_sugerido:
-          metrics.idealPrice !== null
-            ? Number(metrics.idealPrice.toFixed(2))
-            : null,
-        reajuste_sugerido_brl: diffBrl,
-        reajuste_sugerido_pct: diffPct,
-        lucro_liquido_unit: Number(metrics.netProfit.toFixed(2)),
-        margem_atual_pct: Number(metrics.netMarginPct.toFixed(2)),
-        margem_alvo_pct: Number(product.desired_margin.toFixed(2)),
-      };
-    });
 
     if (format === 'json') {
       const payload = {
@@ -294,7 +280,18 @@ export default function DashboardPage() {
           ticket_medio_real: Number(kpis.realAvgTicket.toFixed(2)),
           itens_em_zona_de_prejuizo_ou_risco: kpis.dangerCount,
         },
-        itens_em_prejuizo_ou_risco: dangerSummary,
+        itens_em_prejuizo_ou_risco: kpis.dangerItems.map(
+          ({ product, metrics }) => ({
+            produto: product.name,
+            canal: product.channel_name,
+            preco_atual: Number(product.selling_price.toFixed(2)),
+            preco_sugerido:
+              metrics.idealPrice !== null
+                ? Number(metrics.idealPrice.toFixed(2))
+                : null,
+            margem_atual_pct: Number(metrics.netMarginPct.toFixed(2)),
+          })
+        ),
       };
 
       const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -311,50 +308,27 @@ export default function DashboardPage() {
         'Produto',
         'SKU',
         'Canal',
-        'Status',
         'Preco Atual (R$)',
         'Preco Sugerido (R$)',
-        'Reajuste Sugerido (R$)',
-        'Reajuste (%)',
         'Lucro Unit (R$)',
         'Margem Atual (%)',
         `Lucro Periodo (${activePeriod.label})`,
       ];
 
-      const rows = enrichedProducts.map(({ product, metrics, periodNetProfit }) => {
-        const diffBrl =
-          metrics.idealPrice !== null
-            ? metrics.idealPrice - product.selling_price
-            : null;
-        const diffPct =
-          diffBrl !== null && product.selling_price > 0
-            ? (diffBrl / product.selling_price) * 100
-            : null;
-        const statusLabel =
-          metrics.netProfit < 0
-            ? 'Prejuizo'
-            : metrics.status === 'danger'
-              ? 'Perigo'
-              : metrics.status === 'warning'
-                ? 'Atencao'
-                : 'Saudavel';
-
-        return [
+      const rows = enrichedProducts.map(({ product, metrics, periodNetProfit }) =>
+        [
           `"${product.name.replace(/"/g, '""')}"`,
           product.sku,
           `"${product.channel_name.replace(/"/g, '""')}"`,
-          statusLabel,
           product.selling_price.toFixed(2).replace('.', ','),
           metrics.idealPrice !== null
             ? metrics.idealPrice.toFixed(2).replace('.', ',')
             : 'Inviavel',
-          diffBrl !== null ? diffBrl.toFixed(2).replace('.', ',') : '-',
-          diffPct !== null ? `${diffPct.toFixed(1).replace('.', ',')}%` : '-',
           metrics.netProfit.toFixed(2).replace('.', ','),
           metrics.netMarginPct.toFixed(2).replace('.', ','),
           periodNetProfit.toFixed(2).replace('.', ','),
-        ].join(';');
-      });
+        ].join(';')
+      );
 
       const csv = '\uFEFF' + [header.join(';'), ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -368,50 +342,58 @@ export default function DashboardPage() {
 
     addToast({
       type: 'success',
-      title: `Relatório executivo (${format.toUpperCase()}) exportado`,
-      description: `${kpis.dangerCount} itens críticos mapeados com sugestão de reajuste.`,
+      title: `Relatório ${format.toUpperCase()} exportado`,
     });
   };
 
-  const gridColor = theme === 'dark' ? '#27272A' : '#E2E8F0';
+  const gridColor =
+    theme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)';
   const tickColor = theme === 'dark' ? '#A1A1AA' : '#64748B';
+  const profitLineColor = theme === 'dark' ? '#30D158' : '#10B981';
+  const grossBarColor = theme === 'dark' ? '#3B82F6' : '#0071E3';
+  const feesBarColor = theme === 'dark' ? '#FBBF24' : '#F59E0B';
 
   const divergentReconciliations = useMemo(
     () => reconciliations.filter((r) => Math.abs(r.divergencePct) >= 0.5),
     [reconciliations]
   );
 
+  const springCard = {
+    type: 'spring' as const,
+    stiffness: 340,
+    damping: 26,
+  };
+
   return (
     <AppShell>
       <DemoLimitBanner />
 
       {divergentReconciliations.length > 0 && (
-        <div
+        <motion.div
           role="alert"
-          className="mb-5 flex flex-col gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 sm:flex-row sm:items-center sm:justify-between"
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass-card-ios mb-6 flex flex-col gap-3 border-[#D97706]/30 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-[#FFD60A]/30"
         >
           <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706] dark:text-[#FFD60A]" />
             <div className="text-xs">
-              <p className="font-semibold text-amber-600 dark:text-amber-400">
-                Divergência de Taxas Detectada na Reconciliação (
+              <p className="font-semibold text-[#D97706] dark:text-[#FFD60A]">
+                Divergência de Taxas Detectada (
                 {divergentReconciliations.length}{' '}
                 {divergentReconciliations.length === 1 ? 'canal' : 'canais'})
               </p>
-              <div className="mt-1 space-y-0.5 text-zinc-700 dark:text-zinc-300">
+              <div className="mt-1 space-y-0.5 text-zinc-600 dark:text-zinc-400">
                 {divergentReconciliations.map((rec) => (
                   <p key={rec.id}>
-                    <strong>{rec.channelName}</strong>: cadastrado{' '}
-                    <span className="font-mono">
-                      {formatPercent(rec.expectedRatePct)}
-                    </span>{' '}
-                    vs. efetivo na planilha{' '}
-                    <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
+                    <span className="font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      {rec.channelName}
+                    </span>
+                    : {formatPercent(rec.expectedRatePct)} →{' '}
+                    <span className="font-mono font-semibold tabular-nums text-[#D97706] dark:text-[#FFD60A]">
                       {formatPercent(rec.effectiveRatePct)}
                     </span>{' '}
-                    ({rec.divergencePct > 0 ? '+' : ''}
-                    {formatPercent(rec.divergencePct)} · impacto{' '}
-                    {formatBRL(rec.monthlyImpactBRL)}).
+                    ({formatBRL(rec.monthlyImpactBRL)}/mês)
                   </p>
                 ))}
               </div>
@@ -419,322 +401,397 @@ export default function DashboardPage() {
           </div>
           <Link
             href="/produtos"
-            className="inline-flex shrink-0 items-center justify-center rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400"
+            className="shrink-0 text-xs font-medium text-[#0071E3] hover:underline dark:text-[#0A84FF]"
           >
-            Revisar em /produtos
+            Revisar →
           </Link>
-        </div>
+        </motion.div>
       )}
 
-      {/* Header */}
-      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      {/* Clean Single-Line Header */}
+      <div className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-            Dashboard Executivo
+          <h1 className="text-2xl font-bold tracking-tight text-[#1D1D1F] sm:text-[28px] dark:text-[#F5F5F7]">
+            Dashboard
           </h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Visão consolidada da margem líquida de{' '}
-            <span className="font-medium text-zinc-700 dark:text-zinc-200">
-              {organization?.name || 'sua operação'}
-            </span>
-            .
+          <p className="mt-0.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            {organization?.name || 'Visão executiva'} · {activePeriod.label}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={enrichedProducts.length === 0}
-            onClick={() => handleExportExecutiveReport('csv')}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-300 dark:hover:bg-zinc-900"
+          <select
+            aria-label="Filtrar por canal"
+            value={channelGroup}
+            onChange={(e) =>
+              setChannelGroup(e.target.value as ChannelGroupFilter)
+            }
+            className="glass-input rounded-full px-3.5 py-2 text-xs font-medium"
           >
-            <Download className="h-3.5 w-3.5" />
-            Exportar CSV
-          </button>
-          <button
-            type="button"
-            disabled={enrichedProducts.length === 0}
-            onClick={() => handleExportExecutiveReport('json')}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50 dark:border-zinc-800 dark:bg-[#111113] dark:text-zinc-300 dark:hover:bg-zinc-900"
+            {CHANNEL_FILTERS.map((f) => (
+              <option key={f.key} value={f.key}>
+                {f.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Período simulado"
+            value={period}
+            onChange={(e) => setPeriod(e.target.value as PeriodKey)}
+            className="glass-input rounded-full px-3.5 py-2 text-xs font-medium"
           >
-            <FileJson className="h-3.5 w-3.5" />
-            Exportar JSON
-          </button>
+            {PERIOD_OPTIONS.map((p) => (
+              <option key={p.key} value={p.key}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+
+          <div ref={exportRef} className="relative">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.96 }}
+              disabled={enrichedProducts.length === 0}
+              onClick={() => setExportOpen((o) => !o)}
+              className="btn-apple-secondary rounded-full px-3.5 py-2 text-xs"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Exportar
+              <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+            </motion.button>
+
+            {exportOpen && (
+              <div className="glass-panel absolute right-0 z-20 mt-1.5 w-44 p-1">
+                <button
+                  type="button"
+                  onClick={() => handleExportExecutiveReport('csv')}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs text-[#1D1D1F] transition hover:bg-black/[0.05] dark:text-[#F5F5F7] dark:hover:bg-white/[0.08]"
+                >
+                  <Download className="h-3.5 w-3.5 text-zinc-500" />
+                  Exportar CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExportExecutiveReport('json')}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs text-[#1D1D1F] transition hover:bg-black/[0.05] dark:text-[#F5F5F7] dark:hover:bg-white/[0.08]"
+                >
+                  <FileJson className="h-3.5 w-3.5 text-zinc-500" />
+                  Exportar JSON
+                </button>
+              </div>
+            )}
+          </div>
+
           <Link
             href="/simulador"
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 shadow-sm shadow-emerald-500/20 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="glass-shimmer inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-4 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-[#0077ED] active:scale-[0.96] dark:bg-[#0A84FF] dark:hover:bg-[#1C8DFF]"
           >
-            <Calculator className="h-4 w-4" />
-            Simular Novo Preço
+            <Calculator className="h-3.5 w-3.5" />
+            Simular preço
           </Link>
         </div>
       </div>
 
-      {/* Global Channel & Period Filter Bar */}
-      <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-[#111113]">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 inline-flex items-center gap-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            <Filter className="h-3.5 w-3.5" />
-            Canal:
-          </span>
-          {CHANNEL_FILTERS.map((f) => {
-            const active = channelGroup === f.key;
-            return (
-              <button
-                key={f.key}
-                type="button"
-                onClick={() => setChannelGroup(f.key)}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-                  active
-                    ? 'bg-emerald-500 text-zinc-950 font-semibold shadow-sm'
-                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200'
-                }`}
-              >
-                {f.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            <Calendar className="h-3.5 w-3.5" />
-            Período:
-          </span>
-          <div className="inline-flex rounded-xl border border-zinc-200 bg-zinc-100 p-0.5 dark:border-zinc-800 dark:bg-zinc-950">
-            {PERIOD_OPTIONS.map((p) => (
-              <button
-                key={p.key}
-                type="button"
-                onClick={() => setPeriod(p.key)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-                  period === p.key
-                    ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100'
-                    : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
       {enrichedProducts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-300 bg-white p-12 text-center dark:border-zinc-800 dark:bg-[#111113]">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-500">
-            <Package className="h-6 w-6" />
-          </div>
-          <h2 className="mt-4 text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-            {products.length === 0
-              ? 'Nenhum produto cadastrado ainda'
-              : 'Nenhum produto encontrado neste canal'}
+        <div className="glass-card-ios flex flex-col items-center justify-center p-12 text-center">
+          <Package className="h-8 w-8 text-zinc-400" />
+          <h2 className="mt-4 text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+            Nenhum produto neste filtro
           </h2>
-          <p className="mt-1 max-w-md text-sm text-zinc-500 dark:text-zinc-400">
-            {products.length === 0
-              ? 'Comece simulando o preço ideal de um item no Simulador Cirúrgico ou importe sua planilha de produtos em CSV.'
-              : 'Troque o filtro de canal acima ou cadastre um produto para este canal no Simulador.'}
+          <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+            Cadastre seu primeiro produto ou simule um preço para ver os gráficos.
           </p>
-          <div className="mt-6 flex gap-3">
+          <div className="mt-5">
             {channelGroup !== 'all' ? (
               <button
                 type="button"
                 onClick={() => setChannelGroup('all')}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-emerald-400"
+                className="btn-apple-primary rounded-full px-5 py-2.5 text-xs"
               >
                 Ver todos os canais
               </button>
             ) : (
               <Link
                 href="/simulador"
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-emerald-400"
+                className="btn-apple-primary rounded-full px-5 py-2.5 text-xs"
               >
                 Abrir Simulador
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}
           </div>
         </div>
       ) : (
-        <>
-          {/* KPI Cards */}
+        <div className="space-y-6">
+          {/* 4 Serene macOS Liquid Glass KPI Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {/* KPI 1 */}
-            <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111113]">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                  Margem Líquida Média
-                </span>
-                <div className="rounded-lg bg-emerald-500/10 p-2 text-emerald-500">
-                  <Percent className="h-4 w-4" />
-                </div>
-              </div>
-              <div className="mt-3 flex items-baseline justify-between gap-2">
-                <span className="font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-                  {formatPercent(kpis.avgMarginPct)}
-                </span>
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ ...springCard, delay: 0 }}
+              whileHover={{ y: -3, scale: 1.01 }}
+              className="glass-card-ios p-5 sm:p-6"
+            >
+              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                Margem líquida média
+              </p>
+              <motion.p
+                key={`avg-${channelGroup}-${period}`}
+                initial={{ opacity: 0.4, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25 }}
+                className="mt-2.5 font-mono text-[2rem] font-bold leading-none tracking-tight tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]"
+              >
+                {formatPercent(kpis.avgMarginPct)}
+              </motion.p>
+              <div className="mt-3">
                 <MarginBadge
                   marginPct={kpis.avgMarginPct}
                   status={getMarginStatus(kpis.avgMarginPct)}
-                  showLabel={false}
                 />
               </div>
-              <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                Ponderada em {enrichedProducts.length}{' '}
-                {enrichedProducts.length === 1 ? 'produto' : 'produtos'}
-              </p>
-            </div>
+            </motion.div>
 
-            {/* KPI 2 */}
-            <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111113]">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                  Ticket Médio Real
-                </span>
-                <div className="rounded-lg bg-sky-500/10 p-2 text-sky-500">
-                  <Receipt className="h-4 w-4" />
-                </div>
-              </div>
-              <div className="mt-3">
-                <span className="font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-                  {formatBRL(kpis.realAvgTicket)}
-                </span>
-              </div>
-              <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                Valor médio líquido após taxas de canal e impostos
-              </p>
-            </div>
-
-            {/* KPI 3 — Clickable Alert */}
-            <Link
-              href="/produtos?status=danger"
-              className={`group rounded-2xl border p-5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-                kpis.dangerCount > 0
-                  ? 'border-red-500/40 bg-red-500/5 hover:border-red-500/70'
-                  : 'border-zinc-200 bg-white hover:border-emerald-500/40 dark:border-zinc-800 dark:bg-[#111113]'
-              }`}
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ ...springCard, delay: 0.05 }}
+              whileHover={{ y: -3, scale: 1.01 }}
+              className="glass-card-ios p-5 sm:p-6"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                  Zona de Prejuízo / Risco
-                </span>
-                <div
-                  className={`rounded-lg p-2 ${
-                    kpis.dangerCount > 0
-                      ? 'bg-red-500/15 text-red-500'
-                      : 'bg-emerald-500/10 text-emerald-500'
-                  }`}
-                >
-                  <AlertTriangle className="h-4 w-4" />
-                </div>
-              </div>
-              <div className="mt-3 flex items-baseline justify-between">
-                <span
-                  className={`font-mono text-2xl font-bold tracking-tight ${
-                    kpis.dangerCount > 0
-                      ? 'text-red-500'
-                      : 'text-emerald-500'
-                  }`}
-                >
-                  {kpis.dangerCount}{' '}
-                  <span className="text-sm font-medium">
-                    {kpis.dangerCount === 1 ? 'produto' : 'produtos'}
-                  </span>
-                </span>
-                <ArrowUpRight className="h-4 w-4 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </div>
-              <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                {kpis.dangerCount > 0
-                  ? `${kpis.negativeCount} com lucro negativo · Clique para corrigir`
-                  : 'Nenhum produto abaixo de 10% de margem'}
+              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                Ticket médio real
               </p>
-            </Link>
+              <motion.p
+                key={`ticket-${channelGroup}-${period}`}
+                initial={{ opacity: 0.4, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25 }}
+                className="mt-2.5 font-mono text-[2rem] font-bold leading-none tracking-tight tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]"
+              >
+                {formatBRL(kpis.realAvgTicket)}
+              </motion.p>
+              <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+                Líquido pós-taxas
+              </p>
+            </motion.div>
 
-            {/* KPI 4 */}
-            <div className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-[#111113]">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                  Lucro Líquido ({activePeriod.label})
-                </span>
-                <div className="rounded-lg bg-emerald-500/10 p-2 text-emerald-500">
-                  <DollarSign className="h-4 w-4" />
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ ...springCard, delay: 0.1 }}
+              whileHover={{ y: -3, scale: 1.01 }}
+            >
+              <Link
+                href="/produtos?status=danger"
+                className="glass-card-ios group block h-full p-5 transition sm:p-6"
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    Em zona de risco
+                  </p>
+                  <ArrowUpRight className="h-4 w-4 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0071E3] dark:group-hover:text-[#0A84FF]" />
                 </div>
-              </div>
-              <div className="mt-3">
-                <span
-                  className={`font-mono text-2xl font-bold tracking-tight ${
-                    kpis.totalNetProfit >= 0
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-red-500'
+                <motion.p
+                  key={`danger-${channelGroup}-${period}`}
+                  initial={{ opacity: 0.4, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25 }}
+                  className={`mt-2.5 font-mono text-[2rem] font-bold leading-none tracking-tight tabular-nums ${
+                    kpis.dangerCount > 0
+                      ? 'text-[#DC2626] dark:text-[#FF453A]'
+                      : 'text-[#16A34A] dark:text-[#30D158]'
                   }`}
                 >
-                  {formatBRL(kpis.totalNetProfit)}
-                </span>
-              </div>
-              <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                Faturamento bruto est.: {formatBRL(kpis.totalGross)}
+                  {kpis.dangerCount}
+                </motion.p>
+                <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+                  {kpis.dangerCount > 0
+                    ? `${kpis.negativeCount} no prejuízo`
+                    : 'Catálogo saudável'}
+                </p>
+              </Link>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ ...springCard, delay: 0.15 }}
+              whileHover={{ y: -3, scale: 1.01 }}
+              className="glass-card-ios p-5 sm:p-6"
+            >
+              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                Lucro líquido ({activePeriod.label})
               </p>
-            </div>
+              <motion.p
+                key={`profit-${channelGroup}-${period}`}
+                initial={{ opacity: 0.4, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25 }}
+                className={`mt-2.5 font-mono text-[2rem] font-bold leading-none tracking-tight tabular-nums ${
+                  kpis.totalNetProfit >= 0
+                    ? 'text-[#16A34A] dark:text-[#30D158]'
+                    : 'text-[#DC2626] dark:text-[#FF453A]'
+                }`}
+              >
+                {formatBRL(kpis.totalNetProfit)}
+              </motion.p>
+              <p className="mt-3 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                Bruto {formatBRL(kpis.totalGross)}
+              </p>
+            </motion.div>
           </div>
 
-          {/* Chart Section */}
-          <div className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 dark:border-zinc-800 dark:bg-[#111113]">
-            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {/* Animated Intuitive Main Chart */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...springCard, delay: 0.18 }}
+            className="glass-card-ios p-5 sm:p-7"
+          >
+            <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                  Faturamento Bruto vs. Taxas/Custos vs. Lucro Líquido (
-                  {activePeriod.label})
+                <h2 className="text-base font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  Faturamento vs. Custos vs. Lucro Líquido
                 </h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Comparativo simulado considerando taxas de canal, impostos e
-                  CMV.
-                </p>
+                {/* Clean Visual Legend Pills */}
+                <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: grossBarColor }}
+                    />
+                    Faturamento
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: feesBarColor }}
+                    />
+                    Custos & Taxas
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: profitLineColor }}
+                    />
+                    Lucro Líquido
+                  </span>
+                </div>
               </div>
-              <div className="inline-flex rounded-xl border border-zinc-200 bg-zinc-100 p-1 dark:border-zinc-800 dark:bg-zinc-950">
-                <button
-                  type="button"
-                  onClick={() => setChartGroupBy('channel')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                    chartGroupBy === 'channel'
-                      ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100'
-                      : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-                  }`}
-                >
-                  Por Canal
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setChartGroupBy('product')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                    chartGroupBy === 'product'
-                      ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100'
-                      : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'
-                  }`}
-                >
-                  Por Produto
-                </button>
+
+              <div className="glass-subpanel inline-flex self-start rounded-full p-1 sm:self-auto">
+                {(['channel', 'product'] as const).map((mode) => {
+                  const active = chartGroupBy === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setChartGroupBy(mode)}
+                      className={`relative rounded-full px-3.5 py-1 text-xs font-medium transition ${
+                        active
+                          ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
+                          : 'text-zinc-500 hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:text-[#F5F5F7]'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="dash-chart-tab"
+                          transition={{
+                            type: 'spring',
+                            stiffness: 380,
+                            damping: 30,
+                          }}
+                          className="absolute inset-0 rounded-full bg-white/90 shadow-sm dark:bg-white/[0.15]"
+                        />
+                      )}
+                      <span className="relative z-10">
+                        {mode === 'channel' ? 'Por canal' : 'Por produto'}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="h-80 w-full">
+            <div className="h-72 w-full sm:h-80">
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart
+                  key={`${chartGroupBy}-${channelGroup}-${period}`}
                   data={chartData}
-                  margin={{ top: 10, right: 12, left: 4, bottom: 8 }}
+                  margin={{ top: 10, right: 8, left: -8, bottom: 4 }}
                 >
+                  <defs>
+                    <linearGradient
+                      id="dashGrossGrad"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="0%"
+                        stopColor={grossBarColor}
+                        stopOpacity={0.85}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor={grossBarColor}
+                        stopOpacity={0.35}
+                      />
+                    </linearGradient>
+                    <linearGradient
+                      id="dashFeesGrad"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="0%"
+                        stopColor={feesBarColor}
+                        stopOpacity={0.85}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor={feesBarColor}
+                        stopOpacity={0.35}
+                      />
+                    </linearGradient>
+                    <linearGradient
+                      id="dashProfitArea"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="0%"
+                        stopColor={profitLineColor}
+                        stopOpacity={0.32}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor={profitLineColor}
+                        stopOpacity={0.0}
+                      />
+                    </linearGradient>
+                  </defs>
+
                   <CartesianGrid
-                    strokeDasharray="3 3"
+                    strokeDasharray="4 6"
                     stroke={gridColor}
                     vertical={false}
                   />
                   <XAxis
                     dataKey="name"
-                    tick={{ fill: tickColor, fontSize: 11 }}
-                    axisLine={{ stroke: gridColor }}
+                    tick={{ fill: tickColor, fontSize: 11, fontWeight: 500 }}
+                    axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fill: tickColor, fontSize: 11 }}
+                    tick={{ fill: tickColor, fontSize: 11, fontWeight: 500 }}
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(val) =>
@@ -742,178 +799,261 @@ export default function DashboardPage() {
                     }
                   />
                   <Tooltip
-                    formatter={(value: number, name: string) => [
-                      formatBRL(value),
-                      name,
-                    ]}
-                    contentStyle={{
-                      backgroundColor: theme === 'dark' ? '#18181B' : '#FFFFFF',
-                      borderColor: theme === 'dark' ? '#27272A' : '#E2E8F0',
-                      borderRadius: '12px',
-                      fontSize: '12px',
-                      color: theme === 'dark' ? '#F4F4F5' : '#09090B',
+                    cursor={{
+                      fill:
+                        theme === 'dark'
+                          ? 'rgba(255,255,255,0.04)'
+                          : 'rgba(0,113,227,0.05)',
+                      radius: 10,
                     }}
-                  />
-                  <Legend
-                    wrapperStyle={{ fontSize: '12px', paddingTop: '12px' }}
+                    content={({ active, payload, label }) => {
+                      if (!active || !payload?.length) return null;
+                      const gross = Number(
+                        payload.find((p) => p.dataKey === 'faturamentoBruto')
+                          ?.value ?? 0
+                      );
+                      const costs = Number(
+                        payload.find((p) => p.dataKey === 'taxasCustos')
+                          ?.value ?? 0
+                      );
+                      const profit = Number(
+                        payload.find((p) => p.dataKey === 'lucroLiquido')
+                          ?.value ?? 0
+                      );
+                      const margin = gross > 0 ? (profit / gross) * 100 : 0;
+                      return (
+                        <div className="glass-panel min-w-[190px] p-3 text-xs">
+                          <p className="mb-2 font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                            {label}
+                          </p>
+                          <div className="space-y-1">
+                            <div className="flex justify-between gap-4">
+                              <span className="text-zinc-500">Faturamento</span>
+                              <span className="font-mono font-semibold tabular-nums">
+                                {formatBRL(gross)}
+                              </span>
+                            </div>
+                            <div className="flex justify-between gap-4">
+                              <span className="text-zinc-500">
+                                Custos & Taxas
+                              </span>
+                              <span className="font-mono font-semibold tabular-nums text-[#D97706] dark:text-[#FFD60A]">
+                                {formatBRL(costs)}
+                              </span>
+                            </div>
+                            <div className="flex justify-between gap-4 border-t border-black/[0.06] pt-1 dark:border-white/[0.08]">
+                              <span className="text-zinc-500">
+                                Lucro Líquido
+                              </span>
+                              <span
+                                className={`font-mono font-bold tabular-nums ${
+                                  profit >= 0
+                                    ? 'text-[#16A34A] dark:text-[#30D158]'
+                                    : 'text-[#DC2626] dark:text-[#FF453A]'
+                                }`}
+                              >
+                                {formatBRL(profit)} ({formatPercent(margin)})
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }}
                   />
                   <Bar
                     dataKey="faturamentoBruto"
                     name="Faturamento Bruto"
-                    fill="#3F3F46"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={38}
+                    fill="url(#dashGrossGrad)"
+                    radius={[8, 8, 0, 0]}
+                    maxBarSize={28}
+                    isAnimationActive
+                    animationDuration={750}
+                    animationEasing="ease-out"
                   />
                   <Bar
                     dataKey="taxasCustos"
                     name="Taxas & Custos"
-                    fill="#F59E0B"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={38}
+                    fill="url(#dashFeesGrad)"
+                    radius={[8, 8, 0, 0]}
+                    maxBarSize={28}
+                    isAnimationActive
+                    animationDuration={850}
+                    animationEasing="ease-out"
                   />
-                  <Line
+                  <Area
                     type="monotone"
                     dataKey="lucroLiquido"
                     name="Lucro Líquido"
-                    stroke="#10B981"
+                    stroke={profitLineColor}
                     strokeWidth={3}
-                    dot={{ r: 4, fill: '#10B981', strokeWidth: 0 }}
-                    activeDot={{ r: 6 }}
+                    fill="url(#dashProfitArea)"
+                    dot={{
+                      r: 4,
+                      fill: profitLineColor,
+                      stroke: theme === 'dark' ? '#1C1C1E' : '#FFFFFF',
+                      strokeWidth: 2,
+                    }}
+                    activeDot={{ r: 6, strokeWidth: 0 }}
+                    isAnimationActive
+                    animationDuration={950}
+                    animationEasing="ease-out"
                   />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
-          </div>
+          </motion.div>
 
-          {/* Top 5 Tables */}
-          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {/* Top 5 Most Profitable */}
-            <div className="rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#111113]">
-              <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
-                <div className="flex items-center gap-2">
-                  <div className="rounded-lg bg-emerald-500/10 p-1.5 text-emerald-500">
-                    <TrendingUp className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                      Top 5 Produtos mais Lucrativos
-                    </h3>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Maiores margens líquidas do filtro ativo
-                    </p>
-                  </div>
-                </div>
+          {/* Clean Visual Top 5 Lists */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ ...springCard, delay: 0.22 }}
+              className="glass-card-ios p-5 sm:p-6"
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-sm font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  Top 5 mais lucrativos
+                </h3>
                 <Link
                   href="/produtos"
-                  className="text-xs font-medium text-emerald-500 hover:underline"
+                  className="text-xs font-medium text-[#0071E3] transition hover:opacity-80 dark:text-[#0A84FF]"
                 >
                   Ver todos
                 </Link>
               </div>
-              <div className="divide-y divide-zinc-200/70 dark:divide-zinc-800/70">
-                {topProfitable.map(({ product, metrics }) => (
-                  <div
-                    key={product.id}
-                    className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-zinc-50 dark:hover:bg-zinc-900/40"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                        {product.name}
-                      </p>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                        {product.channel_name} · Venda:{' '}
-                        <span className="font-mono">
-                          {formatBRL(product.selling_price)}
-                        </span>
-                      </p>
+              <div className="space-y-3.5">
+                {topProfitable.map(({ product, metrics }, idx) => {
+                  const barW = Math.min(100, Math.max(8, metrics.netMarginPct * 2));
+                  return (
+                    <div key={product.id} className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                            {product.name}
+                          </p>
+                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                            {product.channel_name} ·{' '}
+                            <span className="font-mono tabular-nums">
+                              {formatBRL(product.selling_price)}
+                            </span>
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2.5">
+                          <span className="font-mono text-xs font-semibold tabular-nums text-[#16A34A] dark:text-[#30D158]">
+                            +{formatBRL(metrics.netProfit)}
+                          </span>
+                          <MarginBadge
+                            marginPct={metrics.netMarginPct}
+                            status={metrics.status}
+                            showLabel={false}
+                          />
+                        </div>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/[0.05] dark:bg-white/[0.07]">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${barW}%` }}
+                          transition={{
+                            duration: 0.65,
+                            delay: 0.1 + idx * 0.06,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className="h-full rounded-full bg-gradient-to-r from-[#16A34A] to-[#34D399]"
+                        />
+                      </div>
                     </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      <MarginBadge
-                        marginPct={metrics.netMarginPct}
-                        status={metrics.status}
-                        showLabel={false}
-                      />
-                      <span className="font-mono text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                        +{formatBRL(metrics.netProfit)}/un
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
-            </div>
+            </motion.div>
 
-            {/* Top 5 Margin Villains */}
-            <div className="rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#111113]">
-              <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
-                <div className="flex items-center gap-2">
-                  <div className="rounded-lg bg-red-500/10 p-1.5 text-red-500">
-                    <TrendingDown className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                      Top 5 Vilões da Margem
-                    </h3>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Itens que exigem reajuste imediato de preço
-                    </p>
-                  </div>
-                </div>
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ ...springCard, delay: 0.26 }}
+              className="glass-card-ios p-5 sm:p-6"
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-sm font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  Top 5 vilões da margem
+                </h3>
                 <Link
                   href="/produtos?status=danger"
-                  className="text-xs font-medium text-red-500 hover:underline"
+                  className="text-xs font-medium text-[#0071E3] transition hover:opacity-80 dark:text-[#0A84FF]"
                 >
                   Auditar
                 </Link>
               </div>
-              <div className="divide-y divide-zinc-200/70 dark:divide-zinc-800/70">
-                {topVillains.map(({ product, metrics }) => (
-                  <div
-                    key={product.id}
-                    className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-zinc-50 dark:hover:bg-zinc-900/40"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                        {product.name}
-                      </p>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                        {product.channel_name} · Atual:{' '}
-                        <span className="font-mono">
-                          {formatBRL(product.selling_price)}
-                        </span>
-                        {metrics.idealPrice !== null && (
-                          <>
-                            {' '}
-                            → Ideal:{' '}
-                            <span className="font-mono font-semibold text-emerald-500">
-                              {formatBRL(metrics.idealPrice)}
+              <div className="space-y-3.5">
+                {topVillains.map(({ product, metrics }, idx) => {
+                  const isNeg = metrics.netProfit < 0;
+                  const barW = Math.min(
+                    100,
+                    Math.max(10, Math.abs(metrics.netMarginPct) * 2.5)
+                  );
+                  return (
+                    <div key={product.id} className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                            {product.name}
+                          </p>
+                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                            <span className="font-mono tabular-nums">
+                              {formatBRL(product.selling_price)}
                             </span>
-                          </>
-                        )}
-                      </p>
+                            {metrics.idealPrice !== null && (
+                              <>
+                                {' '}
+                                →{' '}
+                                <span className="font-mono font-medium tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                  {formatBRL(metrics.idealPrice)}
+                                </span>
+                              </>
+                            )}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2.5">
+                          <span
+                            className={`font-mono text-xs font-semibold tabular-nums ${
+                              isNeg
+                                ? 'text-[#DC2626] dark:text-[#FF453A]'
+                                : 'text-[#D97706] dark:text-[#FFD60A]'
+                            }`}
+                          >
+                            {formatBRL(metrics.netProfit)}
+                          </span>
+                          <MarginBadge
+                            marginPct={metrics.netMarginPct}
+                            status={metrics.status}
+                            showLabel={false}
+                          />
+                        </div>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/[0.05] dark:bg-white/[0.07]">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${barW}%` }}
+                          transition={{
+                            duration: 0.65,
+                            delay: 0.1 + idx * 0.06,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className={`h-full rounded-full ${
+                            isNeg
+                              ? 'bg-gradient-to-r from-[#DC2626] to-[#FB7185]'
+                              : 'bg-gradient-to-r from-[#D97706] to-[#FBBF24]'
+                          }`}
+                        />
+                      </div>
                     </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      <MarginBadge
-                        marginPct={metrics.netMarginPct}
-                        status={metrics.status}
-                        showLabel={false}
-                      />
-                      <span
-                        className={`font-mono text-xs font-medium ${
-                          metrics.netProfit < 0
-                            ? 'text-red-500'
-                            : 'text-amber-500'
-                        }`}
-                      >
-                        {metrics.netProfit >= 0 ? '+' : ''}
-                        {formatBRL(metrics.netProfit)}/un
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
-            </div>
+            </motion.div>
           </div>
-        </>
+        </div>
       )}
     </AppShell>
   );

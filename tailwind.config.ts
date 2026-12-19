@@ -15,8 +15,21 @@ const config: Config = {
         elevated: '#18181B',
       },
       fontFamily: {
-        sans: ['var(--font-inter)', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        sans: [
+          'var(--font-jakarta)',
+          'var(--font-inter)',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'sans-serif',
+        ],
+        mono: [
+          'var(--font-jakarta)',
+          'var(--font-inter)',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'sans-serif',
+        ],
+        brand: ['var(--font-syne)', 'var(--font-jakarta)', 'sans-serif'],
       },
     },
   },

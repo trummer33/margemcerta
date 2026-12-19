@@ -57,6 +57,8 @@ export const DEMO_LIMITS = {
   maxExports: 5,
 } as const;
 
+export type ThemePreference = 'system' | 'light' | 'dark';
+
 interface AppContextValue {
   user: AuthUser | null;
   isDemoMode: boolean;
@@ -64,6 +66,8 @@ interface AppContextValue {
   isLoading: boolean;
   supabaseEnabled: boolean;
   theme: 'dark' | 'light';
+  themePreference: ThemePreference;
+  setThemePreference: (pref: ThemePreference) => void;
   toggleTheme: () => void;
   organization: Organization | null;
   activePlanTier: PlanTier;
@@ -154,7 +158,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [theme, setTheme] = useState<'dark' | 'light'>('light');
 
   const [organization, setOrganization] = useState<Organization | null>(null);
   const [channels, setChannels] = useState<SalesChannel[]>([]);
@@ -204,30 +208,61 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  useEffect(() => {
-    const stored =
-      typeof window !== 'undefined'
-        ? (localStorage.getItem(THEME_STORAGE_KEY) as 'dark' | 'light' | null)
-        : null;
-    const initial = stored ?? 'dark';
-    setTheme(initial);
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.toggle('dark', initial === 'dark');
-    }
+  const [themePreference, setThemePreferenceState] =
+    useState<ThemePreference>('system');
+
+  const applyResolvedTheme = useCallback((pref: ThemePreference) => {
+    if (typeof window === 'undefined') return;
+    const prefersDark =
+      window.matchMedia &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const resolved: 'dark' | 'light' =
+      pref === 'system' ? (prefersDark ? 'dark' : 'light') : pref;
+    setTheme(resolved);
+    document.documentElement.classList.toggle('dark', resolved === 'dark');
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === 'dark' ? 'light' : 'dark';
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const raw = localStorage.getItem(THEME_STORAGE_KEY);
+    const pref: ThemePreference =
+      raw === 'light' || raw === 'dark' || raw === 'system' ? raw : 'system';
+    setThemePreferenceState(pref);
+    applyResolvedTheme(pref);
+
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => {
+      const current = localStorage.getItem(THEME_STORAGE_KEY) || 'system';
+      if (current === 'system') {
+        applyResolvedTheme('system');
+      }
+    };
+    media.addEventListener?.('change', onChange);
+    return () => media.removeEventListener?.('change', onChange);
+  }, [applyResolvedTheme]);
+
+  const setThemePreference = useCallback(
+    (pref: ThemePreference) => {
+      setThemePreferenceState(pref);
       if (typeof window !== 'undefined') {
-        localStorage.setItem(THEME_STORAGE_KEY, next);
+        localStorage.setItem(THEME_STORAGE_KEY, pref);
       }
-      if (typeof document !== 'undefined') {
-        document.documentElement.classList.toggle('dark', next === 'dark');
-      }
-      return next;
-    });
-  }, []);
+      applyResolvedTheme(pref);
+    },
+    [applyResolvedTheme]
+  );
+
+  const toggleTheme = useCallback(() => {
+    const next: ThemePreference =
+      themePreference === 'system'
+        ? theme === 'dark'
+          ? 'light'
+          : 'dark'
+        : themePreference === 'dark'
+          ? 'light'
+          : 'dark';
+    setThemePreference(next);
+  }, [themePreference, theme, setThemePreference]);
 
   const persistDemoState = useCallback((state: DemoPersistedState) => {
     if (typeof window !== 'undefined') {
@@ -475,6 +510,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         } catch {
           // Safe fallback when offline
         }
+      } else {
+        try {
+          const res = await fetch('/api/auth/me', { cache: 'no-store' });
+          if (res.ok && active) {
+            const data = (await res.json()) as {
+              authenticated?: boolean;
+              user?: AuthUser;
+              tenant?: {
+                organization: Organization;
+                channels: SalesChannel[];
+                fixedCosts: FixedCost[];
+                products: Product[];
+                priceAdjustments: PriceAdjustmentLog[];
+                reconciliations: ReconciliationResult[];
+              };
+            };
+            if (data.authenticated && data.user && data.tenant) {
+              setIsDemoMode(false);
+              setUser(data.user);
+              setOrganization(data.tenant.organization);
+              setChannels(data.tenant.channels ?? []);
+              setFixedCosts(data.tenant.fixedCosts ?? []);
+              setProducts(data.tenant.products ?? []);
+              setPriceAdjustments(data.tenant.priceAdjustments ?? []);
+              setReconciliations(data.tenant.reconciliations ?? []);
+            }
+          }
+        } catch {
+          // Safe fallback when offline
+        }
       }
 
       if (active) {
@@ -500,9 +565,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         reconciliations,
         demoExportsUsed,
       });
+      return;
+    }
+
+    if (!isDemoMode && !supabaseEnabled && user && organization) {
+      const timer = setTimeout(() => {
+        fetch('/api/tenant/state', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            organization,
+            channels,
+            fixedCosts,
+            products,
+            priceAdjustments,
+            reconciliations,
+          }),
+        }).catch(() => {});
+      }, 300);
+      return () => clearTimeout(timer);
     }
   }, [
     isDemoMode,
+    supabaseEnabled,
+    user,
     organization,
     channels,
     fixedCosts,
@@ -749,10 +835,47 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (email: string, password: string) => {
       const supabase = createSupabaseBrowserClient();
       if (!supabase) {
-        return {
-          error:
-            'Login corporativo indisponível no ambiente atual. Utilize o Modo Demonstração para explorar todos os recursos.',
-        };
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+          });
+          const data = (await res.json()) as {
+            error?: string;
+            user?: AuthUser;
+            tenant?: {
+              organization: Organization;
+              channels: SalesChannel[];
+              fixedCosts: FixedCost[];
+              products: Product[];
+              priceAdjustments: PriceAdjustmentLog[];
+              reconciliations: ReconciliationResult[];
+            };
+          };
+          if (!res.ok || !data.user || !data.tenant) {
+            return { error: data.error || 'E-mail ou senha incorretos.' };
+          }
+          if (typeof window !== 'undefined') {
+            localStorage.removeItem(DEMO_ACTIVE_KEY);
+          }
+          setIsDemoMode(false);
+          setUser(data.user);
+          setOrganization(data.tenant.organization);
+          setChannels(data.tenant.channels ?? []);
+          setFixedCosts(data.tenant.fixedCosts ?? []);
+          setProducts(data.tenant.products ?? []);
+          setPriceAdjustments(data.tenant.priceAdjustments ?? []);
+          setReconciliations(data.tenant.reconciliations ?? []);
+          addToast({
+            type: 'success',
+            title: 'Bem-vindo de volta!',
+            description: `Conectado como ${data.user.email}`,
+          });
+          return { error: null };
+        } catch {
+          return { error: 'Falha de conexão ao entrar. Tente novamente.' };
+        }
       }
 
       try {
@@ -788,10 +911,53 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (email: string, password: string, companyName: string) => {
       const supabase = createSupabaseBrowserClient();
       if (!supabase) {
-        return {
-          error:
-            'Cadastro corporativo indisponível no ambiente atual. Utilize o Modo Demonstração para testar agora.',
-        };
+        try {
+          const res = await fetch('/api/auth/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email,
+              password,
+              companyName: companyName || 'Minha Empresa',
+            }),
+          });
+          const data = (await res.json()) as {
+            error?: string;
+            user?: AuthUser;
+            tenant?: {
+              organization: Organization;
+              channels: SalesChannel[];
+              fixedCosts: FixedCost[];
+              products: Product[];
+              priceAdjustments: PriceAdjustmentLog[];
+              reconciliations: ReconciliationResult[];
+            };
+          };
+          if (!res.ok || !data.user || !data.tenant) {
+            return {
+              error: data.error || 'Não foi possível criar sua conta.',
+            };
+          }
+          if (typeof window !== 'undefined') {
+            localStorage.removeItem(DEMO_ACTIVE_KEY);
+          }
+          setIsDemoMode(false);
+          setUser(data.user);
+          setOrganization(data.tenant.organization);
+          setChannels(data.tenant.channels ?? []);
+          setFixedCosts(data.tenant.fixedCosts ?? []);
+          setProducts(data.tenant.products ?? []);
+          setPriceAdjustments(data.tenant.priceAdjustments ?? []);
+          setReconciliations(data.tenant.reconciliations ?? []);
+          addToast({
+            type: 'success',
+            title: 'Conta criada com sucesso!',
+            description: 'Configure seu perfil fiscal para começar.',
+          });
+          return { error: null };
+        } catch {
+          return { error: 'Falha de conexão ao cadastrar. Tente novamente.' };
+        }
       }
 
       try {
@@ -841,6 +1007,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (supabase && !isDemoMode) {
       try {
         await supabase.auth.signOut();
+      } catch {
+        // Proceed with local cleanup
+      }
+    } else if (!isDemoMode) {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' });
       } catch {
         // Proceed with local cleanup
       }
@@ -968,7 +1140,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const allowed = await checkBackendEntitlement('create_product', 1);
       if (!allowed) return null;
 
-      if (isDemoMode) {
+      if (isDemoMode || !supabaseEnabled) {
         const created: Product = {
           ...input,
           id: generateId('prod'),
@@ -1228,7 +1400,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       );
       if (!allowed) return 0;
 
-      if (isDemoMode) {
+      if (isDemoMode || !supabaseEnabled) {
         const created = items.map((item) => ({
           ...item,
           id: generateId('prod'),
@@ -1298,14 +1470,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return 0;
       }
     },
-    [addToast, checkBackendEntitlement, isDemoMode, organization]
+    [addToast, checkBackendEntitlement, isDemoMode, organization, supabaseEnabled]
   );
 
   const addChannel = useCallback(
     async (input: Omit<SalesChannel, 'id' | 'organization_id'>) => {
       if (!organization) return;
 
-      if (isDemoMode) {
+      if (isDemoMode || !supabaseEnabled) {
         const created: SalesChannel = {
           ...input,
           id: generateId('ch'),
@@ -1361,7 +1533,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         });
       }
     },
-    [addToast, isDemoMode, organization]
+    [addToast, isDemoMode, organization, supabaseEnabled]
   );
 
   const updateChannel = useCallback(
@@ -1438,7 +1610,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (input: Omit<FixedCost, 'id' | 'organization_id'>) => {
       if (!organization) return;
 
-      if (isDemoMode) {
+      if (isDemoMode || !supabaseEnabled) {
         const created: FixedCost = {
           ...input,
           id: generateId('fc'),
@@ -1589,6 +1761,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     isLoading,
     supabaseEnabled,
     theme,
+    themePreference,
+    setThemePreference,
     toggleTheme,
     organization,
     activePlanTier,

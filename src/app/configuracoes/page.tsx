@@ -108,40 +108,33 @@ export default function ConfiguracoesPage() {
   return (
     <AppShell>
       <div className="mb-8">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-          Configurações de Canais e Custos Fixos
+        <h1 className="text-2xl font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+          Configurações
         </h1>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          Gerencie seus custos fixos mensais para ponto de equilíbrio e
-          personalize as taxas de maquininhas e marketplaces.
+        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          Gerencie custos fixos mensais e personalize as taxas dos seus canais.
         </p>
       </div>
 
-      <div className="space-y-8">
+      <div className="space-y-6">
         {/* Section 1: Organization & Tax Profile */}
-        <form
-          onSubmit={handleSaveOrg}
-          className="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-[#111113]"
-        >
-          <div className="mb-5 flex items-center justify-between">
+        <form onSubmit={handleSaveOrg} className="glass-panel p-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="rounded-lg bg-emerald-500/10 p-2 text-emerald-500">
+              <div className="rounded-xl bg-[#0071E3]/10 p-2 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
                 <Building2 className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                <h2 className="text-base font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Perfil Tributário & Rateio Automático
                 </h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Alíquota padrão aplicada em novas simulações e regra de rateio
-                  de custos fixos.
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                  Alíquota padrão aplicada em novas simulações e rateio de
+                  custos fixos.
                 </p>
               </div>
             </div>
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
-            >
+            <button type="submit" className="btn-apple-primary px-4 py-2 text-xs">
               <Save className="h-3.5 w-3.5" />
               Salvar Perfil
             </button>
@@ -149,19 +142,19 @@ export default function ConfiguracoesPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-500">
+              <label className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                 Nome da Empresa
               </label>
               <input
                 type="text"
                 value={orgName}
                 onChange={(e) => setOrgName(e.target.value)}
-                className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                className="glass-input w-full px-3 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-500">
+              <label className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                 Tipo de Negócio
               </label>
               <select
@@ -169,7 +162,7 @@ export default function ConfiguracoesPage() {
                 onChange={(e) =>
                   setBusinessType(e.target.value as BusinessType)
                 }
-                className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                className="glass-input w-full px-3 py-2 text-sm"
               >
                 <option value="delivery">Delivery / Restaurante</option>
                 <option value="loja_fisica">Loja Física / Varejo</option>
@@ -178,13 +171,13 @@ export default function ConfiguracoesPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-500">
+              <label className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                 Regime Tributário
               </label>
               <select
                 value={taxRegime}
                 onChange={(e) => setTaxRegime(e.target.value as TaxRegime)}
-                className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                className="glass-input w-full px-3 py-2 text-sm"
               >
                 <option value="mei">MEI</option>
                 <option value="simples_nacional">Simples Nacional</option>
@@ -193,7 +186,7 @@ export default function ConfiguracoesPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-500">
+              <label className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                 Imposto Médio Padrão (%)
               </label>
               <input
@@ -205,27 +198,27 @@ export default function ConfiguracoesPage() {
                 onChange={(e) =>
                   setDefaultTaxRate(Math.max(0, Number(e.target.value) || 0))
                 }
-                className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 font-mono text-sm dark:border-zinc-800 dark:bg-zinc-950"
+                className="glass-input w-full px-3 py-2 font-mono text-sm tabular-nums"
               />
             </div>
           </div>
 
           {/* Fixed cost allocation toggle */}
-          <div className="mt-5 flex flex-col gap-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="glass-subpanel mt-5 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
             <label className="flex cursor-pointer items-start gap-3">
               <input
                 type="checkbox"
                 checked={includeAllocation}
                 onChange={(e) => setIncludeAllocation(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded accent-emerald-500"
+                className="mt-1 h-4 w-4 rounded accent-[#0071E3] dark:accent-[#0A84FF]"
               />
               <div>
-                <span className="block text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                <span className="block text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Ativar rateio automático de custos fixos por unidade
                 </span>
-                <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                <span className="text-xs text-zinc-600 dark:text-zinc-400">
                   Soma{' '}
-                  <strong className="font-mono text-emerald-500">
+                  <strong className="font-mono tabular-nums text-[#0071E3] dark:text-[#0A84FF]">
                     {formatBRL(
                       includeAllocation
                         ? totalMonthlyFixedCosts /
@@ -235,13 +228,18 @@ export default function ConfiguracoesPage() {
                     /un
                   </strong>{' '}
                   ao custo unitário no Simulador e Catálogo (atual:{' '}
-                  {formatBRL(allocatedFixedCostPerUnit)}/un).
+                  <span className="font-mono tabular-nums">
+                    {formatBRL(allocatedFixedCostPerUnit)}/un
+                  </span>
+                  ).
                 </span>
               </div>
             </label>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs text-zinc-500">Vendas/mês base:</span>
+              <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                Vendas/mês base:
+              </span>
               <input
                 type="number"
                 min="1"
@@ -251,38 +249,40 @@ export default function ConfiguracoesPage() {
                     Math.max(1, Number(e.target.value) || 1)
                   )
                 }
-                className="w-24 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 font-mono text-xs dark:border-zinc-800 dark:bg-zinc-900"
+                className="glass-input w-24 px-2.5 py-1.5 font-mono text-xs tabular-nums"
               />
             </div>
           </div>
         </form>
 
         {/* Section 2: Monthly Fixed Costs */}
-        <div className="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-[#111113]">
+        <div className="glass-panel p-6">
           <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="rounded-lg bg-amber-500/10 p-2 text-amber-500">
+              <div className="rounded-xl bg-[#D97706]/10 p-2 text-[#D97706] dark:bg-[#FFD60A]/15 dark:text-[#FFD60A]">
                 <Wallet className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                <h2 className="text-base font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Custos Fixos Mensais
                 </h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">
                   Usados no cálculo do Ponto de Equilíbrio Unitário e rateio
                   opcional.
                 </p>
               </div>
             </div>
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2 dark:border-zinc-800 dark:bg-zinc-950">
-              <span className="text-xs text-zinc-500">Total Mensal Ativo: </span>
-              <span className="font-mono text-sm font-bold text-zinc-900 dark:text-zinc-100">
+            <div className="glass-subpanel px-4 py-2">
+              <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                Total Mensal Ativo:{' '}
+              </span>
+              <span className="font-mono text-sm font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
                 {formatBRL(totalMonthlyFixedCosts)}
               </span>
             </div>
           </div>
 
-          <div className="divide-y divide-zinc-200/70 dark:divide-zinc-800/70">
+          <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
             {fixedCosts.map((cost) => (
               <div
                 key={cost.id}
@@ -295,13 +295,13 @@ export default function ConfiguracoesPage() {
                     onChange={(e) =>
                       updateFixedCost(cost.id, { active: e.target.checked })
                     }
-                    className="h-4 w-4 rounded accent-emerald-500"
+                    className="h-4 w-4 rounded accent-[#0071E3] dark:accent-[#0A84FF]"
                   />
                   <div>
                     <p
                       className={`text-sm font-medium ${
                         cost.active
-                          ? 'text-zinc-900 dark:text-zinc-100'
+                          ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
                           : 'text-zinc-400 line-through'
                       }`}
                     >
@@ -322,12 +322,12 @@ export default function ConfiguracoesPage() {
                         monthly_amount: Math.max(0, Number(e.target.value) || 0),
                       })
                     }
-                    className="w-28 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-right font-mono text-xs font-semibold dark:border-zinc-800 dark:bg-zinc-950"
+                    className="glass-input w-28 px-2.5 py-1.5 text-right font-mono text-xs font-semibold tabular-nums"
                   />
                   <button
                     type="button"
                     onClick={() => deleteFixedCost(cost.id)}
-                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-500/10 hover:text-red-500"
+                    className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-[#DC2626]/10 hover:text-[#DC2626] dark:hover:bg-[#FF453A]/15 dark:hover:text-[#FF453A]"
                     aria-label="Excluir custo fixo"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -339,19 +339,19 @@ export default function ConfiguracoesPage() {
 
           <form
             onSubmit={handleAddFixedCost}
-            className="mt-4 grid grid-cols-1 gap-3 border-t border-zinc-200 pt-4 sm:grid-cols-12 dark:border-zinc-800"
+            className="mt-4 grid grid-cols-1 gap-3 border-t border-black/[0.06] pt-4 sm:grid-cols-12 dark:border-white/[0.08]"
           >
             <input
               type="text"
               placeholder="Novo custo (ex: Contador, Marketing fixo...)"
               value={newCostName}
               onChange={(e) => setNewCostName(e.target.value)}
-              className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm sm:col-span-5 dark:border-zinc-800 dark:bg-zinc-950"
+              className="glass-input px-3 py-2 text-sm sm:col-span-5"
             />
             <select
               value={newCostCategory}
               onChange={(e) => setNewCostCategory(e.target.value)}
-              className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm sm:col-span-3 dark:border-zinc-800 dark:bg-zinc-950"
+              className="glass-input px-3 py-2 text-sm sm:col-span-3"
             >
               <option value="Infraestrutura">Infraestrutura</option>
               <option value="Utilidades">Utilidades</option>
@@ -366,11 +366,11 @@ export default function ConfiguracoesPage() {
               placeholder="Valor R$"
               value={newCostAmount}
               onChange={(e) => setNewCostAmount(e.target.value)}
-              className="rounded-xl border border-zinc-300 bg-white px-3 py-2 font-mono text-sm sm:col-span-2 dark:border-zinc-800 dark:bg-zinc-950"
+              className="glass-input px-3 py-2 font-mono text-sm tabular-nums sm:col-span-2"
             />
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-white hover:bg-zinc-800 sm:col-span-2 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+              className="btn-apple-secondary px-3 py-2 text-xs sm:col-span-2"
             >
               <Plus className="h-3.5 w-3.5" />
               Adicionar
@@ -379,16 +379,16 @@ export default function ConfiguracoesPage() {
         </div>
 
         {/* Section 3: Sales Channel Presets */}
-        <div className="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-[#111113]">
+        <div className="glass-panel p-6">
           <div className="mb-5 flex items-center gap-2.5">
-            <div className="rounded-lg bg-emerald-500/10 p-2 text-emerald-500">
+            <div className="rounded-xl bg-[#0071E3]/10 p-2 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
               <Sliders className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+              <h2 className="text-base font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
                 Presets de Canais de Venda & Taxas
               </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">
                 Edite as alíquotas de iFood, Mercado Livre, Shopee e maquininhas
                 de acordo com seu contrato.
               </p>
@@ -398,7 +398,7 @@ export default function ConfiguracoesPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-left text-sm">
               <thead>
-                <tr className="border-b border-zinc-200 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:border-zinc-800">
+                <tr className="border-b border-black/[0.06] text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:border-white/[0.08] dark:text-zinc-400">
                   <th className="py-2.5 pr-3">Canal</th>
                   <th className="py-2.5 px-2">Comissão (%)</th>
                   <th className="py-2.5 px-2">Pgto / Cartão (%)</th>
@@ -408,7 +408,7 @@ export default function ConfiguracoesPage() {
                   <th className="py-2.5 pl-2 text-right">Remover</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-200/70 dark:divide-zinc-800/70">
+              <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
                 {channels.map((ch) => {
                   const totalRate =
                     ch.commission_rate +
@@ -416,7 +416,7 @@ export default function ConfiguracoesPage() {
                     ch.anticipation_fee_rate;
                   return (
                     <tr key={ch.id}>
-                      <td className="py-3 pr-3 font-medium text-zinc-900 dark:text-zinc-100">
+                      <td className="py-3 pr-3 font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
                         <div className="flex items-center gap-2">
                           <span
                             className="h-2.5 w-2.5 rounded-full"
@@ -440,7 +440,7 @@ export default function ConfiguracoesPage() {
                               ),
                             })
                           }
-                          className="w-20 rounded-lg border border-zinc-300 bg-white px-2 py-1 font-mono text-xs dark:border-zinc-800 dark:bg-zinc-950"
+                          className="glass-input w-20 px-2 py-1 font-mono text-xs tabular-nums"
                         />
                       </td>
                       <td className="py-3 px-2">
@@ -458,7 +458,7 @@ export default function ConfiguracoesPage() {
                               ),
                             })
                           }
-                          className="w-20 rounded-lg border border-zinc-300 bg-white px-2 py-1 font-mono text-xs dark:border-zinc-800 dark:bg-zinc-950"
+                          className="glass-input w-20 px-2 py-1 font-mono text-xs tabular-nums"
                         />
                       </td>
                       <td className="py-3 px-2">
@@ -476,7 +476,7 @@ export default function ConfiguracoesPage() {
                               ),
                             })
                           }
-                          className="w-20 rounded-lg border border-zinc-300 bg-white px-2 py-1 font-mono text-xs dark:border-zinc-800 dark:bg-zinc-950"
+                          className="glass-input w-20 px-2 py-1 font-mono text-xs tabular-nums"
                         />
                       </td>
                       <td className="py-3 px-2">
@@ -493,10 +493,10 @@ export default function ConfiguracoesPage() {
                               ),
                             })
                           }
-                          className="w-20 rounded-lg border border-zinc-300 bg-white px-2 py-1 font-mono text-xs dark:border-zinc-800 dark:bg-zinc-950"
+                          className="glass-input w-20 px-2 py-1 font-mono text-xs tabular-nums"
                         />
                       </td>
-                      <td className="py-3 px-2 font-mono text-xs font-semibold text-amber-500">
+                      <td className="py-3 px-2 font-mono text-xs font-semibold tabular-nums text-[#D97706] dark:text-[#FFD60A]">
                         {formatPercent(totalRate)}
                       </td>
                       <td className="py-3 pl-2 text-right">
@@ -504,7 +504,7 @@ export default function ConfiguracoesPage() {
                           type="button"
                           onClick={() => deleteChannel(ch.id)}
                           disabled={channels.length <= 1}
-                          className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-500/10 hover:text-red-500 disabled:opacity-30"
+                          className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-[#DC2626]/10 hover:text-[#DC2626] disabled:opacity-30 dark:hover:bg-[#FF453A]/15 dark:hover:text-[#FF453A]"
                           aria-label="Excluir canal"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -520,14 +520,14 @@ export default function ConfiguracoesPage() {
           {/* Add New Channel Form */}
           <form
             onSubmit={handleAddChannel}
-            className="mt-4 grid grid-cols-2 gap-3 border-t border-zinc-200 pt-4 sm:grid-cols-12 dark:border-zinc-800"
+            className="mt-4 grid grid-cols-2 gap-3 border-t border-black/[0.06] pt-4 sm:grid-cols-12 dark:border-white/[0.08]"
           >
             <input
               type="text"
               placeholder="Novo canal (ex: Rappi, Amazon...)"
               value={newChName}
               onChange={(e) => setNewChName(e.target.value)}
-              className="col-span-2 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm sm:col-span-4 dark:border-zinc-800 dark:bg-zinc-950"
+              className="glass-input col-span-2 px-3 py-2 text-sm sm:col-span-4"
             />
             <input
               type="number"
@@ -536,7 +536,7 @@ export default function ConfiguracoesPage() {
               placeholder="Comissão %"
               value={newChCommission}
               onChange={(e) => setNewChCommission(e.target.value)}
-              className="rounded-xl border border-zinc-300 bg-white px-3 py-2 font-mono text-xs sm:col-span-2 dark:border-zinc-800 dark:bg-zinc-950"
+              className="glass-input px-3 py-2 font-mono text-xs tabular-nums sm:col-span-2"
             />
             <input
               type="number"
@@ -545,7 +545,7 @@ export default function ConfiguracoesPage() {
               placeholder="Pgto %"
               value={newChPayment}
               onChange={(e) => setNewChPayment(e.target.value)}
-              className="rounded-xl border border-zinc-300 bg-white px-3 py-2 font-mono text-xs sm:col-span-2 dark:border-zinc-800 dark:bg-zinc-950"
+              className="glass-input px-3 py-2 font-mono text-xs tabular-nums sm:col-span-2"
             />
             <input
               type="number"
@@ -554,11 +554,11 @@ export default function ConfiguracoesPage() {
               placeholder="Fixa R$"
               value={newChFixed}
               onChange={(e) => setNewChFixed(e.target.value)}
-              className="rounded-xl border border-zinc-300 bg-white px-3 py-2 font-mono text-xs sm:col-span-2 dark:border-zinc-800 dark:bg-zinc-950"
+              className="glass-input px-3 py-2 font-mono text-xs tabular-nums sm:col-span-2"
             />
             <button
               type="submit"
-              className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 sm:col-span-2"
+              className="btn-apple-primary col-span-2 px-3 py-2 text-xs sm:col-span-2"
             >
               <Plus className="h-3.5 w-3.5" />
               Criar Canal
