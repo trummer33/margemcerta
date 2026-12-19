@@ -1,6 +1,15 @@
+import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { isBillingSandboxEnabled } from '@/lib/server/billing-mode';
 import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
+
+function safeTokenEquals(a: string | null, b: string): boolean {
+  if (!a) return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 const globalPixEvents = globalThis as unknown as {
   __margemcertaProcessedPixEvents?: Set<string>;
@@ -107,7 +116,7 @@ export async function POST(request: Request) {
     const headerToken =
       request.headers.get('asaas-access-token') ||
       request.headers.get('x-webhook-token');
-    if (headerToken === asaasToken) {
+    if (safeTokenEquals(headerToken, asaasToken)) {
       if (!['PAYMENT_RECEIVED', 'PAYMENT_CONFIRMED'].includes(body.event ?? '')) {
         return ignored(`evento ${body.event ?? 'desconhecido'}`);
       }

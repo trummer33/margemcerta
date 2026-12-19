@@ -46,7 +46,7 @@ export default function PrivacidadePage() {
         {
           title: 'Com quem compartilhamos',
           paragraphs: [
-            'Usamos fornecedores que processam dados em nosso nome: Supabase (banco de dados e autenticação), Vercel (hospedagem do site) e, quando houver assinatura paga, o processador de pagamento escolhido (por exemplo, Stripe, Mercado Pago ou Asaas). Esses serviços podem armazenar dados fora do Brasil, com salvaguardas contratuais de proteção.',
+            'Usamos fornecedores que processam dados em nosso nome: infraestrutura em nuvem para hospedagem da aplicação (como Google Cloud Run ou Vercel), banco de dados e autenticação (como Supabase) e, quando houver assinatura paga, o processador de pagamento escolhido (por exemplo, Stripe, Mercado Pago ou Asaas). Esses serviços podem armazenar dados fora do Brasil, com salvaguardas contratuais de proteção.',
             'Relatórios de auditoria só ficam acessíveis a outras pessoas se você gerar um link de compartilhamento, que expira automaticamente.',
           ],
         },

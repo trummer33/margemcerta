@@ -76,7 +76,7 @@ const PILLARS = [
 
 export default function ComoFuncionaPage() {
   const router = useRouter();
-  const { enterDemoMode, isAuthenticated } = useApp();
+  const { isAuthenticated } = useApp();
   const prefersReducedMotion = useReducedMotion();
   const [sheetOpen, setSheetOpen] = useState(false);
 

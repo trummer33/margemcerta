@@ -77,7 +77,7 @@ const CHANNELS: PublicChannel[] = [
 
 export default function CanaisPage() {
   const router = useRouter();
-  const { enterDemoMode, isAuthenticated } = useApp();
+  const { isAuthenticated } = useApp();
 
   const [selectedKey, setSelectedKey] = useState<string>('ifood');
   const [costDraft, setCostDraft] = useState('16');

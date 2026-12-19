@@ -2,16 +2,13 @@
 
 import React, { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   Award,
   Check,
   Copy,
   ExternalLink,
-  FileText,
   Link2,
   Printer,
   Share2,
-  TrendingUp,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { MarginBadge } from '@/components/MarginBadge';
@@ -512,7 +509,7 @@ export default function AuditoriaPage() {
             canais configurados.
           </p>
 
-          <div className="mt-4 overflow-x-auto">
+          <div className="mt-4 sm:overflow-x-auto">
             <table className="table-cards w-full text-left text-xs sm:min-w-[680px] sm:text-sm">
               <thead>
                 <tr className="border-b border-black/[0.06] text-[11px] uppercase tracking-wider text-zinc-500 dark:border-white/[0.08] dark:text-zinc-400">

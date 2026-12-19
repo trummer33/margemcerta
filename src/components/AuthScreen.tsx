@@ -7,9 +7,6 @@ import {
   ArrowRight,
   Lock,
   Mail,
-  PlayCircle,
-  ShieldCheck,
-  SlidersHorizontal,
   User,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
@@ -24,7 +21,6 @@ function AuthContent() {
     supabaseEnabled,
     signIn,
     signUp,
-    enterDemoMode,
   } = useApp();
 
   const [mode, setMode] = useState<'login' | 'signup'>(
@@ -34,11 +30,19 @@ function AuthContent() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const isAdminPanel = searchParams.get('admin') === '1';
   const [adminUnlocked, setAdminUnlocked] = useState(false);
   const [adminPin, setAdminPin] = useState('');
+
+  useEffect(() => {
+    const queryMode = searchParams.get('mode');
+    if (queryMode === 'signup' || queryMode === 'login') {
+      setMode(queryMode);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -49,6 +53,7 @@ function AuthContent() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    setInfoMsg(null);
     setLoading(true);
     const res =
       mode === 'login'
@@ -59,17 +64,14 @@ function AuthContent() {
       setErrorMsg(res.error);
       return;
     }
+    if ('needsEmailConfirmation' in res && res.needsEmailConfirmation) {
+      setInfoMsg(
+        'Conta criada! Enviamos um link de confirmação para o seu e-mail. Confirme para entrar.'
+      );
+      setMode('login');
+      return;
+    }
     router.replace('/dashboard');
-  };
-
-  const handleDemo = () => {
-    enterDemoMode(false);
-    router.push('/dashboard');
-  };
-
-  const handleOnboardingPreview = () => {
-    enterDemoMode(true);
-    router.push('/dashboard');
   };
 
   return (
@@ -181,6 +183,15 @@ function AuthContent() {
                   />
                 </div>
               </div>
+
+              {infoMsg && (
+                <p
+                  role="status"
+                  className="rounded-xl bg-[#0071E3]/10 px-3 py-2 text-xs text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]"
+                >
+                  {infoMsg}
+                </p>
+              )}
 
               {errorMsg && (
                 <p

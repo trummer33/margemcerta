@@ -101,7 +101,7 @@ interface AppContextValue {
     email: string,
     password: string,
     companyName: string
-  ) => Promise<{ error: string | null }>;
+  ) => Promise<{ error: string | null; needsEmailConfirmation?: boolean }>;
   signOut: () => Promise<void>;
   completeOnboarding: (payload: {
     name: string;
@@ -999,7 +999,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           description:
             'Enviamos um link de confirmação para ativar sua conta.',
         });
-        return { error: null };
+        return { error: null, needsEmailConfirmation: true };
       } catch (err) {
         return { error: formatSupabaseError(err) };
       }
@@ -1212,7 +1212,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return null;
       }
     },
-    [addToast, checkBackendEntitlement, isDemoMode, organization]
+    [addToast, checkBackendEntitlement, isDemoMode, organization, supabaseEnabled]
   );
 
   const updateProduct = useCallback(
@@ -1665,7 +1665,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         });
       }
     },
-    [addToast, isDemoMode, organization]
+    [addToast, isDemoMode, organization, supabaseEnabled]
   );
 
   const updateFixedCost = useCallback(

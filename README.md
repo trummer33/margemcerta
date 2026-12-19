@@ -15,14 +15,16 @@ Plataforma SaaS B2B de **Precificação Inteligente (Markup Divisor)**, **Reconc
 
 ### 2. Variáveis de Ambiente (Cloud Run)
 
-> Sem variáveis configuradas, a aplicação opera automaticamente no **Modo Demonstração** com dados locais seguros e checkout sandbox.
+> Em produção sem gateway de pagamento configurado, os endpoints de checkout/Pix recusam cobranças simuladas (`503`) para evitar ativação de planos sem pagamento. Para testar checkout simulado em homologação, defina `BILLING_SANDBOX=true`.
 
 | Variável | Obrigatória | Escopo | Finalidade |
 | :--- | :---: | :---: | :--- |
-| `NEXT_PUBLIC_APP_URL` | Recomendada | Build + Runtime | URL pública do app (OpenGraph/WhatsApp e retorno de checkout) |
+| `NEXT_PUBLIC_APP_URL` | Recomendada | Build + Runtime | URL pública HTTPS do app (OpenGraph/WhatsApp, retorno de checkout e `notification_url` do Mercado Pago) |
 | `NEXT_PUBLIC_SUPABASE_URL` | Produção | Build + Runtime | URL do projeto Supabase |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Produção | Build + Runtime | Chave pública anon do Supabase (client + SSR) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Produção | Runtime (Secret) | Sincronização server-side de webhooks, entitlements e links públicos |
+| `AUTH_SESSION_SECRET` | Opcional | Runtime (Secret) | Chave HMAC dos cookies de sessão quando operando sem Supabase |
+| `BILLING_SANDBOX` | Opcional | Runtime | Defina `true` apenas em homologação para habilitar checkout/Pix simulado |
 | `STRIPE_SECRET_KEY` | Opcional | Runtime (Secret) | Checkout e Portal do Cliente Stripe (Cartão) |
 | `STRIPE_WEBHOOK_SECRET` | Opcional | Runtime (Secret) | Verificação HMAC-SHA256 em `POST /api/billing/webhook` |
 | `MERCADOPAGO_ACCESS_TOKEN` | Opcional | Runtime (Secret) | Geração de Pix nativo via Mercado Pago em `POST /api/billing/pix` |

@@ -310,6 +310,10 @@ input[type='range']::-webkit-slider-thumb:hover {
     color: #71717a;
   }
 
+  .dark .table-cards td[data-label]::before {
+    color: #a1a1aa;
+  }
+
   .table-cards td[data-cell='select'] {
     grid-column: 1;
     grid-row: 1;

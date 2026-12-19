@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, ArrowRight, X } from 'lucide-react';
@@ -25,7 +26,7 @@ const SHEET_CHANNELS = [
   {
     id: 'ifood-entrega',
     label: 'iFood',
-    rateLabel: '26,5%',
+    rateLabel: '28,0%',
     commission: 23.0,
     payment: 3.5,
     anticipation: 1.5,
@@ -68,19 +69,29 @@ export function MiniSimulatorSheet({
   onLoadInDemo,
 }: MiniSimulatorSheetProps) {
   const router = useRouter();
-  const { isAuthenticated, enterDemoMode } = useApp();
+  const { isAuthenticated } = useApp();
+  const [mounted, setMounted] = useState(false);
   const [channelId, setChannelId] =
     useState<(typeof SHEET_CHANNELS)[number]['id']>('ifood-entrega');
   const [costText, setCostText] = useState('18,50');
   const [priceText, setPriceText] = useState('34,90');
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [open, onClose]);
 
   const selected =
@@ -123,11 +134,13 @@ export function MiniSimulatorSheet({
     router.push(isAuthenticated ? '/simulador' : '/entrar?mode=signup');
   };
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex justify-end"
+          className="fixed inset-0 z-50 flex h-[100dvh] w-full justify-end"
           role="dialog"
           aria-modal="true"
           aria-label="Mini simulador ao vivo"
@@ -139,18 +152,18 @@ export function MiniSimulatorSheet({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/25 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm"
           />
 
           {/* Frosted Glass Sheet */}
           <motion.aside
-            initial={{ x: '100%', opacity: 0.85 }}
+            initial={{ x: '100%', opacity: 0.9 }}
             animate={{ x: 0, opacity: 1 }}
-            exit={{ x: '100%', opacity: 0.85 }}
+            exit={{ x: '100%', opacity: 0.9 }}
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-            className="glass-panel relative z-10 flex h-full w-full max-w-md flex-col justify-between rounded-none rounded-l-3xl p-6 sm:p-7"
+            className="relative z-10 flex h-[100dvh] max-h-[100dvh] w-full max-w-md flex-col justify-between border-l border-white/70 bg-white/92 p-5 shadow-2xl backdrop-blur-2xl backdrop-saturate-150 sm:rounded-l-3xl sm:p-7 dark:border-white/15 dark:bg-[#1C1C1E]/94"
           >
-            <div className="space-y-6 overflow-y-auto pr-0.5">
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-0.5 pb-4">
               {/* Header */}
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -316,20 +329,23 @@ export function MiniSimulatorSheet({
             </div>
 
             {/* Footer Action */}
-            <div className="border-t border-black/[0.06] pt-4 dark:border-white/[0.08]">
+            <div className="shrink-0 border-t border-black/[0.06] pt-4 pb-[max(0.25rem,env(safe-area-inset-bottom))] dark:border-white/[0.08]">
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.96 }}
                 onClick={handleLoad}
                 className="glass-shimmer inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0071E3] py-3 text-sm font-medium text-white shadow-sm transition hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#1C8DFF]"
               >
-                Carregar este cenário no Demo
+                {isAuthenticated
+                  ? 'Abrir no Simulador completo'
+                  : 'Criar conta e simular grátis'}
                 <ArrowRight className="h-4 w-4" />
               </motion.button>
             </div>
           </motion.aside>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

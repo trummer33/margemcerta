@@ -13,11 +13,9 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  Moon,
   Package,
   RotateCcw,
   Settings,
-  Sun,
   TrendingUp,
   X,
 } from 'lucide-react';
@@ -241,13 +239,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Animated Frosted Glass Mobile Drawer */}
       <AnimatePresence>
         {mobileOpen && (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div className="fixed inset-0 z-50 flex h-[100dvh] lg:hidden">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-black/25 backdrop-blur-sm"
+              className="fixed inset-0 bg-black/35 backdrop-blur-sm"
               onClick={() => setMobileOpen(false)}
             />
             <motion.div
@@ -255,7 +253,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', stiffness: 340, damping: 32 }}
-              className="glass-chrome relative z-10 flex w-64 max-w-[82vw] flex-col border-r"
+              className="relative z-10 flex h-[100dvh] w-64 max-w-[82vw] flex-col border-r border-white/70 bg-white/92 shadow-2xl backdrop-blur-2xl backdrop-saturate-150 dark:border-white/15 dark:bg-[#1C1C1E]/94"
             >
               <div className="flex h-14 items-center justify-between border-b border-black/[0.06] px-4 dark:border-white/[0.08]">
                 <div className="flex items-center gap-2">

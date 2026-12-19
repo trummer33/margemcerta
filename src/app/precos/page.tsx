@@ -135,13 +135,13 @@ function PrecosContent() {
         returnedPlan === 'pro' ||
         returnedPlan === 'multi_loja')
     ) {
-      if (activePlanTier !== returnedPlan) {
-        // Trigger idempotent webhook sync + activate locally
+      if (sessionId?.startsWith('cs_sim_') && activePlanTier !== returnedPlan) {
+        // Fluxo sandbox: só ativa localmente se o webhook sandbox confirmar (200)
         fetch('/api/billing/webhook', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            id: `evt_${sessionId || Date.now()}`,
+            id: `evt_${sessionId}`,
             type: 'checkout.session.completed',
             data: {
               object: {
@@ -153,9 +153,20 @@ function PrecosContent() {
               },
             },
           }),
-        }).catch(() => {});
-
-        activatePlan(returnedPlan);
+        })
+          .then((res) => {
+            if (res.ok) {
+              return activatePlan(returnedPlan);
+            }
+          })
+          .catch(() => {});
+      } else if (sessionId && !sessionId.startsWith('cs_sim_')) {
+        addToast({
+          type: 'success',
+          title: 'Pagamento recebido!',
+          description:
+            'Seu plano será atualizado automaticamente assim que o provedor confirmar a transação.',
+        });
       }
       router.replace('/precos');
     } else if (status === 'canceled') {
@@ -256,10 +267,10 @@ function PrecosContent() {
   };
 
   const handleConfirmPix = async () => {
-    if (!pixData) return;
+    if (!pixData || pixData.mode !== 'sandbox') return;
     setConfirmingPix(true);
     try {
-      await fetch('/api/billing/pix/webhook', {
+      const res = await fetch('/api/billing/pix/webhook', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -270,6 +281,14 @@ function PrecosContent() {
           planTier: pixData.plan,
         }),
       });
+      if (!res.ok) {
+        addToast({
+          type: 'error',
+          title: 'Pagamento não confirmado',
+          description: 'Não foi possível validar o pagamento Pix.',
+        });
+        return;
+      }
       await activatePlan(pixData.plan);
       setPixData(null);
     } finally {
@@ -589,29 +608,11 @@ function PrecosContent() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
-                {(['essencial', 'pro', 'multi_loja'] as const).map((tier) => (
-                  <button
-                    key={tier}
-                    type="button"
-                    onClick={async () => {
-                      await activatePlan(tier);
-                      setPortalModalOpen(false);
-                    }}
-                    className={`rounded-xl border py-2 text-xs font-semibold transition ${
-                      activePlanTier === tier
-                        ? 'border-[#0071E3] bg-[#0071E3]/12 text-[#0071E3] dark:border-[#0A84FF] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]'
-                        : 'border-black/[0.08] bg-white/40 hover:bg-white/70 dark:border-white/10 dark:bg-white/[0.05] dark:hover:bg-white/10'
-                    }`}
-                  >
-                    {tier === 'essencial'
-                      ? 'Essencial'
-                      : tier === 'pro'
-                        ? 'Pro'
-                        : 'Multi-Loja'}
-                  </button>
-                ))}
-              </div>
+              <p className="text-zinc-600 dark:text-zinc-400">
+                Para alterar ou fazer upgrade do seu plano, selecione a opção
+                desejada na página de planos e conclua o pagamento via Cartão ou
+                Pix.
+              </p>
 
               <button
                 type="button"

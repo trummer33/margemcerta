@@ -50,6 +50,23 @@ export async function POST(request: Request) {
   const mpToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
   if (mpToken) {
     try {
+      const forwardedProto = request.headers
+        .get('x-forwarded-proto')
+        ?.split(',')[0]
+        ?.trim();
+      const forwardedHost = request.headers
+        .get('x-forwarded-host')
+        ?.split(',')[0]
+        ?.trim();
+      const publicOrigin =
+        process.env.NEXT_PUBLIC_APP_URL ||
+        (forwardedProto && forwardedHost
+          ? `${forwardedProto}://${forwardedHost}`
+          : request.url);
+      const mpNotificationUrl = publicOrigin.startsWith('https://')
+        ? new URL('/api/billing/pix/webhook', publicOrigin).toString()
+        : undefined;
+
       const idempotencyKey = `mc-pix-${body.organizationId || 'anon'}-${plan}-${Date.now()}`;
       const res = await fetch('https://api.mercadopago.com/v1/payments', {
         method: 'POST',
@@ -64,14 +81,7 @@ export async function POST(request: Request) {
           payment_method_id: 'pix',
           payer: { email: payerEmail },
           // Mercado Pago avisa este endereço quando o Pix for pago (só https).
-          ...(request.url.startsWith('https://')
-            ? {
-                notification_url: new URL(
-                  '/api/billing/pix/webhook',
-                  request.url
-                ).toString(),
-              }
-            : {}),
+          ...(mpNotificationUrl ? { notification_url: mpNotificationUrl } : {}),
           external_reference: JSON.stringify({
             organization_id: body.organizationId ?? null,
             plan_tier: plan,

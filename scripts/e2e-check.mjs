@@ -19,9 +19,15 @@ function assert(condition, message) {
 async function run() {
   const results = [];
 
-  // 1. Core UI routes
+  // 1. Core UI routes (including public legal & auth routes)
   const pages = [
+    '/',
+    '/entrar',
     '/login',
+    '/canais',
+    '/como-funciona',
+    '/termos',
+    '/privacidade',
     '/dashboard',
     '/simulador',
     '/simulador/canais',
@@ -68,37 +74,52 @@ async function run() {
   assert(entBlocked.status === 403, `Entitlement over limit expected 403, got ${entBlocked.status}`);
   results.push('OK POST /api/entitlements/check (200 allowed / 403 enforced)');
 
-  // 3. Billing checkout, idempotent webhook, and customer portal
+  // 3. Billing checkout, webhook, and customer portal (supports sandbox & hardened production)
   const checkoutRes = await fetch(`${BASE_URL}/api/billing/checkout`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ plan: 'pro', cycle: 'annual' }),
   });
   const checkoutData = await checkoutRes.json();
-  assert(checkoutRes.status === 200 && checkoutData.url, 'Checkout did not return url');
 
-  const evtId = `evt_e2e_${Date.now()}`;
-  const webhookPayload = JSON.stringify({
-    id: evtId,
-    type: 'checkout.session.completed',
-    data: { object: { metadata: { plan_tier: 'pro' } } },
-  });
+  if (checkoutRes.status === 503) {
+    assert(Boolean(checkoutData.error), 'Hardened checkout 503 missing error message');
+    const whBlocked = await fetch(`${BASE_URL}/api/billing/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: `evt_e2e_${Date.now()}`, type: 'checkout.session.completed' }),
+    });
+    assert(
+      whBlocked.status === 503 || whBlocked.status === 400,
+      `Hardened Stripe webhook expected 503/400, got ${whBlocked.status}`
+    );
+    results.push('OK Billing Stripe hardened in production (503 without gateway)');
+  } else {
+    assert(checkoutRes.status === 200 && checkoutData.url, 'Checkout did not return url');
+    const evtId = `evt_e2e_${Date.now()}`;
+    const webhookPayload = JSON.stringify({
+      id: evtId,
+      type: 'checkout.session.completed',
+      data: { object: { metadata: { plan_tier: 'pro' } } },
+    });
 
-  const wh1 = await fetch(`${BASE_URL}/api/billing/webhook`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: webhookPayload,
-  });
-  const wh1Json = await wh1.json();
-  assert(wh1.status === 200 && wh1Json.deduplicated === false, 'Webhook first delivery failed');
+    const wh1 = await fetch(`${BASE_URL}/api/billing/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: webhookPayload,
+    });
+    const wh1Json = await wh1.json();
+    assert(wh1.status === 200 && wh1Json.deduplicated === false, 'Webhook first delivery failed');
 
-  const wh2 = await fetch(`${BASE_URL}/api/billing/webhook`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: webhookPayload,
-  });
-  const wh2Json = await wh2.json();
-  assert(wh2.status === 200 && wh2Json.deduplicated === true, 'Webhook idempotency check failed');
+    const wh2 = await fetch(`${BASE_URL}/api/billing/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: webhookPayload,
+    });
+    const wh2Json = await wh2.json();
+    assert(wh2.status === 200 && wh2Json.deduplicated === true, 'Webhook idempotency check failed');
+    results.push('OK Billing Stripe checkout + idempotent webhook');
+  }
 
   const portalRes = await fetch(`${BASE_URL}/api/billing/portal`, {
     method: 'POST',
@@ -107,42 +128,55 @@ async function run() {
   });
   const portalJson = await portalRes.json();
   assert(portalRes.status === 200 && portalJson.url, 'Portal endpoint failed');
-  results.push('OK Billing Stripe checkout + idempotent webhook + portal');
 
-  // 3b. National Pix checkout + idempotent Pix webhook
+  // 3b. National Pix checkout + webhook (supports sandbox & hardened production)
   const pixRes = await fetch(`${BASE_URL}/api/billing/pix`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ plan: 'pro', cycle: 'annual' }),
   });
   const pixJson = await pixRes.json();
-  assert(
-    pixRes.status === 200 && pixJson.paymentId && pixJson.qrCodeText,
-    'Pix checkout did not return qrCodeText'
-  );
 
-  const pixWhPayload = JSON.stringify({
-    eventId: pixJson.paymentId,
-    provider: pixJson.provider,
-    paymentId: pixJson.paymentId,
-    planTier: 'pro',
-  });
-  const pixWh1 = await fetch(`${BASE_URL}/api/billing/pix/webhook`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: pixWhPayload,
-  });
-  const pixWh1Json = await pixWh1.json();
-  assert(pixWh1.status === 200 && pixWh1Json.deduplicated === false, 'Pix webhook 1st delivery failed');
+  if (pixRes.status === 503) {
+    assert(Boolean(pixJson.error), 'Hardened Pix 503 missing error message');
+    const pixWhBlocked = await fetch(`${BASE_URL}/api/billing/pix/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: 'pix_sandbox', paymentId: 'pix_fake', planTier: 'pro' }),
+    });
+    assert(
+      pixWhBlocked.status === 401,
+      `Hardened Pix webhook expected 401 for unverified payload, got ${pixWhBlocked.status}`
+    );
+    results.push('OK National Pix hardened in production (503 checkout / 401 unverified webhook)');
+  } else {
+    assert(
+      pixRes.status === 200 && pixJson.paymentId && pixJson.qrCodeText,
+      'Pix checkout did not return qrCodeText'
+    );
+    const pixWhPayload = JSON.stringify({
+      eventId: pixJson.paymentId,
+      provider: pixJson.provider,
+      paymentId: pixJson.paymentId,
+      planTier: 'pro',
+    });
+    const pixWh1 = await fetch(`${BASE_URL}/api/billing/pix/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: pixWhPayload,
+    });
+    const pixWh1Json = await pixWh1.json();
+    assert(pixWh1.status === 200 && pixWh1Json.deduplicated === false, 'Pix webhook 1st delivery failed');
 
-  const pixWh2 = await fetch(`${BASE_URL}/api/billing/pix/webhook`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: pixWhPayload,
-  });
-  const pixWh2Json = await pixWh2.json();
-  assert(pixWh2.status === 200 && pixWh2Json.deduplicated === true, 'Pix webhook idempotency failed');
-  results.push('OK National Pix checkout + idempotent Pix webhook');
+    const pixWh2 = await fetch(`${BASE_URL}/api/billing/pix/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: pixWhPayload,
+    });
+    const pixWh2Json = await pixWh2.json();
+    assert(pixWh2.status === 200 && pixWh2Json.deduplicated === true, 'Pix webhook idempotency failed');
+    results.push('OK National Pix checkout + idempotent Pix webhook');
+  }
 
   // 4. Shareable read-only audit link + dynamic OpenGraph metadata
   const shareRes = await fetch(`${BASE_URL}/api/audits/share`, {

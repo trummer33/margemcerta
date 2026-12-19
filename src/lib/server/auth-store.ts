@@ -292,11 +292,15 @@ export function saveTenantForSession(
   snapshot: TenantSnapshot
 ): TenantSnapshot {
   const db = loadDb();
+  const existingOrg = db.tenants[organizationId]?.organization;
   const sanitized: TenantSnapshot = {
     ...snapshot,
     organization: {
       ...snapshot.organization,
       id: organizationId,
+      plan_tier: existingOrg?.plan_tier ?? 'essencial',
+      subscription_status: existingOrg?.subscription_status ?? 'active',
+      stripe_customer_id: existingOrg?.stripe_customer_id ?? null,
     },
   };
   db.tenants[organizationId] = sanitized;

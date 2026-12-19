@@ -47,7 +47,7 @@ export default function ConfiguracoesPage() {
   const [newChName, setNewChName] = useState('');
   const [newChCommission, setNewChCommission] = useState('15');
   const [newChPayment, setNewChPayment] = useState('3.5');
-  const [newChAnticipation, setNewChAnticipation] = useState('0');
+  const [newChAnticipation] = useState('0');
   const [newChFixed, setNewChFixed] = useState('0');
 
   useEffect(() => {
@@ -395,7 +395,7 @@ export default function ConfiguracoesPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="sm:overflow-x-auto">
             <table className="table-cards w-full text-left text-sm sm:min-w-[700px]">
               <thead>
                 <tr className="border-b border-black/[0.06] text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:border-white/[0.08] dark:text-zinc-400">

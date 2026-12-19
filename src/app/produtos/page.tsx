@@ -822,7 +822,7 @@ function ProdutosContent() {
         </div>
       ) : (
         <div className="glass-panel">
-          <div className="overflow-x-auto">
+          <div className="sm:overflow-x-auto">
             <table className="table-cards w-full text-left text-sm sm:min-w-[680px]">
               <thead>
                 <tr className="border-b border-black/[0.06] text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:border-white/[0.08] dark:text-zinc-400">
@@ -982,7 +982,7 @@ function ProdutosContent() {
                         </button>
 
                         {menuOpen && (
-                          <div className="glass-panel absolute right-4 top-11 z-20 w-44 p-1 text-left">
+                          <div className="glass-panel absolute right-0 top-10 z-20 w-44 p-1 text-left sm:right-4 sm:top-11">
                             {metrics.idealPrice !== null &&
                               metrics.idealPrice >
                                 product.selling_price + 0.5 && (
