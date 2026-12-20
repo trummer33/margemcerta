@@ -4,22 +4,38 @@ import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export async function GET(request: Request) {
-  const supabaseServer = await createSupabaseServerClient();
   const supabaseAdmin = createSupabaseAdminClient();
 
-  if (!supabaseServer || !supabaseAdmin) {
+  if (!supabaseAdmin) {
     return NextResponse.json(
       { error: 'Supabase não configurado no servidor.' },
       { status: 503 }
     );
   }
 
-  const {
-    data: { user },
-    error: userErr,
-  } = await supabaseServer.auth.getUser();
+  let user = null;
 
-  if (userErr || !user) {
+  // 1. Try Bearer token from Authorization header (works even if SSR cookies are stale)
+  const authHeader = request.headers.get('authorization');
+  const bearerToken = authHeader?.startsWith('Bearer ')
+    ? authHeader.slice(7).trim()
+    : null;
+
+  if (bearerToken) {
+    const { data } = await supabaseAdmin.auth.getUser(bearerToken);
+    user = data.user ?? null;
+  }
+
+  // 2. Fallback to SSR cookies
+  if (!user) {
+    const supabaseServer = await createSupabaseServerClient();
+    if (supabaseServer) {
+      const { data } = await supabaseServer.auth.getUser();
+      user = data.user ?? null;
+    }
+  }
+
+  if (!user) {
     return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
   }
 
@@ -117,11 +133,41 @@ export async function GET(request: Request) {
           .limit(10),
       ]);
 
+    // Sincroniza novos canais padrão (Amazon, Magalu, Shein, Rappi, 99Food, Nuvemshop) em contas antigas
+    let channelsData = chRes.data ?? [];
+    const existingSlugs = new Set(
+      channelsData.map((c) => String(c.slug || '').toLowerCase())
+    );
+    const missingDefaults = DEMO_CHANNELS.filter(
+      (ch) => !existingSlugs.has(ch.slug.toLowerCase())
+    );
+    if (missingDefaults.length > 0) {
+      const { data: inserted } = await supabaseAdmin
+        .from('sales_channels')
+        .insert(
+          missingDefaults.map((ch) => ({
+            organization_id: activeOrgId,
+            name: ch.name,
+            slug: ch.slug,
+            commission_rate: ch.commission_rate,
+            payment_fee_rate: ch.payment_fee_rate,
+            anticipation_fee_rate: ch.anticipation_fee_rate,
+            fixed_fee: ch.fixed_fee,
+            color: ch.color,
+            is_default: false,
+          }))
+        )
+        .select('*');
+      if (inserted && inserted.length > 0) {
+        channelsData = [...channelsData, ...inserted];
+      }
+    }
+
     return NextResponse.json(
       {
         activeOrgId,
         organizations: allOrgsRes.data ?? [],
-        channels: chRes.data ?? [],
+        channels: channelsData,
         fixedCosts: fcRes.data ?? [],
         products: prodRes.data ?? [],
         priceAdjustments: adjRes.data ?? [],

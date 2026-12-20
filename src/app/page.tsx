@@ -332,7 +332,7 @@ export default function HomePage() {
               <div className="glass-card-ios p-2">
                 <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[18px]">
                   <Image
-                    src="/images/glass-prism.webp"
+                    src="/images/glass-prism.webp?v=2"
                     alt="Ilustração 3D translúcida em vidro representando crescimento de margem"
                     fill
                     sizes="(max-width: 768px) 240px, 320px"

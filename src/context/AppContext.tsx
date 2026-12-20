@@ -351,8 +351,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const qs = preferredOrgId
             ? `?organizationId=${encodeURIComponent(preferredOrgId)}`
             : '';
+          const {
+            data: { session: activeSession },
+          } = await supabase.auth.getSession();
+          const bootHeaders: Record<string, string> = {};
+          if (activeSession?.access_token) {
+            bootHeaders.Authorization = `Bearer ${activeSession.access_token}`;
+          }
           const bootRes = await fetch(`/api/tenant/bootstrap${qs}`, {
             cache: 'no-store',
+            headers: bootHeaders,
           });
           if (bootRes.ok) {
             const boot = (await bootRes.json()) as {
