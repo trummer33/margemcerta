@@ -50,6 +50,42 @@ const SHEET_CHANNELS = [
     anticipation: 0,
     fixedFee: 3.0,
   },
+  {
+    id: 'amazon',
+    label: 'Amazon',
+    rateLabel: '15% + R$5,50',
+    commission: 15.0,
+    payment: 0,
+    anticipation: 0,
+    fixedFee: 5.5,
+  },
+  {
+    id: 'magalu',
+    label: 'Magalu',
+    rateLabel: '16% + R$5',
+    commission: 16.0,
+    payment: 0,
+    anticipation: 0,
+    fixedFee: 5.0,
+  },
+  {
+    id: 'shein',
+    label: 'Shein',
+    rateLabel: '16% + R$4',
+    commission: 16.0,
+    payment: 0,
+    anticipation: 0,
+    fixedFee: 4.0,
+  },
+  {
+    id: 'rappi',
+    label: 'Rappi',
+    rateLabel: '24,5%',
+    commission: 21.0,
+    payment: 3.5,
+    anticipation: 0,
+    fixedFee: 0,
+  },
 ] as const;
 
 interface MiniSimulatorSheetProps {

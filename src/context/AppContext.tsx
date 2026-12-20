@@ -347,16 +347,120 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           .select('organization_id')
           .eq('user_id', userId);
 
-        if (memErr) {
-          addToast({
-            type: 'error',
-            title: 'Erro ao carregar organização',
-            description: formatSupabaseError(memErr),
+        if (memErr || !memberships || memberships.length === 0) {
+          const qs = preferredOrgId
+            ? `?organizationId=${encodeURIComponent(preferredOrgId)}`
+            : '';
+          const bootRes = await fetch(`/api/tenant/bootstrap${qs}`, {
+            cache: 'no-store',
           });
+          if (bootRes.ok) {
+            const boot = (await bootRes.json()) as {
+              activeOrgId: string;
+              organizations: Organization[];
+              channels: SalesChannel[];
+              fixedCosts: FixedCost[];
+              products: Product[];
+              priceAdjustments: PriceAdjustmentLog[];
+              reconciliations: Array<{
+                id: string;
+                preset_id: ReconciliationResult['presetId'];
+                channel_name: string;
+                expected_rate_pct: number;
+                effective_rate_pct: number;
+                divergence_pct: number;
+                monthly_impact_brl: number;
+                rows_analyzed: number;
+                created_at: string;
+              }>;
+            };
+            const normalizedOrgs: Organization[] = (
+              boot.organizations ?? []
+            ).map((o) => ({
+              ...o,
+              default_tax_rate: Number(o.default_tax_rate),
+              monthly_sales_estimate: Number(o.monthly_sales_estimate),
+              exports_used_this_month: Number(o.exports_used_this_month || 0),
+            }));
+            setOrganizations(normalizedOrgs);
+            const current =
+              normalizedOrgs.find((o) => o.id === boot.activeOrgId) ??
+              normalizedOrgs[0] ??
+              null;
+            if (current) {
+              setOrganization(current);
+              setDemoExportsUsed(Number(current.exports_used_this_month || 0));
+              if (typeof window !== 'undefined') {
+                localStorage.setItem('margemcerta_active_org_v1', current.id);
+              }
+            }
+            setChannels(
+              (boot.channels ?? []).map((c) => ({
+                ...c,
+                commission_rate: Number(c.commission_rate),
+                payment_fee_rate: Number(c.payment_fee_rate),
+                anticipation_fee_rate: Number(c.anticipation_fee_rate),
+                fixed_fee: Number(c.fixed_fee),
+              }))
+            );
+            setFixedCosts(
+              (boot.fixedCosts ?? []).map((f) => ({
+                ...f,
+                monthly_amount: Number(f.monthly_amount),
+              }))
+            );
+            setProducts(
+              (boot.products ?? []).map((p) => ({
+                ...p,
+                cmv: Number(p.cmv),
+                packaging_cost: Number(p.packaging_cost),
+                labor_cost: Number(p.labor_cost),
+                commission_rate: Number(p.commission_rate),
+                payment_fee_rate: Number(p.payment_fee_rate),
+                anticipation_fee_rate: Number(p.anticipation_fee_rate),
+                fixed_fee: Number(p.fixed_fee),
+                tax_rate: Number(p.tax_rate),
+                selling_price: Number(p.selling_price),
+                desired_margin: Number(p.desired_margin),
+                monthly_units_sold: Number(p.monthly_units_sold),
+              }))
+            );
+            setPriceAdjustments(
+              (boot.priceAdjustments ?? []).map((a) => ({
+                ...a,
+                previous_price: Number(a.previous_price),
+                new_price: Number(a.new_price),
+              }))
+            );
+            setReconciliations(
+              (boot.reconciliations ?? []).map((r) => ({
+                id: r.id,
+                presetId: r.preset_id,
+                channelName: r.channel_name,
+                expectedRatePct: Number(r.expected_rate_pct),
+                effectiveRatePct: Number(r.effective_rate_pct),
+                divergencePct: Number(r.divergence_pct),
+                totalGrossBRL: 0,
+                totalFeesBRL: 0,
+                monthlyImpactBRL: Number(r.monthly_impact_brl),
+                rowsAnalyzed: Number(r.rows_analyzed),
+                createdAt: r.created_at,
+              }))
+            );
+            return;
+          }
+
+          if (memErr) {
+            addToast({
+              type: 'error',
+              title: 'Erro ao carregar organização',
+              description: formatSupabaseError(memErr),
+            });
+          }
           return;
         }
 
-        const orgIds = (memberships ?? [])
+        const orgIds = memberships
           .map((m) => m.organization_id as string)
           .filter(Boolean);
         if (orgIds.length === 0) return;
