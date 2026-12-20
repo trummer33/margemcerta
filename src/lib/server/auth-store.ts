@@ -307,3 +307,13 @@ export function saveTenantForSession(
   saveDb(db);
   return sanitized;
 }
+
+export function deleteUserBySession(session: {
+  userId: string;
+  organizationId: string;
+}): void {
+  const db = loadDb();
+  db.users = db.users.filter((u) => u.id !== session.userId);
+  delete db.tenants[session.organizationId];
+  saveDb(db);
+}

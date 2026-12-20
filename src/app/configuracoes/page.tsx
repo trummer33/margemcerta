@@ -1,10 +1,13 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Building2,
+  Download,
   Plus,
   Save,
+  ShieldCheck,
   Sliders,
   Trash2,
   Wallet,
@@ -15,8 +18,13 @@ import { formatBRL, formatPercent } from '@/lib/pricing';
 import type { BusinessType, TaxRegime } from '@/lib/types';
 
 export default function ConfiguracoesPage() {
+  const router = useRouter();
   const {
+    user,
     organization,
+    organizations,
+    switchOrganization,
+    products,
     channels,
     fixedCosts,
     totalMonthlyFixedCosts,
@@ -28,7 +36,12 @@ export default function ConfiguracoesPage() {
     addChannel,
     updateChannel,
     deleteChannel,
+    deleteAccount,
+    addToast,
   } = useApp();
+
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   // Organization Profile State
   const [orgName, setOrgName] = useState('');
@@ -564,6 +577,132 @@ export default function ConfiguracoesPage() {
               Criar Canal
             </button>
           </form>
+        </div>
+
+        {/* Multi-Store Switcher (only shown when user belongs to multiple stores) */}
+        {organizations.length > 1 && (
+          <div className="glass-panel p-5 sm:p-6">
+            <div className="mb-3 flex items-center gap-2">
+              <Building2 className="h-4 w-4 text-[#0071E3] dark:text-[#0A84FF]" />
+              <h2 className="text-sm font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+                Unidades / Multi-Loja ({organizations.length})
+              </h2>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {organizations.map((org) => {
+                const active = org.id === organization?.id;
+                return (
+                  <button
+                    key={org.id}
+                    type="button"
+                    onClick={() => switchOrganization(org.id)}
+                    className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                      active
+                        ? 'bg-[#0071E3] text-white shadow-sm dark:bg-[#0A84FF]'
+                        : 'border border-black/[0.08] bg-white/50 text-zinc-700 hover:bg-white/80 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-200'
+                    }`}
+                  >
+                    {org.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* LGPD Privacy & Account Section */}
+        <div className="glass-panel p-5 sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-[#0071E3] dark:text-[#0A84FF]" />
+                <h2 className="text-sm font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  Privacidade & Conta (LGPD)
+                </h2>
+              </div>
+              <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                Exporte todos os dados da sua operação em JSON ou encerre sua
+                conta definitivamente.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const payload = {
+                    exportedAt: new Date().toISOString(),
+                    account: { email: user?.email ?? null },
+                    organization,
+                    channels,
+                    fixedCosts,
+                    products,
+                  };
+                  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+                    type: 'application/json;charset=utf-8',
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `margemcerta-dados-${new Date().toISOString().slice(0, 10)}.json`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  addToast({
+                    type: 'success',
+                    title: 'Dados exportados (JSON)',
+                    description: 'Arquivo salvo com seus dados cadastrais e produtos.',
+                  });
+                }}
+                className="btn-apple-secondary rounded-full px-4 py-2 text-xs"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Exportar meus dados
+              </button>
+
+              {!confirmDelete ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#DC2626]/25 bg-[#DC2626]/10 px-4 py-2 text-xs font-medium text-[#DC2626] transition hover:bg-[#DC2626]/15 dark:border-[#FF453A]/30 dark:bg-[#FF453A]/15 dark:text-[#FF453A]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Excluir conta
+                </button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={deletingAccount}
+                    onClick={async () => {
+                      setDeletingAccount(true);
+                      const res = await deleteAccount();
+                      setDeletingAccount(false);
+                      if (res.error) {
+                        addToast({
+                          type: 'error',
+                          title: 'Não foi possível excluir',
+                          description: res.error,
+                        });
+                        setConfirmDelete(false);
+                        return;
+                      }
+                      router.replace('/');
+                    }}
+                    className="rounded-full bg-[#DC2626] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#B91C1C] disabled:opacity-50 dark:bg-[#FF453A]"
+                  >
+                    {deletingAccount ? 'Excluindo...' : 'Confirmar exclusão'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="btn-apple-secondary rounded-full px-3 py-2 text-xs"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </AppShell>

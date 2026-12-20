@@ -103,6 +103,7 @@ function PrecosContent() {
     products,
     demoExportsUsed,
     activatePlan,
+    refreshOrganizationPlan,
     openLeadModal,
     addToast,
   } = useApp();
@@ -185,6 +186,27 @@ function PrecosContent() {
     addToast,
     router,
   ]);
+
+  // Polling silencioso para ativar automaticamente o plano quando o Pix ao vivo for pago
+  useEffect(() => {
+    if (!pixData || pixData.mode !== 'live') return;
+    let active = true;
+    const interval = setInterval(async () => {
+      const updatedTier = await refreshOrganizationPlan();
+      if (active && updatedTier === pixData.plan) {
+        addToast({
+          type: 'success',
+          title: 'Pix confirmado!',
+          description: 'Seu novo plano já está ativo na sua conta.',
+        });
+        setPixData(null);
+      }
+    }, 4000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [pixData, refreshOrganizationPlan, addToast]);
 
   const handleStartCheckout = async (planId: PlanTier) => {
     setLoadingPlan(planId);

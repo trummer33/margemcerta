@@ -12,6 +12,7 @@ import {
   Download,
   FileJson,
   Package,
+  Sparkles,
 } from 'lucide-react';
 import {
   Area,
@@ -27,6 +28,7 @@ import { AppShell } from '@/components/AppShell';
 import { DemoLimitBanner } from '@/components/DemoLimitBanner';
 import { MarginBadge } from '@/components/MarginBadge';
 import { useApp } from '@/context/AppContext';
+import { DEMO_PRODUCTS } from '@/lib/demo-data';
 import {
   calculateProductMetrics,
   formatBRL,
@@ -91,8 +93,11 @@ export default function DashboardPage() {
     allocatedFixedCostPerUnit,
     theme,
     trackExport,
+    bulkImportProducts,
     addToast,
   } = useApp();
+
+  const [seedingSamples, setSeedingSamples] = useState(false);
 
   const [channelGroup, setChannelGroup] = useState<ChannelGroupFilter>('all');
   const [period, setPeriod] = useState<PeriodKey>('30d');
@@ -405,6 +410,63 @@ export default function DashboardPage() {
           >
             Revisar →
           </Link>
+        </motion.div>
+      )}
+
+      {products.length === 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass-card-ios mb-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div>
+            <h2 className="text-sm font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+              Comece adicionando seu catálogo
+            </h2>
+            <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+              Cadastre seu 1.º produto ou carregue 5 exemplos realistas para
+              ver o gráfico de lucro e os alertas em ação.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/produtos"
+              className="btn-apple-primary rounded-full px-4 py-2 text-xs"
+            >
+              Cadastrar 1.º produto
+            </Link>
+            <button
+              type="button"
+              disabled={seedingSamples}
+              onClick={async () => {
+                setSeedingSamples(true);
+                const samples = DEMO_PRODUCTS.slice(0, 5).map((item) => ({
+                  name: item.name,
+                  sku: item.sku,
+                  category: item.category,
+                  cmv: item.cmv,
+                  packaging_cost: item.packaging_cost,
+                  labor_cost: item.labor_cost,
+                  channel_id: null,
+                  channel_name: item.channel_name,
+                  commission_rate: item.commission_rate,
+                  payment_fee_rate: item.payment_fee_rate,
+                  anticipation_fee_rate: item.anticipation_fee_rate,
+                  fixed_fee: item.fixed_fee,
+                  tax_rate: organization?.default_tax_rate ?? item.tax_rate,
+                  selling_price: item.selling_price,
+                  desired_margin: item.desired_margin,
+                  monthly_units_sold: item.monthly_units_sold,
+                }));
+                await bulkImportProducts(samples);
+                setSeedingSamples(false);
+              }}
+              className="btn-apple-secondary rounded-full px-4 py-2 text-xs disabled:opacity-50"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF]" />
+              {seedingSamples ? 'Carregando...' : 'Carregar 5 exemplos'}
+            </button>
+          </div>
         </motion.div>
       )}
 

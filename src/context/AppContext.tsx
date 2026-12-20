@@ -97,12 +97,19 @@ interface AppContextValue {
   enterDemoMode: (showOnboarding?: boolean) => void;
   resetDemoData: () => void;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signInWithGoogle: () => Promise<{ error: string | null }>;
+  requestPasswordReset: (email: string) => Promise<{ error: string | null }>;
+  updatePassword: (newPassword: string) => Promise<{ error: string | null }>;
   signUp: (
     email: string,
     password: string,
     companyName: string
   ) => Promise<{ error: string | null; needsEmailConfirmation?: boolean }>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<{ error: string | null }>;
+  refreshOrganizationPlan: () => Promise<PlanTier | null>;
+  organizations: Organization[];
+  switchOrganization: (orgId: string) => Promise<void>;
   completeOnboarding: (payload: {
     name: string;
     business_type: BusinessType;
@@ -161,6 +168,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<'dark' | 'light'>('light');
 
   const [organization, setOrganization] = useState<Organization | null>(null);
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [channels, setChannels] = useState<SalesChannel[]>([]);
   const [fixedCosts, setFixedCosts] = useState<FixedCost[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -329,17 +337,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const fetchSupabaseTenantData = useCallback(
-    async (userId: string) => {
+    async (userId: string, preferredOrgId?: string) => {
       const supabase = createSupabaseBrowserClient();
       if (!supabase) return;
 
       try {
-        const { data: membership, error: memErr } = await supabase
+        const { data: memberships, error: memErr } = await supabase
           .from('organization_members')
           .select('organization_id')
-          .eq('user_id', userId)
-          .limit(1)
-          .maybeSingle();
+          .eq('user_id', userId);
 
         if (memErr) {
           addToast({
@@ -350,12 +356,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        if (!membership?.organization_id) return;
-        const orgId = membership.organization_id as string;
+        const orgIds = (memberships ?? [])
+          .map((m) => m.organization_id as string)
+          .filter(Boolean);
+        if (orgIds.length === 0) return;
 
-        const [orgRes, chRes, fcRes, prodRes, adjRes, recRes] =
+        const savedOrgId =
+          typeof window !== 'undefined'
+            ? localStorage.getItem('margemcerta_active_org_v1')
+            : null;
+        const orgId =
+          (preferredOrgId && orgIds.includes(preferredOrgId)
+            ? preferredOrgId
+            : null) ||
+          (savedOrgId && orgIds.includes(savedOrgId) ? savedOrgId : null) ||
+          orgIds[0];
+
+        const [allOrgsRes, chRes, fcRes, prodRes, adjRes, recRes] =
           await Promise.all([
-            supabase.from('organizations').select('*').eq('id', orgId).single(),
+            supabase.from('organizations').select('*').in('id', orgIds),
             supabase
               .from('sales_channels')
               .select('*')
@@ -385,16 +404,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               .limit(10),
           ]);
 
-        if (orgRes.data) {
-          setOrganization({
-            ...orgRes.data,
-            default_tax_rate: Number(orgRes.data.default_tax_rate),
-            monthly_sales_estimate: Number(orgRes.data.monthly_sales_estimate),
-            exports_used_this_month: Number(
-              orgRes.data.exports_used_this_month || 0
-            ),
-          });
-          setDemoExportsUsed(Number(orgRes.data.exports_used_this_month || 0));
+        if (allOrgsRes.data && allOrgsRes.data.length > 0) {
+          const normalizedOrgs: Organization[] = allOrgsRes.data.map((o) => ({
+            ...o,
+            default_tax_rate: Number(o.default_tax_rate),
+            monthly_sales_estimate: Number(o.monthly_sales_estimate),
+            exports_used_this_month: Number(o.exports_used_this_month || 0),
+          }));
+          setOrganizations(normalizedOrgs);
+          const current =
+            normalizedOrgs.find((o) => o.id === orgId) ?? normalizedOrgs[0];
+          setOrganization(current);
+          setDemoExportsUsed(Number(current.exports_used_this_month || 0));
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('margemcerta_active_org_v1', current.id);
+          }
         }
 
         if (chRes.data) {
@@ -1028,6 +1052,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setIsDemoMode(false);
     setOrganization(null);
+    setOrganizations([]);
     setChannels([]);
     setFixedCosts([]);
     setProducts([]);
@@ -1035,6 +1060,154 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setReconciliations([]);
     addToast({ type: 'info', title: 'Sessão encerrada' });
   }, [addToast, isDemoMode]);
+
+  const signInWithGoogle = useCallback(async () => {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) {
+      return {
+        error: 'Login com Google requer Supabase configurado neste ambiente.',
+      };
+    }
+    try {
+      const redirectTo =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/dashboard`
+          : undefined;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo },
+      });
+      if (error) {
+        return { error: formatSupabaseError(error) };
+      }
+      return { error: null };
+    } catch (err) {
+      return { error: formatSupabaseError(err) };
+    }
+  }, []);
+
+  const requestPasswordReset = useCallback(async (email: string) => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { error: 'Informe um endereço de e-mail válido.' };
+    }
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) {
+      return {
+        error:
+          'Recuperação de senha por e-mail está disponível com Supabase ativo.',
+      };
+    }
+    try {
+      const redirectTo =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/redefinir-senha`
+          : undefined;
+      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo,
+      });
+      if (error) {
+        return { error: formatSupabaseError(error) };
+      }
+      return { error: null };
+    } catch (err) {
+      return { error: formatSupabaseError(err) };
+    }
+  }, []);
+
+  const updatePassword = useCallback(
+    async (newPassword: string) => {
+      if (!newPassword || newPassword.length < 6) {
+        return { error: 'A senha precisa ter pelo menos 6 caracteres.' };
+      }
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) {
+        return { error: 'Redefinição de senha requer Supabase configurado.' };
+      }
+      try {
+        const { error } = await supabase.auth.updateUser({
+          password: newPassword,
+        });
+        if (error) {
+          return { error: formatSupabaseError(error) };
+        }
+        addToast({
+          type: 'success',
+          title: 'Senha atualizada!',
+          description: 'Sua nova senha já está ativa.',
+        });
+        return { error: null };
+      } catch (err) {
+        return { error: formatSupabaseError(err) };
+      }
+    },
+    [addToast]
+  );
+
+  const refreshOrganizationPlan = useCallback(async (): Promise<
+    PlanTier | null
+  > => {
+    if (!organization) return null;
+    try {
+      const res = await fetch(
+        `/api/billing/status?organizationId=${encodeURIComponent(organization.id)}`,
+        { cache: 'no-store' }
+      );
+      if (!res.ok) return null;
+      const data = (await res.json()) as {
+        planTier?: PlanTier | null;
+        subscriptionStatus?: Organization['subscription_status'] | null;
+      };
+      if (data.planTier && data.planTier !== organization.plan_tier) {
+        setOrganization((prev) =>
+          prev
+            ? {
+                ...prev,
+                plan_tier: data.planTier!,
+                subscription_status:
+                  data.subscriptionStatus || prev.subscription_status,
+              }
+            : prev
+        );
+      }
+      return data.planTier ?? null;
+    } catch {
+      return null;
+    }
+  }, [organization]);
+
+  const switchOrganization = useCallback(
+    async (orgId: string) => {
+      if (!user || !supabaseEnabled || orgId === organization?.id) return;
+      await fetchSupabaseTenantData(user.id, orgId);
+      addToast({
+        type: 'success',
+        title: 'Unidade alterada',
+        description: 'Dados da organização selecionada carregados.',
+      });
+    },
+    [addToast, fetchSupabaseTenantData, organization?.id, supabaseEnabled, user]
+  );
+
+  const deleteAccount = useCallback(async (): Promise<{
+    error: string | null;
+  }> => {
+    try {
+      const res = await fetch('/api/account', { method: 'DELETE' });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        return {
+          error:
+            data.error ||
+            'Não foi possível excluir sua conta. Tente novamente.',
+        };
+      }
+      await signOut();
+      return { error: null };
+    } catch {
+      return { error: 'Falha de conexão ao excluir sua conta.' };
+    }
+  }, [signOut]);
 
   const updateOrganization = useCallback(
     async (patch: Partial<Organization>) => {
@@ -1795,8 +1968,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     enterDemoMode,
     resetDemoData,
     signIn,
+    signInWithGoogle,
+    requestPasswordReset,
+    updatePassword,
     signUp,
     signOut,
+    deleteAccount,
+    refreshOrganizationPlan,
+    organizations,
+    switchOrganization,
     completeOnboarding,
     updateOrganization,
     addProduct,

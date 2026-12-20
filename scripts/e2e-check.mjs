@@ -24,6 +24,7 @@ async function run() {
     '/',
     '/entrar',
     '/login',
+    '/redefinir-senha',
     '/canais',
     '/como-funciona',
     '/termos',
@@ -47,6 +48,21 @@ async function run() {
     );
     results.push(`OK GET ${path} (200)`);
   }
+
+  // 1b. SEO routes (/sitemap.xml and /robots.txt)
+  const sitemapRes = await fetch(`${BASE_URL}/sitemap.xml`);
+  const sitemapXml = await sitemapRes.text();
+  assert(
+    sitemapRes.status === 200 && sitemapXml.includes('<urlset'),
+    `GET /sitemap.xml expected 200 XML, got ${sitemapRes.status}`
+  );
+  const robotsRes = await fetch(`${BASE_URL}/robots.txt`);
+  const robotsTxt = await robotsRes.text();
+  assert(
+    robotsRes.status === 200 && robotsTxt.includes('Sitemap:'),
+    `GET /robots.txt expected 200 with Sitemap, got ${robotsRes.status}`
+  );
+  results.push('OK SEO /sitemap.xml + /robots.txt');
 
   // 2. Backend entitlements enforcement
   const entOk = await fetch(`${BASE_URL}/api/entitlements/check`, {

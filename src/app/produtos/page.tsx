@@ -33,6 +33,7 @@ import {
   formatBRL,
   formatPercent,
 } from '@/lib/pricing';
+import { DEMO_PRODUCTS } from '@/lib/demo-data';
 import type { MarginStatus, Product } from '@/lib/types';
 
 type SortKey =
@@ -811,14 +812,59 @@ function ProdutosContent() {
 
       {/* Airy Table with Fewer Columns & Row Action Menu */}
       {filtered.length === 0 ? (
-        <div className="glass-panel flex flex-col items-center justify-center p-12 text-center">
+        <div className="glass-panel flex flex-col items-center justify-center p-10 text-center sm:p-12">
           <Package className="h-8 w-8 text-zinc-500" />
           <h3 className="mt-3 text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-            Nenhum produto encontrado
+            {products.length === 0
+              ? 'Seu catálogo ainda está vazio'
+              : 'Nenhum produto encontrado'}
           </h3>
-          <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-            Ajuste os filtros ou cadastre um novo produto.
+          <p className="mt-1 max-w-sm text-xs text-zinc-600 dark:text-zinc-400">
+            {products.length === 0
+              ? 'Cadastre seu primeiro produto ou carregue 5 exemplos realistas para visualizar margens e recomendações imediatamente.'
+              : 'Ajuste os filtros ou cadastre um novo produto.'}
           </p>
+          {products.length === 0 && (
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="btn-apple-primary rounded-full px-4 py-2 text-xs"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Cadastrar 1.º produto
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const samples = DEMO_PRODUCTS.slice(0, 5).map((item) => ({
+                    name: item.name,
+                    sku: item.sku,
+                    category: item.category,
+                    cmv: item.cmv,
+                    packaging_cost: item.packaging_cost,
+                    labor_cost: item.labor_cost,
+                    channel_id: null,
+                    channel_name: item.channel_name,
+                    commission_rate: item.commission_rate,
+                    payment_fee_rate: item.payment_fee_rate,
+                    anticipation_fee_rate: item.anticipation_fee_rate,
+                    fixed_fee: item.fixed_fee,
+                    tax_rate:
+                      organization?.default_tax_rate ?? item.tax_rate,
+                    selling_price: item.selling_price,
+                    desired_margin: item.desired_margin,
+                    monthly_units_sold: item.monthly_units_sold,
+                  }));
+                  bulkImportProducts(samples);
+                }}
+                className="btn-apple-secondary rounded-full px-4 py-2 text-xs"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF]" />
+                Carregar 5 produtos de exemplo
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <div className="glass-panel">

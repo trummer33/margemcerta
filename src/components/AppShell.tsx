@@ -41,6 +41,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     isLoading,
     isDemoMode,
     organization,
+    organizations,
+    switchOrganization,
     user,
     signOut,
     resetDemoData,
@@ -139,9 +141,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {!collapsed && organization?.name && (
           <div className="px-4 pb-2">
-            <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-              {organization.name}
-            </p>
+            {organizations.length > 1 ? (
+              <select
+                aria-label="Selecionar unidade"
+                value={organization.id}
+                onChange={(e) => switchOrganization(e.target.value)}
+                className="glass-input w-full px-2.5 py-1 text-[11px] font-medium"
+              >
+                {organizations.map((org) => (
+                  <option key={org.id} value={org.id}>
+                    {org.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                {organization.name}
+              </p>
+            )}
           </div>
         )}
 

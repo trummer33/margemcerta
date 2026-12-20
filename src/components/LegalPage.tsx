@@ -9,9 +9,10 @@ import { PublicFooter } from '@/components/PublicFooter';
  */
 export const LEGAL_INFO = {
   company: 'MargemCerta',
-  document: '',
-  contactEmail: '',
-  updatedAt: '19 de dezembro de 2026',
+  document: process.env.NEXT_PUBLIC_COMPANY_DOCUMENT || '',
+  contactEmail:
+    process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'gmarixiss@gmail.com',
+  updatedAt: '20 de dezembro de 2026',
 };
 
 /** "MargemCerta" ou "MargemCerta (CNPJ ...)" */
