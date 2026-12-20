@@ -16,10 +16,10 @@ import {
   Package,
   RotateCcw,
   Settings,
-  TrendingUp,
   X,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { BrandLogo } from '@/components/BrandLogo';
 import { OnboardingModal } from '@/components/OnboardingModal';
 import { LeadCaptureModal } from '@/components/LeadCaptureModal';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
@@ -114,9 +114,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             href="/dashboard"
             className="flex items-center gap-2.5 overflow-hidden"
           >
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0071E3] text-white shadow-sm dark:bg-[#0A84FF]">
-              <TrendingUp className="h-4 w-4 stroke-[2.4]" />
-            </div>
+            <BrandLogo size="md" className="h-7 w-7" />
             {!collapsed && (
               <div className="min-w-0">
                 <span className="block truncate text-sm font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -241,9 +239,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Menu className="h-5 w-5" />
           </button>
           <Link href="/dashboard" className="flex min-w-0 items-center gap-2">
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#0071E3] text-white dark:bg-[#0A84FF]">
-              <TrendingUp className="h-3.5 w-3.5 stroke-[2.4]" />
-            </div>
+            <BrandLogo size="sm" />
             <span className="truncate text-sm font-bold tracking-tight">
               MargemCerta
             </span>
@@ -274,9 +270,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <div className="flex h-14 items-center justify-between border-b border-black/[0.06] px-4 dark:border-white/[0.08]">
                 <div className="flex items-center gap-2">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0071E3] text-white dark:bg-[#0A84FF]">
-                    <TrendingUp className="h-3.5 w-3.5 stroke-[2.4]" />
-                  </div>
+                  <BrandLogo size="sm" />
                   <span className="text-sm font-semibold">MargemCerta</span>
                 </div>
                 <button

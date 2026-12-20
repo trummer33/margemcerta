@@ -4,8 +4,9 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Calculator, Menu, TrendingUp, X } from 'lucide-react';
+import { Calculator, Menu, X } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
+import { BrandLogo } from '@/components/BrandLogo';
 import { MiniSimulatorSheet } from '@/components/MiniSimulatorSheet';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 
@@ -51,9 +52,7 @@ export function PublicHeader({
             href="/"
             className="flex min-w-0 shrink-0 items-center gap-2 pl-1"
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0071E3] text-white shadow-sm dark:bg-[#0A84FF]">
-              <TrendingUp className="h-4 w-4 stroke-[2.4]" />
-            </div>
+            <BrandLogo size="md" />
             <span className="truncate text-[14px] font-bold tracking-tight text-[#1D1D1F] sm:text-[15px] dark:text-[#F5F5F7]">
               MargemCerta
             </span>

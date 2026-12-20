@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { TrendingUp } from 'lucide-react';
+import { BrandLogo } from '@/components/BrandLogo';
 
 export function PublicFooter() {
   return (
@@ -10,9 +10,7 @@ export function PublicFooter() {
       <div className="glass-card-ios flex flex-col items-center justify-between gap-5 px-5 py-5 text-xs text-zinc-600 sm:flex-row sm:gap-4 sm:px-6 dark:text-zinc-400">
         <div className="flex flex-col items-center gap-1.5 text-center sm:flex-row sm:gap-2 sm:text-left">
           <div className="flex items-center gap-2">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0071E3] text-white dark:bg-[#0A84FF]">
-              <TrendingUp className="h-3.5 w-3.5 stroke-[2.4]" />
-            </span>
+            <BrandLogo size="sm" />
             <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
               MargemCerta
             </span>
