@@ -15,6 +15,7 @@ import {
   formatBRL,
   formatPercent,
 } from '@/lib/pricing';
+import { DEMO_CHANNELS } from '@/lib/demo-data';
 import type { SalesChannel } from '@/lib/types';
 
 interface ActiveSimSnapshot {
@@ -99,19 +100,20 @@ export default function SimuladorCanaisPage() {
   }, []);
 
   const primaryChannels = useMemo(() => {
+    const source = channels.length > 0 ? channels : DEMO_CHANNELS;
     const picked: SalesChannel[] = [];
     const usedIds = new Set<string>();
 
     CORE_CHANNEL_GROUPS.forEach((group) => {
-      const found = channels.find((c) => !usedIds.has(c.id) && group.match(c));
+      const found = source.find((c) => !usedIds.has(c.id) && group.match(c));
       if (found) {
         picked.push(found);
         usedIds.add(found.id);
       }
     });
 
-    channels.forEach((c) => {
-      if (picked.length < 4 && !usedIds.has(c.id)) {
+    source.forEach((c) => {
+      if (!usedIds.has(c.id)) {
         picked.push(c);
         usedIds.add(c.id);
       }
