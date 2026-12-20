@@ -1071,7 +1071,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const redirectTo =
         typeof window !== 'undefined'
-          ? `${window.location.origin}/dashboard`
+          ? `${window.location.origin}/auth/callback`
           : undefined;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',

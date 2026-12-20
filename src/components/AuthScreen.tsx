@@ -298,7 +298,8 @@ function AuthContent() {
                 </button>
               </div>
             ) : (
-              supabaseEnabled && (
+              supabaseEnabled &&
+              process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true' && (
                 <>
                   <div className="my-5 flex items-center gap-3">
                     <div className="h-px flex-1 bg-black/[0.08] dark:bg-white/[0.1]" />
