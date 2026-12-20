@@ -238,7 +238,7 @@ export default function SimuladorCanaisPage() {
                     {channel.name}
                   </h2>
                   {isWinner && (
-                    <span className="shrink-0 rounded-full bg-[#0071E3]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+                    <span className="shrink-0 rounded-full bg-[#0071E3]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
                       Mais lucrativo
                     </span>
                   )}

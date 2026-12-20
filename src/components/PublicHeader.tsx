@@ -45,7 +45,7 @@ export function PublicHeader({
   return (
     <>
       <header className="no-print sticky top-3 z-40 mx-auto w-full max-w-5xl px-3 sm:top-4 sm:px-6">
-        <div className="flex h-13 items-center justify-between gap-2 rounded-full border border-white/80 bg-white/82 px-2.5 py-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.08)] backdrop-blur-2xl backdrop-saturate-150 sm:h-14 sm:px-5 dark:border-white/15 dark:bg-[#1C1C1E]/82 dark:shadow-[0_12px_36px_rgba(0,0,0,0.45)]">
+        <div className="flex h-12 items-center justify-between gap-2 rounded-full border border-white/80 bg-white/85 px-2.5 py-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.08)] backdrop-blur-2xl backdrop-saturate-150 sm:h-14 sm:px-5 dark:border-white/15 dark:bg-[#1C1C1E]/85 dark:shadow-[0_12px_36px_rgba(0,0,0,0.45)]">
           {/* Logo */}
           <Link
             href="/"
@@ -128,7 +128,7 @@ export function PublicHeader({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.97 }}
               transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-              className="mt-2.5 rounded-[24px] border border-white/80 bg-white/92 p-3.5 shadow-[0_16px_40px_rgba(0,0,0,0.12)] backdrop-blur-2xl backdrop-saturate-150 md:hidden dark:border-white/15 dark:bg-[#1C1C1E]/94 dark:shadow-[0_16px_40px_rgba(0,0,0,0.5)]"
+              className="mt-2.5 rounded-[24px] border border-white/80 bg-white/95 p-3.5 shadow-[0_16px_40px_rgba(0,0,0,0.12)] backdrop-blur-2xl backdrop-saturate-150 md:hidden dark:border-white/15 dark:bg-[#1C1C1E]/95 dark:shadow-[0_16px_40px_rgba(0,0,0,0.5)]"
             >
               <nav className="flex flex-col gap-1">
                 {PUBLIC_NAV.map((item) => {

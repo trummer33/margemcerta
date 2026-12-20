@@ -111,7 +111,7 @@ export function OnboardingModal() {
       >
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <span className="inline-flex items-center rounded-full bg-[#0071E3]/12 px-2.5 py-0.5 text-xs font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+            <span className="inline-flex items-center rounded-full bg-[#0071E3]/15 px-2.5 py-0.5 text-xs font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
               Passo {step} de 2
             </span>
             <h2 className="mt-2 text-xl font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">

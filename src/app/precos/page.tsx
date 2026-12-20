@@ -347,7 +347,7 @@ function PrecosContent() {
       {isAuthenticated && (
         <div className="glass-card-ios mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0071E3]/12 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0071E3]/15 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
               <CreditCard className="h-5 w-5" />
             </div>
             <div>
@@ -355,7 +355,7 @@ function PrecosContent() {
                 <span className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Plano Atual: {planLimits.label}
                 </span>
-                <span className="rounded-full bg-[#0071E3]/12 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+                <span className="rounded-full bg-[#0071E3]/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
                   {activePlanTier === 'demo' ? 'Avaliação' : 'Ativo'}
                 </span>
               </div>
@@ -504,7 +504,7 @@ function PrecosContent() {
                   {plan.name}
                 </h2>
                 {plan.popular && (
-                  <span className="rounded-full bg-[#0071E3]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+                  <span className="rounded-full bg-[#0071E3]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
                     Popular
                   </span>
                 )}

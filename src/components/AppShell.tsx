@@ -270,7 +270,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', stiffness: 340, damping: 32 }}
-              className="relative z-10 flex h-[100dvh] w-64 max-w-[82vw] flex-col border-r border-white/70 bg-white/92 shadow-2xl backdrop-blur-2xl backdrop-saturate-150 dark:border-white/15 dark:bg-[#1C1C1E]/94"
+              className="relative z-10 flex h-[100dvh] w-64 max-w-[82vw] flex-col border-r border-white/70 bg-white/95 shadow-2xl backdrop-blur-2xl backdrop-saturate-150 dark:border-white/15 dark:bg-[#1C1C1E]/95"
             >
               <div className="flex h-14 items-center justify-between border-b border-black/[0.06] px-4 dark:border-white/[0.08]">
                 <div className="flex items-center gap-2">

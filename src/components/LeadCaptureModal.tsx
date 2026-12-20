@@ -70,7 +70,7 @@ export function LeadCaptureModal() {
       >
         <div className="mb-4 flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0071E3]/12 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0071E3]/15 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
               <MessageSquare className="h-4 w-4" />
             </div>
             <div>
@@ -94,7 +94,7 @@ export function LeadCaptureModal() {
 
         {submitted ? (
           <div className="py-6 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#16A34A]/12 text-[#16A34A] dark:bg-[#30D158]/15 dark:text-[#30D158]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#16A34A]/15 text-[#16A34A] dark:bg-[#30D158]/15 dark:text-[#30D158]">
               <CheckCircle2 className="h-6 w-6" />
             </div>
             <h3 className="mt-4 text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">

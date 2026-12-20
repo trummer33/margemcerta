@@ -64,7 +64,7 @@ export default function RedefinirSenhaPage() {
           <div className="glass-card-ios p-5 sm:p-7">
             {done ? (
               <div className="space-y-4 py-4 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#16A34A]/12 text-[#16A34A] dark:bg-[#30D158]/15 dark:text-[#30D158]">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#16A34A]/15 text-[#16A34A] dark:bg-[#30D158]/15 dark:text-[#30D158]">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <p className="text-sm font-semibold">

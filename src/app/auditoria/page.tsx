@@ -451,7 +451,7 @@ export default function AuditoriaPage() {
             {auditData.top3ToAdjust.map((item, idx) => (
               <div key={item.product.id} className="glass-subpanel p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#DC2626]/12 font-mono text-xs font-bold text-[#DC2626] dark:bg-[#FF453A]/15 dark:text-[#FF453A]">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#DC2626]/15 font-mono text-xs font-bold text-[#DC2626] dark:bg-[#FF453A]/15 dark:text-[#FF453A]">
                     #{idx + 1}
                   </span>
                   <MarginBadge
