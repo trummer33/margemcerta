@@ -13,6 +13,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { ChannelBadge } from '@/components/ChannelBadge';
 import { useApp } from '@/context/AppContext';
 import { formatBRL, formatPercent } from '@/lib/pricing';
 import type { BusinessType, TaxRegime } from '@/lib/types';
@@ -430,10 +431,11 @@ export default function ConfiguracoesPage() {
                   return (
                     <tr key={ch.id}>
                       <td data-cell="main" className="py-3 pr-3 font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="h-2.5 w-2.5 rounded-full"
-                            style={{ backgroundColor: ch.color }}
+                        <div className="flex items-center gap-2.5">
+                          <ChannelBadge
+                            slug={ch.slug}
+                            name={ch.name}
+                            size="sm"
                           />
                           <span>{ch.name}</span>
                         </div>

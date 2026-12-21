@@ -7,6 +7,7 @@ import { ArrowRight, Calculator } from 'lucide-react';
 import { PublicHeader } from '@/components/PublicHeader';
 import { PublicFooter } from '@/components/PublicFooter';
 import { MarginBadge } from '@/components/MarginBadge';
+import { ChannelBadge } from '@/components/ChannelBadge';
 import { MiniSimulatorSheet } from '@/components/MiniSimulatorSheet';
 import { useApp } from '@/context/AppContext';
 import {
@@ -299,6 +300,7 @@ export default function CanaisPage() {
           <div className="glass-subpanel mt-6 flex flex-col justify-between gap-6 p-6 sm:flex-row sm:items-center">
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
+                <ChannelBadge slug={activeRow.ch.slug} name={activeRow.ch.name} />
                 <h2 className="text-lg font-semibold tracking-tight">
                   {activeRow.ch.name}
                 </h2>
@@ -361,7 +363,7 @@ export default function CanaisPage() {
           </div>
         </div>
 
-        {/* All 4 Channels Side-by-Side */}
+        {/* All Channels Side-by-Side */}
         <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {evaluated.rows.map(({ ch, calc }) => {
             const isWinner = ch.key === evaluated.bestKey;
@@ -381,9 +383,12 @@ export default function CanaisPage() {
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-semibold tracking-tight">
-                      {ch.name}
-                    </h3>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <ChannelBadge slug={ch.slug} name={ch.name} size="sm" />
+                      <h3 className="truncate text-sm font-semibold tracking-tight">
+                        {ch.name}
+                      </h3>
+                    </div>
                     {isWinner && (
                       <span className="shrink-0 rounded-full bg-[#0071E3]/15 px-2 py-0.5 text-[10px] font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
                         Melhor

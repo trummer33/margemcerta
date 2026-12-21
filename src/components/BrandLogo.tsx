@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 interface BrandLogoProps {
   size?: 'sm' | 'md' | 'lg';
@@ -11,7 +11,16 @@ const SIZE_MAP = {
   lg: 'h-10 w-10',
 } as const;
 
+/**
+ * Logo autoral MargemCerta: squircle estilo Apple com monograma geométrico "M"
+ * formado por duas colunas de margem e um arco ascendente com ponto esmeralda de lucro.
+ */
 export function BrandLogo({ size = 'md', className = '' }: BrandLogoProps) {
+  const uid = useId().replace(/:/g, '');
+  const bgId = `mc-bg-${uid}`;
+  const glassId = `mc-glass-${uid}`;
+  const accentId = `mc-accent-${uid}`;
+
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -22,30 +31,43 @@ export function BrandLogo({ size = 'md', className = '' }: BrandLogoProps) {
     >
       <defs>
         <linearGradient
-          id="mcLogoBg"
-          x1="6"
+          id={bgId}
+          x1="4"
           y1="4"
-          x2="58"
+          x2="60"
           y2="60"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#0A84FF" />
-          <stop offset="55%" stopColor="#0071E3" />
-          <stop offset="100%" stopColor="#059669" />
+          <stop offset="0%" stopColor="#0F172A" />
+          <stop offset="48%" stopColor="#0055C4" />
+          <stop offset="100%" stopColor="#0071E3" />
         </linearGradient>
         <linearGradient
-          id="mcLogoShine"
-          x1="12"
-          y1="6"
-          x2="48"
-          y2="42"
+          id={glassId}
+          x1="10"
+          y1="4"
+          x2="44"
+          y2="38"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.34" />
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.38" />
           <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
         </linearGradient>
+        <linearGradient
+          id={accentId}
+          x1="34"
+          y1="44"
+          x2="50"
+          y2="16"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#34D399" />
+          <stop offset="100%" stopColor="#A7F3D0" />
+        </linearGradient>
       </defs>
-      <rect width="64" height="64" rx="16" fill="url(#mcLogoBg)" />
+
+      {/* Squircle base */}
+      <rect width="64" height="64" rx="16" fill={`url(#${bgId})`} />
       <rect
         x="1"
         y="1"
@@ -56,25 +78,30 @@ export function BrandLogo({ size = 'md', className = '' }: BrandLogoProps) {
         strokeOpacity="0.22"
         strokeWidth="1.5"
       />
+
+      {/* Liquid Glass top highlight */}
       <path
-        d="M10 8H54C56.2 8 58 9.8 58 12V28C44 24 22 24 6 32V12C6 9.8 7.8 8 10 8Z"
-        fill="url(#mcLogoShine)"
+        d="M12 6H52C55.3 6 58 8.7 58 12V26C43 22 21 22 6 30V12C6 8.7 8.7 6 12 6Z"
+        fill={`url(#${glassId})`}
       />
+
+      {/* Geometric "M" monogram — left & center strokes */}
       <path
-        d="M16 42L26 32L34 38L48 22"
+        d="M16 46V21.5C16 19.6 18.3 18.6 19.7 19.9L32 32.5L44.3 19.9C45.7 18.6 48 19.6 48 21.5V46"
         stroke="#FFFFFF"
-        strokeWidth="4.5"
+        strokeWidth="5.2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+
+      {/* Emerald margin accent on the right pillar + profit dot */}
       <path
-        d="M39 22H48V31"
-        stroke="#FFFFFF"
-        strokeWidth="4.5"
+        d="M32 32.5L48 17.5"
+        stroke={`url(#${accentId})`}
+        strokeWidth="4.6"
         strokeLinecap="round"
-        strokeLinejoin="round"
       />
-      <circle cx="48" cy="22" r="2.5" fill="#34D399" />
+      <circle cx="48" cy="17.5" r="3.4" fill="#34D399" />
     </svg>
   );
 }

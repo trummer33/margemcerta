@@ -7,6 +7,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Check } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { MarginBadge } from '@/components/MarginBadge';
+import { ChannelBadge } from '@/components/ChannelBadge';
 import { useApp } from '@/context/AppContext';
 import {
   ACTIVE_SIM_STORAGE_KEY,
@@ -236,9 +237,16 @@ export default function SimuladorCanaisPage() {
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="text-sm font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {channel.name}
-                  </h2>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <ChannelBadge
+                      slug={channel.slug}
+                      name={channel.name}
+                      size="sm"
+                    />
+                    <h2 className="truncate text-sm font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      {channel.name}
+                    </h2>
+                  </div>
                   {isWinner && (
                     <span className="shrink-0 rounded-full bg-[#0071E3]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
                       Mais lucrativo
