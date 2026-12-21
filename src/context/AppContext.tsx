@@ -110,6 +110,12 @@ interface AppContextValue {
   refreshOrganizationPlan: () => Promise<PlanTier | null>;
   organizations: Organization[];
   switchOrganization: (orgId: string) => Promise<void>;
+  createOrganization: (payload: {
+    name: string;
+    business_type: BusinessType;
+    tax_regime: TaxRegime;
+    default_tax_rate: number;
+  }) => Promise<{ error: string | null }>;
   completeOnboarding: (payload: {
     name: string;
     business_type: BusinessType;
@@ -1309,6 +1315,92 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [addToast, fetchSupabaseTenantData, organization?.id, supabaseEnabled, user]
   );
 
+  const createOrganization = useCallback(
+    async (payload: {
+      name: string;
+      business_type: BusinessType;
+      tax_regime: TaxRegime;
+      default_tax_rate: number;
+    }): Promise<{ error: string | null }> => {
+      try {
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        const supabase = createSupabaseBrowserClient();
+        if (supabase) {
+          const {
+            data: { session },
+          } = await supabase.auth.getSession();
+          if (session?.access_token) {
+            headers.Authorization = `Bearer ${session.access_token}`;
+          }
+        }
+
+        const res = await fetch('/api/organizations', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json()) as {
+          error?: string;
+          organization?: Organization;
+          channels?: SalesChannel[];
+        };
+
+        if (!res.ok || !data.organization) {
+          return {
+            error: data.error || 'Não foi possível criar a empresa.',
+          };
+        }
+
+        const createdOrg: Organization = {
+          ...data.organization,
+          default_tax_rate: Number(data.organization.default_tax_rate),
+          monthly_sales_estimate: Number(
+            data.organization.monthly_sales_estimate || 400
+          ),
+          exports_used_this_month: Number(
+            data.organization.exports_used_this_month || 0
+          ),
+        };
+
+        const createdChannels: SalesChannel[] = (data.channels ?? []).map(
+          (c) => ({
+            ...c,
+            commission_rate: Number(c.commission_rate),
+            payment_fee_rate: Number(c.payment_fee_rate),
+            anticipation_fee_rate: Number(c.anticipation_fee_rate),
+            fixed_fee: Number(c.fixed_fee),
+          })
+        );
+
+        setOrganizations((prev) => {
+          const exists = prev.some((o) => o.id === createdOrg.id);
+          return exists ? prev : [...prev, createdOrg];
+        });
+        setOrganization(createdOrg);
+        setChannels(createdChannels);
+        setFixedCosts([]);
+        setProducts([]);
+        setPriceAdjustments([]);
+        setReconciliations([]);
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('margemcerta_active_org_v1', createdOrg.id);
+        }
+
+        addToast({
+          type: 'success',
+          title: 'Empresa criada com sucesso!',
+          description: `${createdOrg.name} já está ativa com os 12 canais configurados.`,
+        });
+        return { error: null };
+      } catch {
+        return { error: 'Falha de conexão ao criar empresa.' };
+      }
+    },
+    [addToast]
+  );
+
   const deleteAccount = useCallback(async (): Promise<{
     error: string | null;
   }> => {
@@ -2113,6 +2205,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     refreshOrganizationPlan,
     organizations,
     switchOrganization,
+    createOrganization,
     completeOnboarding,
     updateOrganization,
     addProduct,

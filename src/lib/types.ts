@@ -1,6 +1,6 @@
 import type { PlanTier, SubscriptionStatus } from './plans';
 
-export type BusinessType = 'delivery' | 'loja_fisica' | 'ecommerce';
+export type BusinessType = 'delivery' | 'loja_fisica' | 'ecommerce' | 'servicos';
 
 export type TaxRegime = 'mei' | 'simples_nacional' | 'lucro_presumido';
 

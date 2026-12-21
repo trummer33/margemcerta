@@ -12,14 +12,16 @@ const SIZE_MAP = {
 } as const;
 
 /**
- * Logo autoral MargemCerta: squircle estilo Apple com monograma geométrico "M"
- * formado por duas colunas de margem e um arco ascendente com ponto esmeralda de lucro.
+ * Logo MargemCerta v3 — Monograma "M" formado por 3 facetas geométricas sólidas
+ * (lâmina esquerda em branco cristalino, dobra central em azul-gelo translúcido
+ * e lâmina direita ascendente em gradiente esmeralda simbolizando margem líquida).
  */
 export function BrandLogo({ size = 'md', className = '' }: BrandLogoProps) {
   const uid = useId().replace(/:/g, '');
   const bgId = `mc-bg-${uid}`;
-  const glassId = `mc-glass-${uid}`;
-  const accentId = `mc-accent-${uid}`;
+  const sheenId = `mc-sheen-${uid}`;
+  const leftId = `mc-left-${uid}`;
+  const rightId = `mc-right-${uid}`;
 
   return (
     <svg
@@ -32,42 +34,56 @@ export function BrandLogo({ size = 'md', className = '' }: BrandLogoProps) {
       <defs>
         <linearGradient
           id={bgId}
-          x1="4"
+          x1="8"
           y1="4"
-          x2="60"
+          x2="56"
           y2="60"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#0F172A" />
-          <stop offset="48%" stopColor="#0055C4" />
-          <stop offset="100%" stopColor="#0071E3" />
+          <stop offset="0%" stopColor="#111827" />
+          <stop offset="55%" stopColor="#0B2545" />
+          <stop offset="100%" stopColor="#0055C4" />
         </linearGradient>
+        <radialGradient
+          id={sheenId}
+          cx="0"
+          cy="0"
+          r="1"
+          gradientUnits="userSpaceOnUse"
+          gradientTransform="translate(20 12) rotate(48) scale(44)"
+        >
+          <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.35" />
+          <stop offset="60%" stopColor="#0071E3" stopOpacity="0.08" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+        </radialGradient>
         <linearGradient
-          id={glassId}
-          x1="10"
-          y1="4"
-          x2="44"
-          y2="38"
+          id={leftId}
+          x1="14"
+          y1="16"
+          x2="34"
+          y2="48"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.38" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="100%" stopColor="#CBD5E1" />
         </linearGradient>
         <linearGradient
-          id={accentId}
-          x1="34"
-          y1="44"
+          id={rightId}
+          x1="31"
+          y1="42"
           x2="50"
-          y2="16"
+          y2="14"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0%" stopColor="#34D399" />
+          <stop offset="0%" stopColor="#10B981" />
+          <stop offset="55%" stopColor="#34D399" />
           <stop offset="100%" stopColor="#A7F3D0" />
         </linearGradient>
       </defs>
 
-      {/* Squircle base */}
+      {/* Squircle container */}
       <rect width="64" height="64" rx="16" fill={`url(#${bgId})`} />
+      <rect width="64" height="64" rx="16" fill={`url(#${sheenId})`} />
       <rect
         x="1"
         y="1"
@@ -75,33 +91,28 @@ export function BrandLogo({ size = 'md', className = '' }: BrandLogoProps) {
         height="62"
         rx="15"
         stroke="#FFFFFF"
-        strokeOpacity="0.22"
+        strokeOpacity="0.18"
         strokeWidth="1.5"
       />
 
-      {/* Liquid Glass top highlight */}
+      {/* Left pillar + descending diagonal of the "M" */}
       <path
-        d="M12 6H52C55.3 6 58 8.7 58 12V26C43 22 21 22 6 30V12C6 8.7 8.7 6 12 6Z"
-        fill={`url(#${glassId})`}
+        d="M14 47V19.5C14 17.6 16.2 16.5 17.7 17.7L32 29.2V39.2L22.5 31.4V47C22.5 48.1 21.6 49 20.5 49H16C14.9 49 14 48.1 14 47Z"
+        fill={`url(#${leftId})`}
       />
 
-      {/* Geometric "M" monogram — left & center strokes */}
+      {/* Right ascending margin blade + pillar of the "M" */}
       <path
-        d="M16 46V21.5C16 19.6 18.3 18.6 19.7 19.9L32 32.5L44.3 19.9C45.7 18.6 48 19.6 48 21.5V46"
-        stroke="#FFFFFF"
-        strokeWidth="5.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M32 29.2L46.3 15.8C47.8 14.4 50 15.5 50 17.5V47C50 48.1 49.1 49 48 49H43.5C42.4 49 41.5 48.1 41.5 47V29.8L32 39.2V29.2Z"
+        fill={`url(#${rightId})`}
       />
 
-      {/* Emerald margin accent on the right pillar + profit dot */}
+      {/* Subtle specular edge at the valley */}
       <path
-        d="M32 32.5L48 17.5"
-        stroke={`url(#${accentId})`}
-        strokeWidth="4.6"
-        strokeLinecap="round"
+        d="M32 29.2L41.5 20.3V29.8L32 39.2V29.2Z"
+        fill="#FFFFFF"
+        fillOpacity="0.16"
       />
-      <circle cx="48" cy="17.5" r="3.4" fill="#34D399" />
     </svg>
   );
 }

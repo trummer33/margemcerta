@@ -25,6 +25,7 @@ export default function ConfiguracoesPage() {
     organization,
     organizations,
     switchOrganization,
+    createOrganization,
     products,
     channels,
     fixedCosts,
@@ -43,6 +44,13 @@ export default function ConfiguracoesPage() {
 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [showNewOrgForm, setShowNewOrgForm] = useState(false);
+  const [newOrgName, setNewOrgName] = useState('');
+  const [newOrgType, setNewOrgType] = useState<BusinessType>('delivery');
+  const [newOrgRegime, setNewOrgRegime] =
+    useState<TaxRegime>('simples_nacional');
+  const [newOrgTax, setNewOrgTax] = useState('6');
+  const [creatingOrg, setCreatingOrg] = useState(false);
 
   // Organization Profile State
   const [orgName, setOrgName] = useState('');
@@ -581,16 +589,33 @@ export default function ConfiguracoesPage() {
           </form>
         </div>
 
-        {/* Multi-Store Switcher (only shown when user belongs to multiple stores) */}
-        {organizations.length > 1 && (
-          <div className="glass-panel p-5 sm:p-6">
-            <div className="mb-3 flex items-center gap-2">
-              <Building2 className="h-4 w-4 text-[#0071E3] dark:text-[#0A84FF]" />
-              <h2 className="text-sm font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
-                Unidades / Multi-Loja ({organizations.length})
-              </h2>
+        {/* Empresas / Unidades (Multi-Loja + Criar Nova Empresa) */}
+        <div className="glass-panel p-5 sm:p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <Building2 className="h-4 w-4 text-[#0071E3] dark:text-[#0A84FF]" />
+                <h2 className="text-sm font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  Empresas e Unidades ({Math.max(1, organizations.length)})
+                </h2>
+              </div>
+              <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                Gerencie múltiplos CNPJs, filiais ou marcas separadas com canais
+                e catálogos isolados.
+              </p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setShowNewOrgForm((v) => !v)}
+              className="btn-apple-secondary shrink-0 rounded-full px-4 py-2 text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {showNewOrgForm ? 'Fechar formulário' : 'Nova empresa'}
+            </button>
+          </div>
+
+          {organizations.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
               {organizations.map((org) => {
                 const active = org.id === organization?.id;
                 return (
@@ -609,8 +634,97 @@ export default function ConfiguracoesPage() {
                 );
               })}
             </div>
-          </div>
-        )}
+          )}
+
+          {showNewOrgForm && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (newOrgName.trim().length < 2) return;
+                setCreatingOrg(true);
+                const parsedTax = Math.min(
+                  99,
+                  Math.max(0, Number(newOrgTax.replace(',', '.')) || 0)
+                );
+                const res = await createOrganization({
+                  name: newOrgName.trim(),
+                  business_type: newOrgType,
+                  tax_regime: newOrgRegime,
+                  default_tax_rate: parsedTax,
+                });
+                setCreatingOrg(false);
+                if (res.error) {
+                  addToast({
+                    type: 'error',
+                    title: 'Erro ao criar empresa',
+                    description: res.error,
+                  });
+                  return;
+                }
+                setNewOrgName('');
+                setShowNewOrgForm(false);
+              }}
+              className="mt-4 grid grid-cols-1 gap-3 border-t border-black/[0.06] pt-4 sm:grid-cols-12 dark:border-white/[0.08]"
+            >
+              <input
+                type="text"
+                required
+                minLength={2}
+                placeholder="Nome da nova empresa ou filial"
+                value={newOrgName}
+                onChange={(e) => setNewOrgName(e.target.value)}
+                className="glass-input px-3 py-2 text-sm sm:col-span-4"
+              />
+              <select
+                value={newOrgType}
+                onChange={(e) => setNewOrgType(e.target.value as BusinessType)}
+                className="glass-input px-3 py-2 text-xs sm:col-span-3"
+              >
+                <option value="delivery">Delivery / Restaurante</option>
+                <option value="loja_fisica">Loja Física / Varejo</option>
+                <option value="ecommerce">E-commerce / Marketplace</option>
+                <option value="servicos">Serviços</option>
+              </select>
+              <select
+                value={newOrgRegime}
+                onChange={(e) => {
+                  const regime = e.target.value as TaxRegime;
+                  setNewOrgRegime(regime);
+                  setNewOrgTax(
+                    regime === 'mei'
+                      ? '0'
+                      : regime === 'lucro_presumido'
+                        ? '11.33'
+                        : '6'
+                  );
+                }}
+                className="glass-input px-3 py-2 text-xs sm:col-span-2"
+              >
+                <option value="mei">MEI (0%)</option>
+                <option value="simples_nacional">Simples (6%)</option>
+                <option value="lucro_presumido">Presumido (11,33%)</option>
+              </select>
+              <input
+                type="text"
+                inputMode="decimal"
+                placeholder="Imposto %"
+                value={newOrgTax}
+                onChange={(e) =>
+                  setNewOrgTax(e.target.value.replace(/[^0-9.,]/g, ''))
+                }
+                className="glass-input px-3 py-2 font-mono text-xs tabular-nums sm:col-span-1"
+              />
+              <button
+                type="submit"
+                disabled={creatingOrg}
+                className="btn-apple-primary px-3 py-2 text-xs disabled:opacity-50 sm:col-span-2"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {creatingOrg ? 'Criando...' : 'Criar'}
+              </button>
+            </form>
+          )}
+        </div>
 
         {/* LGPD Privacy & Account Section */}
         <div className="glass-panel p-5 sm:p-6">

@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
+  Briefcase,
   Check,
   ShoppingBag,
   Store,
@@ -21,20 +22,26 @@ const BUSINESS_OPTIONS: Array<{
   {
     value: 'delivery',
     label: 'Delivery / Restaurante',
-    desc: 'iFood, Rappi, balcão e WhatsApp com ficha técnica e embalagem.',
+    desc: 'iFood, Rappi, 99Food, balcão e WhatsApp com ficha técnica.',
     icon: <UtensilsCrossed className="h-5 w-5" />,
   },
   {
     value: 'loja_fisica',
     label: 'Loja Física / Varejo',
-    desc: 'Taxas de maquininha, antecipação de recebíveis e ponto fixo.',
+    desc: 'Taxas de maquininha, Pix, antecipação e ponto fixo.',
     icon: <Store className="h-5 w-5" />,
   },
   {
     value: 'ecommerce',
     label: 'E-commerce / Marketplace',
-    desc: 'Mercado Livre, Shopee, taxas fixas por pedido e frete.',
+    desc: 'Mercado Livre, Shopee, Amazon, Magalu, Shein e Nuvemshop.',
     icon: <ShoppingBag className="h-5 w-5" />,
+  },
+  {
+    value: 'servicos',
+    label: 'Serviços / Sob Demanda',
+    desc: 'Precificação por hora, projeto ou pacote com margem líquida.',
+    icon: <Briefcase className="h-5 w-5" />,
   },
 ];
 
@@ -81,6 +88,12 @@ export function OnboardingModal() {
   );
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    if (organization?.name) {
+      setCompanyName(organization.name);
+    }
+  }, [organization?.name]);
+
   if (!organization || organization.onboarding_completed) return null;
 
   const handleSelectRegime = (regime: TaxRegime, suggested: number) => {
@@ -102,12 +115,12 @@ export function OnboardingModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-md">
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-        className="glass-panel w-full max-w-xl p-6 sm:p-7"
+        className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-[24px] border border-white/80 bg-white/95 p-6 shadow-2xl backdrop-blur-2xl sm:p-7 dark:border-white/15 dark:bg-[#1C1C1E]/95"
       >
         <div className="mb-6 flex items-center justify-between">
           <div>

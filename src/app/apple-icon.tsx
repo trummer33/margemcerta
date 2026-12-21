@@ -16,33 +16,25 @@ export default function AppleIcon() {
           justifyContent: 'center',
           borderRadius: '40px',
           background:
-            'linear-gradient(135deg, #0F172A 0%, #0055C4 52%, #0071E3 100%)',
-          position: 'relative',
-          color: '#FFFFFF',
-          fontFamily: 'system-ui, -apple-system, sans-serif',
+            'linear-gradient(135deg, #111827 0%, #0B2545 55%, #0055C4 100%)',
         }}
       >
-        <span
-          style={{
-            fontSize: '104px',
-            fontWeight: 800,
-            letterSpacing: '-0.05em',
-            lineHeight: 1,
-          }}
+        <svg
+          width="136"
+          height="136"
+          viewBox="0 0 64 64"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
         >
-          M
-        </span>
-        <div
-          style={{
-            position: 'absolute',
-            top: '34px',
-            right: '32px',
-            width: '22px',
-            height: '22px',
-            borderRadius: '999px',
-            backgroundColor: '#34D399',
-          }}
-        />
+          <path
+            d="M14 47V19.5C14 17.6 16.2 16.5 17.7 17.7L32 29.2V39.2L22.5 31.4V47C22.5 48.1 21.6 49 20.5 49H16C14.9 49 14 48.1 14 47Z"
+            fill="#F8FAFC"
+          />
+          <path
+            d="M32 29.2L46.3 15.8C47.8 14.4 50 15.5 50 17.5V47C50 48.1 49.1 49 48 49H43.5C42.4 49 41.5 48.1 41.5 47V29.8L32 39.2V29.2Z"
+            fill="#34D399"
+          />
+        </svg>
       </div>
     ),
     { ...size }
