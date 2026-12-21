@@ -242,17 +242,17 @@ begin
     organization_id, name, slug, commission_rate, payment_fee_rate, anticipation_fee_rate, fixed_fee, color, is_default
   ) values
     (new_org_id, 'Balcão / WhatsApp', 'balcao', 0, 3.50, 0, 0, '#10B981', true),
-    (new_org_id, 'iFood Básico', 'ifood-basico', 12.00, 3.50, 0, 0, '#EF4444', false),
-    (new_org_id, 'iFood Entrega', 'ifood-entrega', 23.00, 3.50, 0, 0, '#DC2626', false),
+    (new_org_id, 'iFood Básico', 'ifood-basico', 12.00, 3.20, 0, 0, '#EF4444', false),
+    (new_org_id, 'iFood Entrega', 'ifood-entrega', 23.00, 3.20, 0, 0, '#DC2626', false),
     (new_org_id, 'Mercado Livre Clássico', 'ml-classico', 12.00, 0, 0, 6.00, '#F59E0B', false),
     (new_org_id, 'Mercado Livre Premium', 'ml-premium', 17.50, 0, 0, 6.00, '#D97706', false),
-    (new_org_id, 'Shopee Padrão', 'shopee', 18.00, 2.00, 0, 3.00, '#F97316', false),
+    (new_org_id, 'Shopee Padrão', 'shopee', 20.00, 0, 0, 4.50, '#F97316', false),
     (new_org_id, 'Amazon Brasil', 'amazon', 15.00, 0, 0, 5.50, '#FF9900', false),
     (new_org_id, 'Magalu Marketplace', 'magalu', 16.00, 0, 0, 5.00, '#0086FF', false),
-    (new_org_id, 'Shein Marketplace', 'shein', 16.00, 0, 0, 4.00, '#18181B', false),
+    (new_org_id, 'Shein Marketplace', 'shein', 18.00, 0, 0, 0, '#18181B', false),
     (new_org_id, 'Rappi', 'rappi', 21.00, 3.50, 0, 0, '#FF441F', false),
-    (new_org_id, '99Food', '99food', 18.00, 3.50, 0, 0, '#FACC15', false),
-    (new_org_id, 'Nuvemshop / Loja Própria', 'nuvemshop', 2.00, 3.99, 0, 0, '#2C3357', false);
+    (new_org_id, '99Food', '99food', 10.90, 3.20, 0, 0, '#FACC15', false),
+    (new_org_id, 'Nuvemshop / Loja Própria', 'nuvemshop', 0, 3.99, 0, 0, '#2C3357', false);
 
   return new;
 end;

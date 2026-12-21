@@ -35,6 +35,7 @@ import {
 
 interface SliderInputProps {
   label: string;
+  hint?: string;
   value: number;
   onChange: (val: number) => void;
   min?: number;
@@ -46,6 +47,7 @@ interface SliderInputProps {
 
 function SliderNumberInput({
   label,
+  hint,
   value,
   onChange,
   min = 0,
@@ -81,10 +83,17 @@ function SliderNumberInput({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <label className="text-xs text-zinc-600 dark:text-zinc-400">
-          {label}
-        </label>
-        <div className="relative flex items-center">
+        <div className="min-w-0">
+          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+            {label}
+          </label>
+          {hint && (
+            <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">
+              {hint}
+            </span>
+          )}
+        </div>
+        <div className="relative flex shrink-0 items-center">
           {prefix && (
             <span className="pointer-events-none absolute left-2.5 text-xs text-zinc-500">
               {prefix}
@@ -614,15 +623,16 @@ export default function SimuladorPage() {
 
             <div className="space-y-4 border-t border-black/[0.06] pt-5 dark:border-white/[0.08]">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                  Custos unitários
+                <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                  Quanto custa fazer 1 unidade
                 </span>
-                <span className="font-mono text-xs font-medium tabular-nums text-zinc-500 dark:text-zinc-400">
+                <span className="font-mono text-xs font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Total {formatBRL(result.totalUnitCost)}
                 </span>
               </div>
               <SliderNumberInput
-                label="CMV / Insumos"
+                label="Custo do produto"
+                hint="Ingredientes ou valor que você paga na compra"
                 value={cmv}
                 onChange={setCmv}
                 min={0}
@@ -632,6 +642,7 @@ export default function SimuladorPage() {
               />
               <SliderNumberInput
                 label="Embalagem"
+                hint="Caixa, sacola, copo ou etiqueta"
                 value={packagingCost}
                 onChange={setPackagingCost}
                 min={0}
@@ -641,6 +652,7 @@ export default function SimuladorPage() {
               />
               <SliderNumberInput
                 label="Mão de obra"
+                hint="Tempo/preparo ou montagem por unidade"
                 value={laborCost}
                 onChange={setLaborCost}
                 min={0}
@@ -651,15 +663,24 @@ export default function SimuladorPage() {
             </div>
 
             <div className="space-y-4 border-t border-black/[0.06] pt-5 dark:border-white/[0.08]">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                  Canal e imposto
-                </label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Onde você vende e imposto
+                  </label>
+                  <span className="font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+                    Total descontado por venda:{' '}
+                    <span className="font-semibold text-[#D97706] dark:text-[#FFD60A]">
+                      {formatPercent(result.totalFeeRatePct + taxRate)}
+                      {fixedFee > 0 ? ` + ${formatBRL(fixedFee)}` : ''}
+                    </span>
+                  </span>
+                </div>
                 <Link
                   href="/simulador/canais"
                   className="text-xs font-medium text-[#0071E3] transition hover:opacity-80 dark:text-[#0A84FF]"
                 >
-                  Ver por canal →
+                  Comparar canais →
                 </Link>
               </div>
 
@@ -684,7 +705,8 @@ export default function SimuladorPage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <SliderNumberInput
-                  label="Comissão do canal"
+                  label="Taxa do app / canal"
+                  hint="Comissão cobrada sobre a venda"
                   value={commissionRate}
                   onChange={setCommissionRate}
                   min={0}
@@ -694,6 +716,7 @@ export default function SimuladorPage() {
                 />
                 <SliderNumberInput
                   label="Imposto"
+                  hint="Alíquota da nota fiscal (ex: Simples)"
                   value={taxRate}
                   onChange={setTaxRate}
                   min={0}
@@ -703,21 +726,21 @@ export default function SimuladorPage() {
                 />
               </div>
 
-              {/* Collapsible Advanced Settings */}
+              {/* Collapsible Extra Fees */}
               <div className="pt-1">
                 <button
                   type="button"
                   onClick={() => setShowAdvanced((s) => !s)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 transition hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:text-[#F5F5F7]"
+                  className="inline-flex flex-wrap items-center gap-1.5 text-xs font-medium text-zinc-600 transition hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:text-[#F5F5F7]"
                 >
                   {showAdvanced ? (
                     <ChevronDown className="h-3.5 w-3.5" />
                   ) : (
                     <ChevronRight className="h-3.5 w-3.5" />
                   )}
-                  Ajustes avançados
+                  Outras taxas
                   <span className="font-mono text-[11px] tabular-nums text-zinc-500">
-                    (pgto {formatPercent(paymentFeeRate)} · antec.{' '}
+                    (cartão {formatPercent(paymentFeeRate)} · antec.{' '}
                     {formatPercent(anticipationFeeRate)}
                     {fixedFee > 0 ? ` · fixa ${formatBRL(fixedFee)}` : ''})
                   </span>
@@ -727,7 +750,8 @@ export default function SimuladorPage() {
                   <div className="glass-subpanel mt-4 space-y-4 p-4">
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <SliderNumberInput
-                        label="Taxa pagamento"
+                        label="Taxa do cartão / pagamento"
+                        hint="Maquininha ou pagamento online"
                         value={paymentFeeRate}
                         onChange={setPaymentFeeRate}
                         min={0}
@@ -737,6 +761,7 @@ export default function SimuladorPage() {
                       />
                       <SliderNumberInput
                         label="Antecipação"
+                        hint="Se recebe antes do prazo normal"
                         value={anticipationFeeRate}
                         onChange={setAnticipationFeeRate}
                         min={0}
@@ -747,6 +772,7 @@ export default function SimuladorPage() {
                     </div>
                     <SliderNumberInput
                       label="Taxa fixa por pedido"
+                      hint="Valor fixo em reais (ex: Shopee, ML)"
                       value={fixedFee}
                       onChange={setFixedFee}
                       min={0}
@@ -755,7 +781,7 @@ export default function SimuladorPage() {
                       prefix="R$"
                     />
                     <p className="font-mono text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
-                      Impacto antecipação + taxa fixa:{' '}
+                      Custo extra (antecipação + fixa):{' '}
                       <span className="text-[#D97706] dark:text-[#FFD60A]">
                         {formatBRL(feeImpact.combinedUnit)}/un (
                         {formatBRL(feeImpact.combinedMonthly)}/mês)
@@ -877,8 +903,11 @@ export default function SimuladorPage() {
             <div className="glass-panel p-6">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                  <span className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                     Lucro líquido por unidade
+                  </span>
+                  <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Quanto sobra limpo no seu bolso em cada venda
                   </span>
                   <motion.p
                     key={result.netProfit.toFixed(2)}
@@ -903,10 +932,13 @@ export default function SimuladorPage() {
                 />
               </div>
 
-              <div className="mt-6 flex items-center justify-between border-t border-black/[0.06] pt-5 dark:border-white/[0.08]">
+              <div className="mt-6 flex items-center justify-between gap-3 border-t border-black/[0.06] pt-5 dark:border-white/[0.08]">
                 <div>
-                  <span className="block text-xs text-zinc-600 dark:text-zinc-400">
-                    Preço ideal ({formatPercent(desiredMargin)})
+                  <span className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Preço ideal ({formatPercent(desiredMargin)} de lucro)
+                  </span>
+                  <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Valor sugerido para não perder dinheiro nas taxas
                   </span>
                   <motion.span
                     key={String(result.idealPrice?.toFixed(2) ?? 'x')}
@@ -924,7 +956,7 @@ export default function SimuladorPage() {
                   <button
                     type="button"
                     onClick={handleApplyIdealPrice}
-                    className="btn-apple-primary px-3.5 py-2 text-xs"
+                    className="btn-apple-primary shrink-0 px-3.5 py-2 text-xs"
                   >
                     <Check className="h-3.5 w-3.5" />
                     Aplicar
@@ -975,7 +1007,7 @@ export default function SimuladorPage() {
               <div className="mt-4 space-y-2.5 border-t border-black/[0.06] pt-4 text-xs dark:border-white/[0.08]">
                 <div className="flex justify-between">
                   <span className="text-zinc-600 dark:text-zinc-400">
-                    Custos diretos
+                    Custo para produzir
                   </span>
                   <span className="font-mono tabular-nums">
                     {formatBRL(result.totalUnitCost)}
@@ -998,15 +1030,27 @@ export default function SimuladorPage() {
                     -{formatBRL(result.taxAmount)}
                   </span>
                 </div>
-                <div className="flex justify-between border-t border-black/[0.06] pt-2.5 font-medium dark:border-white/[0.08]">
-                  <span className="text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    Ponto de equilíbrio
-                  </span>
-                  <span className="font-mono tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {result.breakEvenUnits !== null
-                      ? `${formatInteger(result.breakEvenUnits)} un/mês`
-                      : '—'}
-                  </span>
+                <div className="flex items-start justify-between gap-2 border-t border-black/[0.06] pt-2.5 dark:border-white/[0.08]">
+                  <div>
+                    <span className="block font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      Ponto de equilíbrio
+                    </span>
+                    <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">
+                      Vendas/mês para pagar aluguel e contas fixas
+                    </span>
+                  </div>
+                  {result.breakEvenUnits !== null ? (
+                    <span className="shrink-0 font-mono font-medium tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      {formatInteger(result.breakEvenUnits)} un/mês
+                    </span>
+                  ) : (
+                    <Link
+                      href="/configuracoes"
+                      className="shrink-0 text-[11px] font-medium text-[#0071E3] hover:underline dark:text-[#0A84FF]"
+                    >
+                      Cadastrar fixos
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>

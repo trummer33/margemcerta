@@ -354,9 +354,12 @@ export default function DashboardPage() {
   const gridColor =
     theme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)';
   const tickColor = theme === 'dark' ? '#A1A1AA' : '#64748B';
-  const profitLineColor = theme === 'dark' ? '#30D158' : '#10B981';
-  const grossBarColor = theme === 'dark' ? '#3B82F6' : '#0071E3';
-  const feesBarColor = theme === 'dark' ? '#FBBF24' : '#F59E0B';
+  const grossTopColor = theme === 'dark' ? '#38BDF8' : '#0EA5E9';
+  const grossBottomColor = theme === 'dark' ? '#6366F1' : '#4F46E5';
+  const feesTopColor = theme === 'dark' ? '#FB7185' : '#F43F5E';
+  const feesBottomColor = theme === 'dark' ? '#F59E0B' : '#F97316';
+  const profitLineColor = theme === 'dark' ? '#34D399' : '#10B981';
+  const profitGlowColor = theme === 'dark' ? '#6EE7B7' : '#059669';
 
   const divergentReconciliations = useMemo(
     () => reconciliations.filter((r) => Math.abs(r.divergencePct) >= 0.5),
@@ -702,6 +705,11 @@ export default function DashboardPage() {
               <p className="mt-3 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
                 Bruto {formatBRL(kpis.totalGross)}
               </p>
+              <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                Base: {enrichedProducts.length}{' '}
+                {enrichedProducts.length === 1 ? 'produto' : 'produtos'} ×
+                vendas estimadas
+              </p>
             </motion.div>
           </div>
 
@@ -722,21 +730,27 @@ export default function DashboardPage() {
                   <span className="inline-flex items-center gap-1.5">
                     <span
                       className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: grossBarColor }}
+                      style={{
+                        background: `linear-gradient(180deg, ${grossTopColor}, ${grossBottomColor})`,
+                      }}
                     />
                     Faturamento
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span
                       className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: feesBarColor }}
+                      style={{
+                        background: `linear-gradient(180deg, ${feesTopColor}, ${feesBottomColor})`,
+                      }}
                     />
                     Custos & Taxas
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span
                       className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: profitLineColor }}
+                      style={{
+                        background: `linear-gradient(180deg, ${profitGlowColor}, ${profitLineColor})`,
+                      }}
                     />
                     Lucro Líquido
                   </span>
@@ -794,13 +808,13 @@ export default function DashboardPage() {
                     >
                       <stop
                         offset="0%"
-                        stopColor={grossBarColor}
-                        stopOpacity={0.85}
+                        stopColor={grossTopColor}
+                        stopOpacity={0.95}
                       />
                       <stop
                         offset="100%"
-                        stopColor={grossBarColor}
-                        stopOpacity={0.35}
+                        stopColor={grossBottomColor}
+                        stopOpacity={0.65}
                       />
                     </linearGradient>
                     <linearGradient
@@ -812,13 +826,13 @@ export default function DashboardPage() {
                     >
                       <stop
                         offset="0%"
-                        stopColor={feesBarColor}
-                        stopOpacity={0.85}
+                        stopColor={feesTopColor}
+                        stopOpacity={0.95}
                       />
                       <stop
                         offset="100%"
-                        stopColor={feesBarColor}
-                        stopOpacity={0.35}
+                        stopColor={feesBottomColor}
+                        stopOpacity={0.65}
                       />
                     </linearGradient>
                     <linearGradient
@@ -830,13 +844,13 @@ export default function DashboardPage() {
                     >
                       <stop
                         offset="0%"
-                        stopColor={profitLineColor}
-                        stopOpacity={0.32}
+                        stopColor={profitGlowColor}
+                        stopOpacity={0.35}
                       />
                       <stop
                         offset="100%"
                         stopColor={profitLineColor}
-                        stopOpacity={0.0}
+                        stopOpacity={0.02}
                       />
                     </linearGradient>
                   </defs>
@@ -899,7 +913,7 @@ export default function DashboardPage() {
                               <span className="text-zinc-500">
                                 Custos & Taxas
                               </span>
-                              <span className="font-mono font-semibold tabular-nums text-[#D97706] dark:text-[#FFD60A]">
+                              <span className="font-mono font-semibold tabular-nums text-[#F43F5E] dark:text-[#FB7185]">
                                 {formatBRL(costs)}
                               </span>
                             </div>

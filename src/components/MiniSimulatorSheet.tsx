@@ -26,9 +26,9 @@ const SHEET_CHANNELS = [
   {
     id: 'ifood-entrega',
     label: 'iFood',
-    rateLabel: '28,0%',
+    rateLabel: '27,7%',
     commission: 23.0,
-    payment: 3.5,
+    payment: 3.2,
     anticipation: 1.5,
     fixedFee: 0,
   },
@@ -44,11 +44,11 @@ const SHEET_CHANNELS = [
   {
     id: 'shopee',
     label: 'Shopee',
-    rateLabel: '20% + R$3',
-    commission: 18.0,
-    payment: 2.0,
+    rateLabel: '20% + R$4,50',
+    commission: 20.0,
+    payment: 0,
     anticipation: 0,
-    fixedFee: 3.0,
+    fixedFee: 4.5,
   },
   {
     id: 'amazon',
@@ -71,11 +71,11 @@ const SHEET_CHANNELS = [
   {
     id: 'shein',
     label: 'Shein',
-    rateLabel: '16% + R$4',
-    commission: 16.0,
+    rateLabel: '18%',
+    commission: 18.0,
     payment: 0,
     anticipation: 0,
-    fixedFee: 4.0,
+    fixedFee: 0,
   },
   {
     id: 'rappi',

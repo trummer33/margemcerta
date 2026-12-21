@@ -16,7 +16,7 @@ export default function AppleIcon() {
           justifyContent: 'center',
           borderRadius: '40px',
           background:
-            'linear-gradient(135deg, #111827 0%, #0B2545 55%, #0055C4 100%)',
+            'linear-gradient(135deg, #0F172A 0%, #0B1933 55%, #0B3B8C 100%)',
         }}
       >
         <svg
@@ -27,12 +27,17 @@ export default function AppleIcon() {
           xmlns="http://www.w3.org/2000/svg"
         >
           <path
-            d="M14 47V19.5C14 17.6 16.2 16.5 17.7 17.7L32 29.2V39.2L22.5 31.4V47C22.5 48.1 21.6 49 20.5 49H16C14.9 49 14 48.1 14 47Z"
-            fill="#F8FAFC"
+            d="M13 47V17.5C13 15.2 15.7 13.9 17.5 15.3L32 26.8V39.2L22.5 31.4V47C22.5 48.7 21.1 50 19.5 50H16C14.3 50 13 48.7 13 47Z"
+            fill="#FFFFFF"
           />
           <path
-            d="M32 29.2L46.3 15.8C47.8 14.4 50 15.5 50 17.5V47C50 48.1 49.1 49 48 49H43.5C42.4 49 41.5 48.1 41.5 47V29.8L32 39.2V29.2Z"
-            fill="#34D399"
+            d="M32 26.8L46.5 14.3C48.3 12.8 51 14 51 16.4V47C51 48.7 49.7 50 48 50H44.5C42.9 50 41.5 48.7 41.5 47V28.4L32 39.2V26.8Z"
+            fill="#10B981"
+          />
+          <path
+            d="M32 26.8L41.5 18.6V28.4L32 39.2V26.8Z"
+            fill="#A7F3D0"
+            fillOpacity="0.25"
           />
         </svg>
       </div>

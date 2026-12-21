@@ -236,25 +236,26 @@ export default function SimuladorCanaisPage() {
               }`}
             >
               <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <ChannelBadge
-                      slug={channel.slug}
-                      name={channel.name}
-                      size="sm"
-                    />
-                    <h2 className="truncate text-sm font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
-                      {channel.name}
-                    </h2>
-                  </div>
+                <div className="mb-2 min-h-[22px]">
                   {isWinner && (
-                    <span className="shrink-0 rounded-full bg-[#0071E3]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+                    <span className="inline-flex items-center rounded-full bg-[#0071E3]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
                       Mais lucrativo
                     </span>
                   )}
                 </div>
 
-                <p className="mt-1 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                <div className="flex items-center gap-2.5">
+                  <ChannelBadge
+                    slug={channel.slug}
+                    name={channel.name}
+                    size="sm"
+                  />
+                  <h2 className="text-sm font-semibold leading-snug tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+                    {channel.name}
+                  </h2>
+                </div>
+
+                <p className="mt-1.5 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
                   Taxa: {formatPercent(calc.totalFeeRatePct)}
                   {channel.fixed_fee > 0
                     ? ` + ${formatBRL(channel.fixed_fee)}`
