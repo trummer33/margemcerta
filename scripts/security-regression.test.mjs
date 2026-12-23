@@ -87,3 +87,27 @@ test('account deletion cannot remove an organization or administrative account',
  expect(canDeleteUnlinkedAccount('user','admin',null,'failed')).toBe(false);
  expect(canDeleteUnlinkedAccount('user','admin',[],null)).toBe(true);
 });
+
+import {canAccessPremium,summarizeScenario} from '../src/lib/premium';
+test('premium access requires verified active plan and rejects expired or invalid expiry',()=>{
+ const now=Date.parse('2026-12-23T12:00:00Z');
+ for(const tier of ['demo','essencial',null]) expect(canAccessPremium(tier,'active',null,'pro',now)).toBe(false);
+ expect(canAccessPremium('pro','active',null,'pro',now)).toBe(true);
+ expect(canAccessPremium('pro','active',null,'multi',now)).toBe(false);
+ expect(canAccessPremium('multi_loja','active',null,'multi',now)).toBe(true);
+ expect(canAccessPremium('multi_loja','active',null,'pro',now)).toBe(true);
+ expect(canAccessPremium('multi_loja','inactive',null,'multi',now)).toBe(false);
+ expect(canAccessPremium('multi_loja','active','2026-12-23T11:59:00Z','multi',now)).toBe(false);
+ expect(canAccessPremium('multi_loja','active','not-a-date','multi',now)).toBe(false);
+});
+test('premium scenario computes cost and commission changes without mutating product',()=>{
+ const product={id:'1',organization_id:'a',name:'Example',sku:'ABC',category:'Test',cmv:40,packaging_cost:0,labor_cost:0,channel_id:null,channel_name:'Balcao',commission_rate:10,payment_fee_rate:0,anticipation_fee_rate:0,fixed_fee:0,tax_rate:0,selling_price:100,desired_margin:25,monthly_units_sold:10};
+ const original=structuredClone(product);
+ const result=summarizeScenario([product],0,0,-10,10,5);
+ expect(result.originalProfit).toBe(500);
+ expect(result.revenue).toBe(900);
+ expect(result.profit).toBeCloseTo(325);
+ expect(result.projectedChange).toBeCloseTo(-175);
+ expect(product).toEqual(original);
+ expect(summarizeScenario([],0,0).margin).toBeNull();
+});

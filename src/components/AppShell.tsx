@@ -6,6 +6,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Calculator,
+  ChartNoAxesCombined,
+  Building2,
   ChevronLeft,
   ChevronRight,
   CreditCard,
@@ -41,6 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     isAuthenticated,
     isLoading,
     isDemoMode,
+    activePlanTier,
     organization,
     organizations,
     switchOrganization,
@@ -65,9 +68,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       .catch(() => {});
     return () => controller.abort();
   }, [isLoading, isAuthenticated, userId]);
-  const navItems = adminUserId && adminUserId === userId
-    ? [...NAV_ITEMS, { href: '/admin', label: 'Admin', icon: ShieldCheck }]
-    : NAV_ITEMS;
+  const premiumItems = !isDemoMode && activePlanTier === 'multi_loja'
+    ? [{href:'/pro',label:'Laboratório Pro',icon:ChartNoAxesCombined},{href:'/multiloja',label:'Multi-Loja',icon:Building2}]
+    : !isDemoMode && activePlanTier === 'pro' ? [{href:'/pro',label:'Laboratório Pro',icon:ChartNoAxesCombined}] : [];
+  const navItems = [...NAV_ITEMS, ...premiumItems, ...(adminUserId && adminUserId === userId ? [{href:'/admin',label:'Admin',icon:ShieldCheck}] : [])];
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
