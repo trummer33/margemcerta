@@ -589,8 +589,29 @@ export default function DashboardPage() {
         </div>
       ) : (
         <div className="space-y-6">
-          {/* 4 Serene macOS Liquid Glass KPI Cards */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={springCard}
+            className={`rounded-[24px] border p-5 sm:p-7 ${kpis.totalNetProfit > 0 ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-700/70 dark:bg-emerald-950/70' : kpis.totalNetProfit < 0 ? 'border-red-300 bg-red-50 dark:border-red-700/70 dark:bg-red-950/70' : 'border-zinc-200 bg-white/85 dark:border-zinc-700 dark:bg-zinc-900'}`}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Lucro líquido estimado · {activePeriod.label}</p>
+                <motion.p key={`profit-${channelGroup}-${period}`} initial={{ opacity: 0.4, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className={`mt-2 break-words font-mono text-4xl font-extrabold leading-tight tracking-tight tabular-nums sm:text-5xl ${kpis.totalNetProfit > 0 ? 'text-emerald-800 dark:text-emerald-300' : kpis.totalNetProfit < 0 ? 'text-red-800 dark:text-red-300' : 'text-zinc-800 dark:text-zinc-100'}`}>
+                  {formatBRL(kpis.totalNetProfit)}
+                </motion.p>
+                <p className="mt-2 text-sm font-medium text-zinc-600 dark:text-zinc-300">{kpis.totalNetProfit > 0 ? 'Resultado positivo' : kpis.totalNetProfit < 0 ? 'Resultado em prejuízo' : 'Resultado zerado'}</p>
+              </div>
+              <div className="w-full rounded-xl bg-white/65 px-4 py-3 sm:w-auto dark:bg-black/20">
+                <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Faturamento bruto estimado</p>
+                <p className="mt-1 text-lg font-bold tabular-nums">{formatBRL(kpis.totalGross)}</p>
+              </div>
+            </div>
+            <p className="mt-4 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">Base: {enrichedProducts.length} {enrichedProducts.length === 1 ? 'produto' : 'produtos'} · vendas estimadas, não valores recebidos.</p>
+          </motion.div>
+          {/* Indicadores complementares */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <motion.div
               initial={{ opacity: 0, y: 12, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -679,38 +700,7 @@ export default function DashboardPage() {
               </Link>
             </motion.div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 12, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ ...springCard, delay: 0.15 }}
-              whileHover={{ y: -3, scale: 1.01 }}
-              className="glass-card-ios p-5 sm:p-6"
-            >
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                Lucro líquido ({activePeriod.label})
-              </p>
-              <motion.p
-                key={`profit-${channelGroup}-${period}`}
-                initial={{ opacity: 0.4, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25 }}
-                className={`mt-2.5 font-mono text-[2rem] font-bold leading-none tracking-tight tabular-nums ${
-                  kpis.totalNetProfit >= 0
-                    ? 'text-[#16A34A] dark:text-[#30D158]'
-                    : 'text-[#DC2626] dark:text-[#FF453A]'
-                }`}
-              >
-                {formatBRL(kpis.totalNetProfit)}
-              </motion.p>
-              <p className="mt-3 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-                Bruto {formatBRL(kpis.totalGross)}
-              </p>
-              <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-                Base: {enrichedProducts.length}{' '}
-                {enrichedProducts.length === 1 ? 'produto' : 'produtos'} ×
-                vendas estimadas
-              </p>
-            </motion.div>
+
           </div>
 
           {/* Animated Intuitive Main Chart */}
