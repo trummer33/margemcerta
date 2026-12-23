@@ -55,3 +55,14 @@ test('separate reservations use distinct provider keys',()=>{
  const [,b]=pixProviderRequest({...reservation,id:'00000000-0000-4000-8000-000000000004'},'mock','https://example.test','other@example.test','essencial','monthly',79);
  expect(a.headers['X-Idempotency-Key']).not.toBe(b.headers['X-Idempotency-Key']);
 });
+
+import { evaluateAdminGate } from '../src/lib/server/admin-gate';
+test('admin disabled unless explicitly configured and identity is verified',()=>{
+ const id='00000000-0000-4000-8000-000000000001';
+ expect(evaluateAdminGate(undefined,id,{sub:id,aal:'aal2'})).toBe('denied');
+ expect(evaluateAdminGate(id,undefined,{sub:id,aal:'aal2'})).toBe('denied');
+ expect(evaluateAdminGate(id,'other',{sub:id,aal:'aal2'})).toBe('denied');
+ expect(evaluateAdminGate(id,id,{sub:'other',aal:'aal2'})).toBe('denied');
+ expect(evaluateAdminGate(id,id,{sub:id,aal:'aal1'})).toBe('mfa_required');
+ expect(evaluateAdminGate(id,id,{sub:id,aal:'aal2'})).toBe('allowed');
+});
