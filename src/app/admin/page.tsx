@@ -8,6 +8,7 @@ import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
 import { evaluateAdminGate } from '@/lib/server/admin-gate';
 import { MONTHLY_GRACE_MS, subscriptionAccess } from '@/lib/renewal';
 import { AdminMfa } from './AdminMfa';
+import { CommercialUnread } from './CommercialUnread';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -114,6 +115,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const current = nav.find(n => n[0] === section)!;
   let content: ReactNode;
   let failed = false;
+  let renderedWatermark: string | null = null;
 
   if (section === 'visao-geral') {
     const [organizations, active, internal, confirmed, pending, leads, recent] = await Promise.all([
@@ -173,6 +175,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     if (filters.plan) query = query.eq('plan_interest',filters.plan);
     const result = await query.order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+PAGE_SIZE-1);
     failed = !!result.error;
+    if (!failed && filters.page === 1 && !filters.q && !filters.plan) renderedWatermark = result.data?.[0]?.created_at ?? null;
     content = <><FilterForm filters={filters}/><section className={sectionClass}><div className="border-b border-slate-800 p-5"><h2 className="font-bold">Solicitações para revisar</h2><p className="mt-1 text-sm text-slate-400">Lista de contatos recebidos, sem registro de acompanhamento comercial. Nenhuma mensagem é enviada automaticamente.</p></div>{result.data?.length ? <div className="divide-y divide-slate-800">{result.data.map(l=><article key={l.id} className="flex flex-wrap justify-between gap-3 p-5"><div className="min-w-0"><h3 className="break-words font-bold">{l.company_name||'Empresa não informada'}</h3><div className="mt-2 space-y-1 text-sm text-slate-300"><p className="break-words">{l.name}</p><p className="break-all">{l.email}</p>{l.whatsapp&&<p className="break-words">{l.whatsapp}</p>}</div><p className="mt-3 flex items-center gap-1.5 text-xs text-slate-400"><Clock3 className="h-3.5 w-3.5"/>Recebido em {date(l.created_at)}</p></div><span className="self-start rounded-full bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">Interesse: {plan(l.plan_interest)}</span></article>)}</div> : <Empty>Nenhuma solicitação encontrada.</Empty>}<Pager filters={filters} total={result.count??0}/></section></>;
   }
 
@@ -182,7 +185,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <div className="flex items-center gap-3 p-5 lg:p-7"><span className="rounded-xl bg-emerald-500 p-2.5 text-slate-950"><ShieldCheck className="h-6 w-6"/></span><div className="font-bold tracking-tight">MargemCerta<span className="block text-xs font-normal text-emerald-400">ADMINISTRADOR</span></div></div>
       <div className="px-3 pb-3 lg:px-4"><Link href="/dashboard" className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800"><ArrowLeft className="h-5 w-5 text-emerald-400"/>Voltar ao dashboard</Link></div>
       <nav className="flex flex-wrap gap-1 px-3 pb-3 lg:flex-col lg:px-4 lg:py-5" aria-label="Seções administrativas">
-        {nav.map(([key,label,Icon])=><Link prefetch={false} href={adminUrl(key)} key={key} aria-current={section===key?'page':undefined} className={'flex min-h-11 items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium lg:gap-3 lg:px-4 ' + (section===key?'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-600/60':'text-slate-300 hover:bg-slate-800 hover:text-white')}><Icon className="h-5 w-5 text-emerald-400"/>{label}</Link>)}
+        {nav.map(([key,label,Icon])=><Link prefetch={false} href={adminUrl(key)} key={key} aria-current={section===key?'page':undefined} className={'flex min-h-11 items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium lg:gap-3 lg:px-4 ' + (section===key?'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-600/60':'text-slate-300 hover:bg-slate-800 hover:text-white')}><Icon className="h-5 w-5 text-emerald-400"/>{label}{key === 'comercial' && <CommercialUnread renderedWatermark={renderedWatermark}/>}</Link>)}
       </nav>
       <div className="mt-auto hidden p-5 lg:block"><div className="rounded-xl border border-slate-800 bg-slate-950/50 p-4 text-xs text-slate-400"><div className="flex items-center gap-2 font-semibold text-emerald-400"><ShieldCheck className="h-4 w-4"/> Sessão protegida</div><p className="mt-2">Acesso restrito, somente leitura e autenticação de dois fatores.</p></div></div>
     </aside>

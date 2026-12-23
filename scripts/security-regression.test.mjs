@@ -129,3 +129,21 @@ test('monthly grace only lasts five days and paid annual or unknown cycle gets n
  expect(isLowerPlan('multi_loja','pro')).toBe(true);
  expect(isLowerPlan('pro','multi_loja')).toBe(false);
 });
+
+import { commercialWatermark, commercialBadge } from '../src/lib/commercial-unread';
+test('commercial unread watermark preserves the database microsecond timestamp and validates query values', () => {
+  expect(commercialWatermark('2026-12-23T12:00:00.123456+00:00')).toBe('2026-12-23T12:00:00.123456Z');
+  expect(commercialWatermark('2026-12-23T12:00:00.123Z')).toBe('2026-12-23T12:00:00.123000Z');
+  expect(commercialWatermark('2026-12-23T12:00:00+00:00')).toBe('2026-12-23T12:00:00.000000Z');
+  expect(commercialWatermark('2026-12-23T12:00:00.123457Z') > commercialWatermark('2026-12-23T12:00:00.123456Z')).toBe(true);
+  for (const value of [null, '', 'now()', '2026-02-30T00:00:00Z', '2026-12-23T12:00:00Z,or', '2026-12-23T12:00:00+03:00']) {
+    expect(commercialWatermark(value)).toBeNull();
+  }
+});
+test('commercial unread indicator hides zero and caps above nine', () => {
+  expect(commercialBadge(0)).toBe('');
+  expect(commercialBadge(1)).toBe('1');
+  expect(commercialBadge(9)).toBe('9');
+  expect(commercialBadge(10)).toBe('9+');
+  expect(commercialBadge(100)).toBe('9+');
+});
