@@ -390,3 +390,7 @@ input[type='range']::-webkit-slider-thumb:hover {
     overflow-wrap: anywhere;
   }
 }
+@media (max-width: 639px) {
+  .admin-table td[data-label]::before { color: #a1a1aa; }
+  .admin-table td[data-cell='main'] { grid-column: 1 / -1 !important; font-size: 1rem; }
+}
