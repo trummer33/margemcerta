@@ -467,7 +467,7 @@ export default function DashboardPage() {
               className="btn-apple-secondary rounded-full px-4 py-2 text-xs disabled:opacity-50"
             >
               <Sparkles className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF]" />
-              {seedingSamples ? 'Carregando...' : 'Carregar 5 exemplos'}
+              {seedingSamples ? 'Carregando...' : 'Carregar 5 exemplos fictícios'}
             </button>
           </div>
         </motion.div>
@@ -589,6 +589,28 @@ export default function DashboardPage() {
         </div>
       ) : (
         <div className="space-y-6">
+          <section aria-labelledby="next-action-heading" className="glass-card-ios rounded-2xl p-5 sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-zinc-500 dark:text-zinc-400">Seu negócio em poucas palavras</p>
+                <h2 id="next-action-heading" className="mt-2 text-xl font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  {kpis.negativeCount > 0 ? 'Atenção: há produtos com prejuízo por venda' : kpis.dangerCount > 0 ? 'Vale revisar os preços de alguns produtos' : 'Conheça a margem de cada produto'}
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+                  {kpis.negativeCount > 0
+                    ? `${kpis.negativeCount} ${kpis.negativeCount === 1 ? 'produto está' : 'produtos estão'} com resultado negativo por unidade, considerando os custos e preços informados.`
+                    : kpis.dangerCount > 0
+                      ? `${kpis.dangerCount} ${kpis.dangerCount === 1 ? 'produto tem' : 'produtos têm'} margem calculada abaixo de 10%. Confira custos e taxas antes de ajustar.`
+                      : 'Nenhum produto deste filtro tem margem calculada abaixo de 10%. Continue conferindo custos e taxas sempre que houver mudanças.'}
+                </p>
+              </div>
+              <Link href={kpis.dangerCount > 0 ? '/produtos?status=danger' : '/produtos'} className="btn-apple-primary inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold">
+                {kpis.dangerCount > 0 ? 'Revisar produtos' : 'Ver meus produtos'} <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <p className="mt-4 border-t border-black/10 pt-3 text-xs leading-relaxed text-zinc-600 dark:border-white/10 dark:text-zinc-400">Os números abaixo são estimativas calculadas a partir dos dados cadastrados e do volume informado, não vendas efetivamente realizadas.</p>
+          </section>
+
           {/* 4 Serene macOS Liquid Glass KPI Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <motion.div
@@ -626,7 +648,7 @@ export default function DashboardPage() {
               className="glass-card-ios p-5 sm:p-6"
             >
               <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                Ticket médio real
+                Valor médio após taxas
               </p>
               <motion.p
                 key={`ticket-${channelGroup}-${period}`}
@@ -638,7 +660,7 @@ export default function DashboardPage() {
                 {formatBRL(kpis.realAvgTicket)}
               </motion.p>
               <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
-                Líquido pós-taxas
+                Valor estimado por unidade
               </p>
             </motion.div>
 
@@ -654,7 +676,7 @@ export default function DashboardPage() {
               >
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                    Em zona de risco
+                    Produtos com margem baixa
                   </p>
                   <ArrowUpRight className="h-4 w-4 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0071E3] dark:group-hover:text-[#0A84FF]" />
                 </div>
@@ -674,7 +696,7 @@ export default function DashboardPage() {
                 <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
                   {kpis.dangerCount > 0
                     ? `${kpis.negativeCount} no prejuízo`
-                    : 'Catálogo saudável'}
+                    : 'Nenhum abaixo de 10%'}
                 </p>
               </Link>
             </motion.div>
@@ -687,7 +709,7 @@ export default function DashboardPage() {
               className="glass-card-ios p-5 sm:p-6"
             >
               <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                Lucro líquido ({activePeriod.label})
+                Lucro estimado ({activePeriod.label})
               </p>
               <motion.p
                 key={`profit-${channelGroup}-${period}`}
