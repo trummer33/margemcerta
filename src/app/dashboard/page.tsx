@@ -15,10 +15,11 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
-  Area,
   Bar,
   CartesianGrid,
+  Cell,
   ComposedChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -358,8 +359,8 @@ export default function DashboardPage() {
   const grossBottomColor = theme === 'dark' ? '#6366F1' : '#4F46E5';
   const feesTopColor = theme === 'dark' ? '#FB7185' : '#F43F5E';
   const feesBottomColor = theme === 'dark' ? '#F59E0B' : '#F97316';
-  const profitLineColor = theme === 'dark' ? '#34D399' : '#10B981';
-  const profitGlowColor = theme === 'dark' ? '#6EE7B7' : '#059669';
+  const profitBarColor = theme === 'dark' ? '#34D399' : '#047857';
+  const lossBarColor = theme === 'dark' ? '#FB7185' : '#BE123C';
 
   const divergentReconciliations = useMemo(
     () => reconciliations.filter((r) => Math.abs(r.divergencePct) >= 0.5),
@@ -739,11 +740,12 @@ export default function DashboardPage() {
                     <span
                       className="h-2.5 w-2.5 rounded-full"
                       style={{
-                        background: `linear-gradient(180deg, ${profitGlowColor}, ${profitLineColor})`,
+                        background: profitBarColor,
                       }}
                     />
                     Lucro Líquido
                   </span>
+                  <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{background:lossBarColor}}/>Prejuízo</span>
                 </div>
               </div>
 
@@ -825,24 +827,6 @@ export default function DashboardPage() {
                         stopOpacity={0.65}
                       />
                     </linearGradient>
-                    <linearGradient
-                      id="dashProfitArea"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop
-                        offset="0%"
-                        stopColor={profitGlowColor}
-                        stopOpacity={0.35}
-                      />
-                      <stop
-                        offset="100%"
-                        stopColor={profitLineColor}
-                        stopOpacity={0.02}
-                      />
-                    </linearGradient>
                   </defs>
 
                   <CartesianGrid
@@ -860,10 +844,12 @@ export default function DashboardPage() {
                     tick={{ fill: tickColor, fontSize: 11, fontWeight: 500 }}
                     axisLine={false}
                     tickLine={false}
+                    domain={['auto', 'auto']}
                     tickFormatter={(val) =>
-                      `R$${val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val}`
+                      `R$${Math.abs(val) >= 1000 ? `${(val / 1000).toFixed(0)}k` : val}`
                     }
                   />
+                  <ReferenceLine y={0} stroke={tickColor} strokeOpacity={0.5} />
                   <Tooltip
                     cursor={{
                       fill:
@@ -946,24 +932,18 @@ export default function DashboardPage() {
                     animationDuration={850}
                     animationEasing="ease-out"
                   />
-                  <Area
-                    type="monotone"
+                  <Bar
                     dataKey="lucroLiquido"
                     name="Lucro Líquido"
-                    stroke={profitLineColor}
-                    strokeWidth={3}
-                    fill="url(#dashProfitArea)"
-                    dot={{
-                      r: 4,
-                      fill: profitLineColor,
-                      stroke: theme === 'dark' ? '#1C1C1E' : '#FFFFFF',
-                      strokeWidth: 2,
-                    }}
-                    activeDot={{ r: 6, strokeWidth: 0 }}
+                    fill={profitBarColor}
+                    radius={5}
+                    maxBarSize={34}
                     isAnimationActive
                     animationDuration={950}
                     animationEasing="ease-out"
-                  />
+                  >
+                    {chartData.map((entry, i) => <Cell key={`profit-${i}`} fill={entry.lucroLiquido < 0 ? lossBarColor : profitBarColor} />)}
+                  </Bar>
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
