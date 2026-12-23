@@ -61,6 +61,7 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 
 interface AppContextValue {
   user: AuthUser | null;
+  canAccessAdmin: boolean;
   isDemoMode: boolean;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -171,6 +172,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [verifiedAdminId, setVerifiedAdminId] = useState<string | null>(null);
+  const currentUserId = user?.id;
+  useEffect(() => {
+    setVerifiedAdminId(null);
+    if (!currentUserId || isDemoMode || currentUserId === 'demo-user') return;
+    const abort = new AbortController();
+    fetch('/api/admin/access', {cache:'no-store', signal:abort.signal})
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (!abort.signal.aborted && data?.adminUserId === currentUserId) setVerifiedAdminId(currentUserId); })
+      .catch(() => {});
+    return () => abort.abort();
+  }, [currentUserId,isDemoMode]);
+  const canAccessAdmin = !isDemoMode && !!currentUserId && verifiedAdminId === currentUserId;
   const [theme, setTheme] = useState<'dark' | 'light'>('light');
 
   const [organization, setOrganization] = useState<Organization | null>(null);
@@ -2026,6 +2040,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const value: AppContextValue = {
     user,
+    canAccessAdmin,
     isDemoMode,
     isAuthenticated: Boolean(user || isDemoMode),
     isLoading,

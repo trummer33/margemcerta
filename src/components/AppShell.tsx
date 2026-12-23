@@ -44,6 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     isLoading,
     isDemoMode,
     activePlanTier,
+    canAccessAdmin,
     organization,
     organizations,
     switchOrganization,
@@ -54,24 +55,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [adminUserId, setAdminUserId] = useState<string | null>(null);
-  const userId = user?.id;
-  useEffect(() => {
-    setAdminUserId(null);
-    if (isLoading || !isAuthenticated || !userId || userId === 'demo-user') return;
-    const controller = new AbortController();
-    fetch('/api/admin/access', { cache: 'no-store', signal: controller.signal })
-      .then(r => r.ok ? r.json() : null)
-      .then(data => {
-        if (!controller.signal.aborted && data?.adminUserId === userId) setAdminUserId(userId);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [isLoading, isAuthenticated, userId]);
   const premiumItems = !isDemoMode && activePlanTier === 'multi_loja'
     ? [{href:'/pro',label:'Laboratório Pro',icon:ChartNoAxesCombined},{href:'/multiloja',label:'Multi-Loja',icon:Building2}]
     : !isDemoMode && activePlanTier === 'pro' ? [{href:'/pro',label:'Laboratório Pro',icon:ChartNoAxesCombined}] : [];
-  const navItems = [...NAV_ITEMS, ...premiumItems, ...(adminUserId && adminUserId === userId ? [{href:'/admin',label:'Admin',icon:ShieldCheck}] : [])];
+  const navItems = [...NAV_ITEMS, ...premiumItems, ...(canAccessAdmin ? [{href:'/admin',label:'Admin',icon:ShieldCheck}] : [])];
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -182,7 +169,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <nav className="flex-1 space-y-1 px-2.5 py-2">
+        <nav className="flex-1 min-h-0 overflow-y-auto space-y-1 px-2.5 py-2">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active =
@@ -304,7 +291,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </button>
               </div>
 
-              <nav className="flex-1 space-y-1 p-3">
+              <nav className="flex-1 min-h-0 overflow-y-auto space-y-1 p-3">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const active =
