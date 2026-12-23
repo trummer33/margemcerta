@@ -13,15 +13,15 @@ import {
 import { AppShell } from '@/components/AppShell';
 import { MarginBadge } from '@/components/MarginBadge';
 import { useApp } from '@/context/AppContext';
+import { calculateAuditData } from '@/lib/audit-calculations';
 import {
-  calculatePricing,
-  calculateProductMetrics,
   formatBRL,
   formatPercent,
 } from '@/lib/pricing';
 
 export default function AuditoriaPage() {
   const {
+    isDemoMode,
     products,
     channels,
     organization,
@@ -36,149 +36,16 @@ export default function AuditoriaPage() {
   const [sharedUrl, setSharedUrl] = useState<string | null>(null);
   const [sharedExpiresAt, setSharedExpiresAt] = useState<string | null>(null);
 
-  const auditData = useMemo(() => {
-    const items = products.map((product) => {
-      const current = calculateProductMetrics(
-        product,
-        allocatedFixedCostPerUnit,
-        totalMonthlyFixedCosts
-      );
-
-      let bestChannelName = product.channel_name;
-      let bestProfit = current.netProfit;
-      let bestMarginPct = current.netMarginPct;
-
-      channels.forEach((ch) => {
-        const calc = calculatePricing({
-          cmv: product.cmv,
-          packagingCost: product.packaging_cost,
-          laborCost: product.labor_cost,
-          allocatedFixedCost: allocatedFixedCostPerUnit,
-          commissionRate: ch.commission_rate,
-          paymentFeeRate: ch.payment_fee_rate,
-          anticipationFeeRate: ch.anticipation_fee_rate,
-          fixedFee: ch.fixed_fee,
-          taxRate: product.tax_rate,
-          sellingPrice: product.selling_price,
-          desiredMargin: product.desired_margin,
-        });
-        if (calc.netProfit > bestProfit) {
-          bestProfit = calc.netProfit;
-          bestMarginPct = calc.netMarginPct;
-          bestChannelName = ch.name;
-        }
-      });
-
-      const units = Math.max(0, product.monthly_units_sold || 0);
-      const monthlyProfit = current.netProfit * units;
-      const monthlyLoss = current.netProfit < 0 ? Math.abs(monthlyProfit) : 0;
-
-      const idealMonthlyProfit =
-        current.idealPrice !== null
-          ? calculatePricing({
-              cmv: product.cmv,
-              packagingCost: product.packaging_cost,
-              laborCost: product.labor_cost,
-              allocatedFixedCost: allocatedFixedCostPerUnit,
-              commissionRate: product.commission_rate,
-              paymentFeeRate: product.payment_fee_rate,
-              anticipationFeeRate: product.anticipation_fee_rate,
-              fixedFee: product.fixed_fee,
-              taxRate: product.tax_rate,
-              sellingPrice: current.idealPrice,
-              desiredMargin: product.desired_margin,
-            }).netProfit * units
-          : monthlyProfit;
-
-      const monthlyUpside = Math.max(0, idealMonthlyProfit - monthlyProfit);
-      const adjustmentPct =
-        current.idealPrice !== null && product.selling_price > 0
-          ? ((current.idealPrice - product.selling_price) /
-              product.selling_price) *
-            100
-          : 0;
-
-      return {
-        product,
-        current,
-        units,
-        monthlyProfit,
-        monthlyLoss,
-        monthlyUpside,
-        adjustmentPct,
-        bestChannelName,
-        bestProfit,
-        bestMarginPct,
-        channelGainPerUnit: Math.max(0, bestProfit - current.netProfit),
-      };
-    });
-
-    const totalMonthlyLoss = items.reduce((acc, i) => acc + i.monthlyLoss, 0);
-    const totalMonthlyUpside = items.reduce(
-      (acc, i) => acc + i.monthlyUpside,
-      0
-    );
-    const dangerCount = items.filter(
-      (i) => i.current.status === 'danger'
-    ).length;
-
-    const top3ToAdjust = [...items]
-      .sort((a, b) => {
-        if (a.current.netMarginPct !== b.current.netMarginPct) {
-          return a.current.netMarginPct - b.current.netMarginPct;
-        }
-        return b.monthlyUpside - a.monthlyUpside;
-      })
-      .slice(0, 3);
-
-    return {
-      items,
-      totalMonthlyLoss,
-      totalMonthlyUpside,
-      dangerCount,
-      top3ToAdjust,
-    };
-  }, [products, channels, allocatedFixedCostPerUnit, totalMonthlyFixedCosts]);
+  const auditData = useMemo(() => calculateAuditData(products, channels, allocatedFixedCostPerUnit, totalMonthlyFixedCosts), [products, channels, allocatedFixedCostPerUnit, totalMonthlyFixedCosts]);
 
   const handleGenerateShareLink = async () => {
+    if (isDemoMode || !organization?.id) { addToast({type:'error',title:'Entre ou crie uma conta para gerar um link público seguro.'}); return; }
     setSharingLink(true);
     try {
       const res = await fetch('/api/audits/share', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          organizationId: organization?.id ?? null,
-          ttlHours: 72,
-          snapshot: {
-            companyName: organization?.name || 'Minha Empresa',
-            taxRatePct: organization?.default_tax_rate ?? 6,
-            totalSkus: auditData.items.length,
-            dangerCount: auditData.dangerCount,
-            totalMonthlyLossBRL: auditData.totalMonthlyLoss,
-            totalMonthlyUpsideBRL: auditData.totalMonthlyUpside,
-            totalMonthlyFixedCostsBRL: totalMonthlyFixedCosts,
-            top3ToAdjust: auditData.top3ToAdjust.map((i) => ({
-              name: i.product.name,
-              channelName: i.product.channel_name,
-              units: i.units,
-              currentPrice: i.product.selling_price,
-              idealPrice: i.current.idealPrice,
-              currentMarginPct: i.current.netMarginPct,
-              monthlyUpsideBRL: i.monthlyUpside,
-            })),
-            skuWinners: auditData.items.map((i) => ({
-              name: i.product.name,
-              sku: i.product.sku,
-              currentChannel: i.product.channel_name,
-              currentProfit: i.current.netProfit,
-              currentMarginPct: i.current.netMarginPct,
-              winningChannel: i.bestChannelName,
-              winningProfit: i.bestProfit,
-              winningMarginPct: i.bestMarginPct,
-              extraGainPerUnit: i.channelGainPerUnit,
-            })),
-          },
-        }),
+        body: JSON.stringify({ organizationId: organization.id, ttlHours: 72 }),
       });
 
       const data = (await res.json()) as {
@@ -306,7 +173,7 @@ export default function AuditoriaPage() {
             className="btn-apple-secondary px-3.5 py-2 text-xs"
           >
             <Share2 className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF]" />
-            {sharingLink ? 'Gerando...' : 'Link partilhável (72h)'}
+            {sharingLink ? 'Gerando...' : isDemoMode ? 'Entrar para gerar link' : 'Link partilhável (72h)'}
           </button>
 
           <button

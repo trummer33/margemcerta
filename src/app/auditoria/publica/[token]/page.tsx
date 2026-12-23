@@ -31,7 +31,7 @@ export default function PublicAuditPage() {
       setLoading(true);
       try {
         const res = await fetch(
-          `/api/audits/share?token=${encodeURIComponent(token)}`
+          `/api/audits/share?token=${encodeURIComponent(token)}`, {cache:'no-store'}
         );
         const data = await res.json();
         if (!res.ok) {
@@ -151,6 +151,7 @@ export default function PublicAuditPage() {
               </p>
             </div>
 
+            <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">{payload.source === 'tenant_data' ? 'Estimativas calculadas a partir dos dados cadastrados pela empresa. Não constituem auditoria contábil independente.' : 'Estimativas informadas na geração do link anterior; não são dados verificados de forma independente.'}</p>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="glass-subpanel p-4">
                 <span className="text-xs text-zinc-600 dark:text-zinc-400">

@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
-import { Analytics } from '@vercel/analytics/next';
-import { SpeedInsights } from '@vercel/speed-insights/next';
+import { PrivacyAwareTelemetry } from '@/components/PrivacyAwareTelemetry';
+
 import './globals.css';
 import { AppProvider } from '@/context/AppContext';
 import { AmbientBackground } from '@/components/AmbientBackground';
@@ -75,8 +75,7 @@ export default function RootLayout({
             <ToastContainer />
           </AppProvider>
         </MotionProvider>
-        <Analytics />
-        <SpeedInsights />
+        <PrivacyAwareTelemetry />
       </body>
     </html>
   );

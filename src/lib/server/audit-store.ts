@@ -1,4 +1,5 @@
 export interface SharedAuditSnapshot {
+  source?: 'tenant_data';
   companyName: string;
   generatedAt: string;
   taxRatePct: number;
@@ -35,12 +36,3 @@ export interface SharedAuditRecord {
   expiresAt: string;
   createdAt: string;
 }
-
-const globalAuditStore = globalThis as unknown as {
-  __margemcertaSharedAudits?: Map<string, SharedAuditRecord>;
-};
-
-export const sharedAuditMemoryStore: Map<string, SharedAuditRecord> =
-  globalAuditStore.__margemcertaSharedAudits ?? new Map<string, SharedAuditRecord>();
-
-globalAuditStore.__margemcertaSharedAudits = sharedAuditMemoryStore;

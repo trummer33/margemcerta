@@ -173,3 +173,58 @@ test('commercial state accepts only valid action, UUID and an explicit same-orig
   expect(isCommercialLeadId('00000000-0000-4000-8000-000000000001')).toBe(true);
   expect(isCommercialLeadId('00000000-0000-4000-8000-000000000001,foo')).toBe(false);
 });
+
+import { createAuditLink, buildAuditSnapshot } from '../src/lib/server/audit-share';
+const auditOrg={id:'00000000-0000-4000-8000-000000000010',name:'Empresa autenticada',default_tax_rate:6,include_fixed_cost_allocation:false,monthly_sales_estimate:1,plan_tier:'essencial',subscription_status:'active',current_period_end:null,billing_cycle:'monthly'};
+function auditRequest(body) {return new Request('https://example.test/api/audits/share',{method:'POST',headers:{'content-type':'application/json',origin:'https://example.test'},body:JSON.stringify(body)});}
+function fakeAuditDb({saveError=false,quota=0}={}) {
+ let stored;
+ const db={
+   from(table) {
+     let queryOrg;
+     const builder={
+       select(){return builder;},eq(_key,value){queryOrg=value;return builder;},gt(){return builder;},order(){return builder;},
+       single:async()=>({data:queryOrg===auditOrg.id?auditOrg:null,error:null}),
+       range:async()=>({data:[],error:null}),
+       then(resolve){return Promise.resolve({count:quota,error:null}).then(resolve);},
+     };
+     return builder;
+   },
+   async rpc(_name,args){stored=args;return {data:saveError?null:true,error:saveError?{message:'Unavailable'}:null};},
+ };
+ return {db,getStored:()=>stored};
+}
+test('audit link creation rejects missing or cross-tenant membership before writing', async()=>{
+ const noTenant=await createAuditLink(auditRequest({organizationId:auditOrg.id}),async()=>null);
+ expect(noTenant.status).toBe(401);
+ const mock=fakeAuditDb();
+ const auth=async(_req,id)=>id===auditOrg.id?{admin:mock.db,organizationId:id,user:{id:'owner'}}:null;
+ const cross=await createAuditLink(auditRequest({organizationId:'00000000-0000-4000-8000-000000000099'}),auth);
+ expect(cross.status).toBe(401);expect(mock.getStored()).toBeUndefined();
+});
+test('authorized audit derives snapshot from verified company, not submitted values; saves before returning link',async()=>{
+ const mock=fakeAuditDb();
+ const auth=async(_req,id)=>({admin:mock.db,organizationId:id,user:{id:'owner'}});
+ const result=await createAuditLink(auditRequest({organizationId:auditOrg.id,ttlHours:72,snapshot:{companyName:'Forged',totalMonthlyUpsideBRL:99999}}),auth);
+ expect(result.status).toBe(201); expect(result.headers.get('cache-control')).toBe('private, no-store');
+ expect(mock.getStored().p_payload.companyName).toBe(auditOrg.name);
+ expect(mock.getStored().p_payload.source).toBe('tenant_data');
+ expect(mock.getStored().p_payload.totalMonthlyUpsideBRL).toBe(0);
+ expect((await result.json()).sharePath).toStartWith('/auditoria/publica/');
+});
+test('audit creation fails closed on database error or quota',async()=>{
+ for(const options of [{saveError:true},{quota:15}]){
+   const mock=fakeAuditDb(options);
+   const auth=async(_req,id)=>({admin:mock.db,organizationId:id,user:{id:'owner'}});
+   const result=await createAuditLink(auditRequest({organizationId:auditOrg.id}),auth);
+   expect(result.status).toBe(options.quota?429:503);
+   expect((await result.json()).sharePath).toBeUndefined();
+ }
+ const invalid=await createAuditLink(auditRequest({organizationId:auditOrg.id,ttlHours:999}),async()=>{throw Error('must not authorize');});
+ expect(invalid.status).toBe(400);
+});
+test('audit snapshot preserves the shared calculation and excludes arbitrary client overrides',()=>{
+ const p={id:'p',organization_id:auditOrg.id,name:'Item',sku:'SKU',channel_name:'Balcao',cmv:40,packaging_cost:0,labor_cost:0,commission_rate:0,payment_fee_rate:0,anticipation_fee_rate:0,fixed_fee:0,tax_rate:0,selling_price:100,desired_margin:25,monthly_units_sold:10};
+ const s=buildAuditSnapshot(auditOrg,[p],[],[],Date.parse('2026-12-23T12:00:00Z'));
+ expect(s.totalSkus).toBe(1);expect(s.skuWinners[0].currentProfit).toBe(60);expect(s.companyName).toBe(auditOrg.name);
+});
