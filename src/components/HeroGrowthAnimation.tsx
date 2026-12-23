@@ -61,7 +61,7 @@ export function HeroGrowthAnimation() {
     const startX = 40;
     const chartWidth = 640;
 
-    if (prefersReducedMotion) {
+    const showFinalFrame = () => {
       linePath.style.strokeDasharray = `${totalLength}`;
       linePath.style.strokeDashoffset = '0';
       linePath.style.opacity = '1';
@@ -73,6 +73,9 @@ export function HeroGrowthAnimation() {
         el.style.opacity = '1';
         el.style.transform = 'scale(1)';
       });
+    };
+    if (prefersReducedMotion) {
+      showFinalFrame();
       return;
     }
 
@@ -88,9 +91,18 @@ export function HeroGrowthAnimation() {
 
     let startTime: number | null = null;
     let rafId = 0;
+    const mobile = window.matchMedia('(max-width: 767px)').matches;
+    let finished = false;
+    let inView = true;
 
     const animate = (timestamp: number) => {
       if (startTime === null) startTime = timestamp;
+      if (mobile && timestamp - startTime >= DRAW_DURATION) {
+        showFinalFrame();
+        finished = true;
+        rafId = 0;
+        return;
+      }
       const elapsed = (timestamp - startTime) % LOOP_DURATION;
 
       if (elapsed < DRAW_DURATION) {
@@ -173,8 +185,25 @@ export function HeroGrowthAnimation() {
       rafId = requestAnimationFrame(animate);
     };
 
-    rafId = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(rafId);
+    const syncAnimation = () => {
+      if (!inView || document.hidden) {
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = 0;
+        startTime = null;
+      } else if (!rafId && !finished) {
+        rafId = requestAnimationFrame(animate);
+      }
+    };
+    const svg = linePath.closest('svg');
+    const observer = typeof IntersectionObserver === 'function' && svg ? new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; syncAnimation(); }) : null;
+    if (observer && svg) observer.observe(svg);
+    document.addEventListener('visibilitychange', syncAnimation);
+    syncAnimation();
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', syncAnimation);
+    };
   }, [prefersReducedMotion]);
 
   return (

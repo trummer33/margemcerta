@@ -10,7 +10,7 @@ export function AmbientBackground() {
   return (
     <div
       aria-hidden="true"
-      className="no-print pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#F5F5F7] transition-colors duration-300 dark:bg-[#0B0B0D]"
+      className="ambient-background no-print pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#F5F5F7] transition-colors duration-300 dark:bg-[#0B0B0D]"
     >
       {/* Light Mode — Seeded Orbs (cobalt, indigo, cyan, lavender) */}
       <div className="orb-drift-a absolute -top-28 -left-24 h-[520px] w-[520px] rounded-full bg-[#93C5FD] opacity-35 blur-3xl transition-opacity duration-500 dark:opacity-0" />
