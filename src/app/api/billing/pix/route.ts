@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getPlanEntitlements, type PlanTier } from '@/lib/plans';
-import { BILLING_UNAVAILABLE_MESSAGE, isBillingSandboxEnabled, isLivePixEnabled } from '@/lib/server/billing-mode';
+import { BILLING_UNAVAILABLE_MESSAGE, isBillingSandboxEnabled, isLivePixEnabled, canConfirmLivePix } from '@/lib/server/billing-mode';
 import { resolveTenant } from '@/lib/server/tenant-auth';
 
 const paidPlans = new Set(['essencial','pro','multi_loja']);
@@ -48,7 +48,26 @@ export async function GET(request: Request) {
   if (!tenant) return NextResponse.json({error:'Sessão inválida.'},{status:401});
   const id=params.get('paymentId');
   if (!id || !/^\d+$/.test(id)) return NextResponse.json({error:'Pagamento inválido.'},{status:400});
-  const {data,error}=await tenant.admin.from('billing_orders').select('paid_at,test_mode').eq('provider_payment_id',id).eq('organization_id',tenant.organizationId).maybeSingle();
+  const {data,error}=await tenant.admin.from('billing_orders').select('id,amount_cents,paid_at,test_mode').eq('provider_payment_id',id).eq('organization_id',tenant.organizationId).maybeSingle();
   if (error || !data) return NextResponse.json({error:'Pagamento não localizado.'},{status:404});
-  return NextResponse.json({paid:Boolean(data.paid_at),testMode:data.test_mode});
+  if (data.paid_at) return NextResponse.json({paid:true,testMode:data.test_mode});
+  // Authenticated polling can reconcile a missed webhook, but only by consulting
+  // the provider directly and matching the exact order stored for this tenant.
+  const token=process.env.MERCADOPAGO_ACCESS_TOKEN;
+  const isProduction=process.env.VERCEL_ENV==='production' || (!process.env.VERCEL_ENV && process.env.NODE_ENV==='production');
+  const canCheck=data.test_mode ? !isProduction && process.env.MERCADOPAGO_TEST_MODE==='true' : canConfirmLivePix();
+  if (token && canCheck) {
+    try {
+      const res=await fetch('https://api.mercadopago.com/v1/payments/'+encodeURIComponent(id),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+      if (res.ok) {
+        const payment=await res.json();
+        if (payment.status==='approved' && String(payment.id)===id && payment.external_reference===data.id && payment.currency_id==='BRL' && payment.payment_method_id==='pix' && typeof payment.live_mode==='boolean' && (!payment.live_mode)===data.test_mode && Number.isFinite(payment.transaction_amount) && Math.round(payment.transaction_amount*100)===data.amount_cents) {
+          const {error:activationError}=await tenant.admin.rpc('activate_verified_pix',{p_order:data.id,p_payment:id,p_amount_cents:data.amount_cents,p_test:data.test_mode});
+          if (!activationError) return NextResponse.json({paid:true,testMode:data.test_mode});
+          console.warn('mp_pix_reconcile_activation_failed');
+        }
+      }
+    } catch { console.warn('mp_pix_reconcile_provider_unavailable'); }
+  }
+  return NextResponse.json({paid:false,testMode:data.test_mode});
 }
