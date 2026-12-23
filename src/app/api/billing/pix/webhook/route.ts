@@ -1,7 +1,7 @@
 import { verifyMercadoPagoSignature } from '@/lib/server/mp-signature';
 import { NextResponse } from 'next/server';
 import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
-import { isBillingSandboxEnabled } from '@/lib/server/billing-mode';
+import { isBillingSandboxEnabled, canConfirmLivePix } from '@/lib/server/billing-mode';
 
 export async function POST(request: Request) {
   try {
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     const test = !payment.live_mode;
     const isProduction = process.env.VERCEL_ENV === 'production' || (!process.env.VERCEL_ENV && process.env.NODE_ENV === 'production');
     if (test && (isProduction || process.env.MERCADOPAGO_TEST_MODE!=='true')) return NextResponse.json({received:true,ignored:'test_payment'});
-    if (!test && process.env.BILLING_ENABLE_LIVE!=='true') return NextResponse.json({error:'Ativação indisponível.'},{status:503});
+    if (!test && !canConfirmLivePix()) return NextResponse.json({error:'Ativação indisponível.'},{status:503});
     const {data,error}=await admin.rpc('activate_verified_pix',{p_order:payment.external_reference,p_payment:id,p_amount_cents:Math.round(payment.transaction_amount*100),p_test:test});
     if (error) return NextResponse.json({error:'Confirmação pendente; o provedor pode reenviar.'},{status:503});
     return NextResponse.json({received:true,deduplicated:data==='already_paid'});

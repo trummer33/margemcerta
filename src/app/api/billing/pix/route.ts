@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getPlanEntitlements, type PlanTier } from '@/lib/plans';
-import { BILLING_UNAVAILABLE_MESSAGE, isBillingSandboxEnabled } from '@/lib/server/billing-mode';
+import { BILLING_UNAVAILABLE_MESSAGE, isBillingSandboxEnabled, isLivePixEnabled } from '@/lib/server/billing-mode';
 import { resolveTenant } from '@/lib/server/tenant-auth';
 
 const paidPlans = new Set(['essencial','pro','multi_loja']);
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     const amount = getPlanEntitlements(plan as PlanTier).monthlyPriceBRL;
     const amountBRL = cycle === 'annual' ? Math.round(amount * 0.8) * 12 : amount;
     const expiresAt = new Date(Date.now()+45*60*1000).toISOString();
-    if (!mpToken || !process.env.MERCADOPAGO_WEBHOOK_SECRET || (test && isProduction) || (!test && process.env.BILLING_ENABLE_LIVE !== 'true')) {
+    if (!mpToken || !process.env.MERCADOPAGO_WEBHOOK_SECRET || (test && isProduction) || (!test && !isLivePixEnabled(tenant?.user.email))) {
       if (isBillingSandboxEnabled() && !tenant) return NextResponse.json({mode:'sandbox',provider:'pix_sandbox',paymentId:'pix_sim_'+crypto.randomUUID(),amountBRL,qrCodeText:'SIMULACAO SEM VALOR',qrCodeBase64:null,expiresAt});
       return NextResponse.json({error:BILLING_UNAVAILABLE_MESSAGE},{status:503});
     }
