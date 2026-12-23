@@ -228,3 +228,23 @@ test('audit snapshot preserves the shared calculation and excludes arbitrary cli
  const s=buildAuditSnapshot(auditOrg,[p],[],[],Date.parse('2026-12-23T12:00:00Z'));
  expect(s.totalSkus).toBe(1);expect(s.skuWinners[0].currentProfit).toBe(60);expect(s.companyName).toBe(auditOrg.name);
 });
+
+import { evaluateAdminAccess, canAccessAdminSection } from '../src/lib/server/admin-gate';
+test('admin trainee is an immutable separate UUID with mandatory AAL2 and overview only',()=>{
+ const owner='10000000-0000-4000-8000-000000000001',trainee='10000000-0000-4000-8000-000000000002',stranger='10000000-0000-4000-8000-000000000003';
+ const access=(id,aal,sub=id)=>evaluateAdminAccess(owner,trainee,id,{sub,aal});
+ expect(access(stranger,'aal2')).toEqual({role:null,gate:'denied'});
+ expect(access(trainee,'aal2',owner)).toEqual({role:null,gate:'denied'});
+ expect(access(trainee,'aal1')).toEqual({role:'trainee',gate:'mfa_required'});
+ expect(canAccessAdminSection(access(trainee,'aal1'),'visao-geral')).toBe(false);
+ expect(access(trainee,'aal2')).toEqual({role:'trainee',gate:'allowed'});
+ expect(canAccessAdminSection(access(trainee,'aal2'),'visao-geral')).toBe(true);
+ for (const section of ['empresas','pagamentos','comercial','unknown']) expect(canAccessAdminSection(access(trainee,'aal2'),section)).toBe(false);
+ expect(access(owner,'aal1')).toEqual({role:'owner',gate:'mfa_required'});
+ expect(access(owner,'aal2')).toEqual({role:'owner',gate:'allowed'});
+ for (const section of ['visao-geral','empresas','pagamentos','comercial']) expect(canAccessAdminSection(access(owner,'aal2'),section)).toBe(true);
+ // Existing owner-only APIs must never use the trainee grant.
+ expect(evaluateAdminGate(owner,trainee,{sub:trainee,aal:'aal2'})).toBe('denied');
+ expect(evaluateAdminAccess(owner,undefined,trainee,{sub:trainee,aal:'aal2'}).gate).toBe('denied');
+ expect(evaluateAdminAccess(owner,'lithiumsec@example.test',trainee,{sub:trainee,aal:'aal2'}).gate).toBe('denied');
+});

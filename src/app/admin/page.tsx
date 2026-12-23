@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { Building2, CreditCard, Users, ShieldCheck, LayoutDashboard, Mail, ArrowLeft, CheckCircle2, Wallet, BadgeCheck, Clock3, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
-import { evaluateAdminGate } from '@/lib/server/admin-gate';
+import { evaluateAdminAccess, canAccessAdminSection } from '@/lib/server/admin-gate';
 import { MONTHLY_GRACE_MS, subscriptionAccess } from '@/lib/renewal';
 import { AdminMfa } from './AdminMfa';
+import { AdminTraineeOverview } from './AdminTraineeOverview';
 import { CommercialUnread } from './CommercialUnread';
 import { CommercialDesk } from './CommercialDesk';
 
@@ -91,17 +92,26 @@ function orgStatus(org: { subscription_status: string; current_period_end: strin
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<Params> }) {
   const id = process.env.MARGEM_ADMIN_USER_ID;
-  if (!id || !process.env.SUPABASE_SERVICE_ROLE_KEY) notFound();
+  const traineeId = process.env.MARGEM_ADMIN_TRAINEE_USER_ID;
+  if ((!id && !traineeId) || !process.env.SUPABASE_SERVICE_ROLE_KEY) notFound();
   const auth = await createSupabaseServerClient();
   if (!auth) notFound();
   const { data: claims, error: claimError } = await auth.auth.getClaims();
   const { data: user, error: userError } = await auth.auth.getUser();
-  const gate = claimError || userError ? 'denied' : evaluateAdminGate(id, user.user?.id, claims?.claims);
+  const access = claimError || userError ? {role:null,gate:'denied' as const} : evaluateAdminAccess(id,traineeId,user.user?.id,claims?.claims);
+  const gate = access.gate;
   if (gate === 'denied') notFound();
   if (gate === 'mfa_required') return <main className="min-h-screen bg-slate-950 p-8 text-white"><div className="mx-auto max-w-lg pt-10 sm:pt-20"><Link href="/dashboard" className={'mb-5 ' + linkClass}><ArrowLeft className="h-4 w-4"/> Voltar ao dashboard</Link><AdminMfa/></div></main>;
+  const params = await searchParams;
   const db = createSupabaseAdminClient();
   if (!db) notFound();
-  const params = await searchParams;
+  if (access.role === 'trainee') {
+    // Never fall through to owner queries, even with a manipulated URL.
+    const requested = one(params.section) || 'visao-geral';
+    if (!canAccessAdminSection(access,requested) || Object.keys(params).some(k=>k!=='section')) redirect('/admin');
+    return <AdminTraineeOverview db={db}/>;
+  }
+  if (!canAccessAdminSection(access,'visao-geral') || access.role !== 'owner') notFound();
   const section = (allowed(one(params.section), nav.map(n => n[0])) || 'visao-geral') as Section;
   const pageParam = Number(one(params.page));
   const filters: Filters = {
