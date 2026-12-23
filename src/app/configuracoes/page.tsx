@@ -13,6 +13,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { SupportProductConsent } from '@/components/SupportProductConsent';
 import { ChannelBadge } from '@/components/ChannelBadge';
 import { useApp } from '@/context/AppContext';
 import { formatBRL, formatPercent } from '@/lib/pricing';
@@ -142,6 +143,7 @@ export default function ConfiguracoesPage() {
       </div>
 
       <div className="space-y-6">
+        {!isDemoMode && organization && <SupportProductConsent key={organization.id} organizationId={organization.id} companyName={organization.name}/>}
         {/* Section 1: Organization & Tax Profile */}
         <form onSubmit={handleSaveOrg} className="glass-panel p-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">

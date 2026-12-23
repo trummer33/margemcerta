@@ -249,3 +249,10 @@ test('admin trainee is an immutable separate UUID with mandatory AAL2 and read-o
  expect(evaluateAdminAccess(owner,undefined,trainee,{sub:trainee,aal:'aal2'}).gate).toBe('denied');
  expect(evaluateAdminAccess(owner,'lithiumsec@example.test',trainee,{sub:trainee,aal:'aal2'}).gate).toBe('denied');
 });
+
+test('support catalog is an owner-only administrative section even for AAL2 readers',()=>{
+ const owner='10000000-0000-4000-8000-000000000001',trainee='10000000-0000-4000-8000-000000000002';
+ expect(canAccessAdminSection(evaluateAdminAccess(owner,trainee,owner,{sub:owner,aal:'aal2'}),'suporte')).toBe(true);
+ expect(canAccessAdminSection(evaluateAdminAccess(owner,trainee,owner,{sub:owner,aal:'aal1'}),'suporte')).toBe(false);
+ expect(canAccessAdminSection(evaluateAdminAccess(owner,trainee,trainee,{sub:trainee,aal:'aal2'}),'suporte')).toBe(false);
+});

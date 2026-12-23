@@ -105,3 +105,26 @@ test('owner API guards preserve AAL2 privilege and reject owner AAL1',async()=>{
  expect((await stateRoute(stateRequest())).status).toBe(503);
  expect(reads).toBe(1);expect(writes).toBe(1);
 });
+
+test('reader cannot open owner support catalog directly; owner must complete MFA',async()=>{
+ identity=trainee;aal='aal2';reads=0;writes=0;
+ await expect(AdminPage({searchParams:Promise.resolve({section:'suporte',org:'00000000-0000-4000-8000-000000000001'})})).rejects.toThrow();
+ expect(reads).toBe(0);expect(writes).toBe(0);
+ identity=owner;aal='aal1';
+ expect((await AdminPage({searchParams:Promise.resolve({section:'suporte'})})).type).toBe('main');
+ expect(reads).toBe(0);expect(writes).toBe(0);
+ identity=owner;aal='aal2';
+ const view=await AdminPage({searchParams:Promise.resolve({section:'suporte'})});
+ const node=walk(view).find(n=>n.type?.name==='SupportProductCatalog');
+ expect(node.props.adminId).toBe(owner);
+ expect(reads).toBe(0);expect(writes).toBe(0);
+ const refused=await node.type({...node.props,params:{org:'00000000-0000-4000-8000-000000000001'},db:{rpc:async()=>({data:null,error:{code:'42501'}})}});
+ expect(walk(refused).some(n=>n.props?.role==='alert')).toBe(true);
+ const approved=await node.type({...node.props,params:{org:'00000000-0000-4000-8000-000000000001'},db:{rpc:async(name,args)=>{
+   expect(name).toBe('read_support_product_catalog');expect(args.p_admin).toBe(owner);expect(args.p_org).toBe('00000000-0000-4000-8000-000000000001');
+   return {error:null,data:{company:'Example',expires_at:'2026-12-24T00:00:00Z',total:1,items:[{name:'Product',category:'Category',selling_price:12.34,cmv:98765,margin:54321}]}};
+ }}});
+ const words=node=>Array.isArray(node)?node.map(words).join(' '):typeof node==='string'||typeof node==='number'?String(node):node?.props?words(node.props.children):'';
+ const strings=words(approved);
+ expect(strings).toContain('Product');expect(strings).toContain('Category');expect(strings).not.toContain('98765');expect(strings).not.toContain('54321');
+});

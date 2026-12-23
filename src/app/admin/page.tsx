@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { Building2, CreditCard, Users, ShieldCheck, LayoutDashboard, Mail, ArrowLeft, CheckCircle2, Wallet, BadgeCheck, Clock3, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { Building2, CreditCard, Users, ShieldCheck, LayoutDashboard, Mail, ArrowLeft, CheckCircle2, Wallet, BadgeCheck, Clock3, ChevronLeft, ChevronRight, Search, Package } from 'lucide-react';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
 import { evaluateAdminAccess, canAccessAdminSection } from '@/lib/server/admin-gate';
@@ -11,6 +11,7 @@ import { AdminMfa } from './AdminMfa';
 import { CommercialReadOnly } from './CommercialReadOnly';
 import { CommercialUnread } from './CommercialUnread';
 import { CommercialDesk } from './CommercialDesk';
+import { SupportProductCatalog } from './SupportProductCatalog';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -26,6 +27,7 @@ const nav = [
   ['empresas', 'Empresas', Building2, 'Consulte empresas, planos, situação e vencimentos.'],
   ['pagamentos', 'Pagamentos', Wallet, 'Acompanhe os pedidos Pix confirmados e ainda sem confirmação.'],
   ['comercial', 'Comercial', Mail, 'Revise os contatos interessados em conhecer o MargemCerta.'],
+  ['suporte', 'Suporte de produtos', Package, 'Consulte apenas empresas que autorizaram acesso temporário ao catálogo.'],
 ] as const;
 type Section = typeof nav[number][0];
 type Params = Record<string, string | string[] | undefined>;
@@ -108,6 +110,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const isOwner = access.role==='owner';
   const section = (allowed(one(params.section), nav.map(n => n[0])) || 'visao-geral') as Section;
   if (!canAccessAdminSection(access,section)) notFound();
+  const visibleNav=nav.filter(([key])=>canAccessAdminSection(access,key));
   const pageParam = Number(one(params.page));
   const filters: Filters = {
     section,
@@ -151,7 +154,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     content = <>
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">{cards.map(({label,value,icon:Icon,sub,href}) => <Link prefetch={false} key={label} href={href} className="group rounded-2xl border border-slate-800 bg-slate-900 p-4 hover:border-emerald-700 sm:p-5"><div className="flex items-center justify-between gap-2"><Icon className="h-5 w-5 text-emerald-400"/><ChevronRight className="h-4 w-4 text-slate-500 group-hover:text-emerald-400"/></div><p className="mt-4 text-xs text-slate-300 sm:text-sm">{label}</p><strong className="mt-1 block text-3xl font-bold">{value}</strong><p className="mt-2 text-xs text-slate-400">{sub}</p></Link>)}</div>
       <div className="flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-emerald-800/70 bg-emerald-950/50 p-5 sm:p-7"><div><p className="text-sm font-medium text-emerald-200">Recebimentos Pix recentes</p><strong className="mt-2 block text-3xl font-extrabold sm:text-4xl">{brl(recent.data?.reduce((sum,p) => sum + p.amount_cents, 0) ?? 0)}</strong><p className="mt-2 text-xs text-emerald-200/70">Valor bruto de até 30 Pix confirmados, incluindo transações reais de teste. Não equivale à receita líquida.</p></div><Link prefetch={false} href={adminUrl('pagamentos',{state:'confirmed'})} className={linkClass}>Ver pagamentos <ChevronRight className="h-4 w-4"/></Link></div>
-      <div className="grid gap-4 lg:grid-cols-3">{nav.slice(1).map(([key,label,Icon,description]) => <Link prefetch={false} key={key} href={adminUrl(key)} className="rounded-2xl border border-slate-800 bg-slate-900 p-5 hover:border-emerald-700"><Icon className="mb-3 h-5 w-5 text-emerald-400"/><h2 className="text-lg font-semibold">{label}</h2><p className="mt-2 text-sm text-slate-400">{description}</p></Link>)}</div>
+      <div className="grid gap-4 lg:grid-cols-3">{visibleNav.slice(1).map(([key,label,Icon,description]) => <Link prefetch={false} key={key} href={adminUrl(key)} className="rounded-2xl border border-slate-800 bg-slate-900 p-5 hover:border-emerald-700"><Icon className="mb-3 h-5 w-5 text-emerald-400"/><h2 className="text-lg font-semibold">{label}</h2><p className="mt-2 text-sm text-slate-400">{description}</p></Link>)}</div>
     </>;
   } else if (section === 'empresas') {
     let query = db.from('organizations').select('id,name,plan_tier,subscription_status,created_at,internal_license,current_period_end,billing_cycle',{count:'exact'});
@@ -181,6 +184,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       const state = p.paid_at ? 'Confirmado' : Date.parse(p.created_at) > now-45*60000 ? 'Pendente' : 'Prazo expirado';
       return <tr key={p.id} className="border-t border-slate-800/80"><td data-cell="main" className="break-words p-4 font-medium">{company || 'Empresa não identificada'}</td><td data-label="Plano" className="p-4">{plan(p.plan_tier)} · {p.cycle==='annual'?'Anual':'Mensal'}</td><td data-label="Valor" className={'p-4 font-semibold ' + (p.paid_at?'text-emerald-400':'text-slate-200')}>{brl(p.amount_cents)}</td><td data-label="Situação" className="p-4"><span className={'rounded-full px-2.5 py-1 text-xs ' + (p.paid_at?'bg-emerald-500/15 text-emerald-300':state==='Pendente'?'bg-amber-500/15 text-amber-300':'bg-slate-800 text-slate-300')}>{state}</span></td><td data-label="Criado em" className="p-4">{date(p.created_at)}</td><td data-label="Pago em" className="p-4">{date(p.paid_at)}</td><td data-label="Vencimento da assinatura atual" className="p-4">{!org ? 'Empresa indisponível' : org.internal_license ? 'Vitalícia' : org.current_period_end ? date(org.current_period_end) : 'Sem data definida'}</td></tr>;
     })}</tbody></table></div>{!result.data?.length && <Empty>Nenhum pedido encontrado.</Empty>}<Pager filters={filters} total={result.count??0}/></section></>;
+  } else if(section==='suporte') {
+    if(!isOwner || !user.user?.id) notFound();
+    content=<SupportProductCatalog db={db} adminId={user.user.id} params={params}/>;
   } else {
     let query = db.from('commercial_leads_admin').select('id,name,email,whatsapp,company_name,plan_interest,created_at,response_status,responded_at,archived_at',{count:'exact'});
     if (filters.state) query = query.eq('response_status',filters.state);
@@ -201,7 +207,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <div className="flex items-center gap-3 p-5 lg:p-7"><span className="rounded-xl bg-emerald-500 p-2.5 text-slate-950"><ShieldCheck className="h-6 w-6"/></span><div className="font-bold tracking-tight">MargemCerta<span className="block text-xs font-normal text-emerald-400">{isOwner?'ADMINISTRADOR':'ADMIN · SOMENTE LEITURA'}</span></div></div>
       <div className="px-3 pb-3 lg:px-4"><Link href="/dashboard" className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800"><ArrowLeft className="h-5 w-5 text-emerald-400"/>Voltar ao dashboard</Link></div>
       <nav className="flex flex-wrap gap-1 px-3 pb-3 lg:flex-col lg:px-4 lg:py-5" aria-label="Seções administrativas">
-        {nav.map(([key,label,Icon])=><Link prefetch={false} href={adminUrl(key)} key={key} aria-current={section===key?'page':undefined} className={'flex min-h-11 items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium lg:gap-3 lg:px-4 ' + (section===key?'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-600/60':'text-slate-300 hover:bg-slate-800 hover:text-white')}><Icon className="h-5 w-5 text-emerald-400"/>{label}{isOwner && key === 'comercial' && <CommercialUnread renderedWatermark={renderedWatermark}/>}</Link>)}
+        {visibleNav.map(([key,label,Icon])=><Link prefetch={false} href={adminUrl(key)} key={key} aria-current={section===key?'page':undefined} className={'flex min-h-11 items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium lg:gap-3 lg:px-4 ' + (section===key?'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-600/60':'text-slate-300 hover:bg-slate-800 hover:text-white')}><Icon className="h-5 w-5 text-emerald-400"/>{label}{isOwner && key === 'comercial' && <CommercialUnread renderedWatermark={renderedWatermark}/>}</Link>)}
       </nav>
       <div className="mt-auto hidden p-5 lg:block"><div className="rounded-xl border border-slate-800 bg-slate-950/50 p-4 text-xs text-slate-400"><div className="flex items-center gap-2 font-semibold text-emerald-400"><ShieldCheck className="h-4 w-4"/> Sessão protegida</div><p className="mt-2">Acesso restrito e autenticação de dois fatores.</p></div></div>
     </aside>

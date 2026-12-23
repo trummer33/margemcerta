@@ -21,5 +21,5 @@ export function evaluateAdminAccess(ownerId: string | undefined, traineeId: stri
 export function canAccessAdminSection(access: AdminAccess, section: string) {
   return access.gate === 'allowed' &&
     (access.role === 'owner' || access.role === 'trainee') &&
-    ['visao-geral','empresas','pagamentos','comercial'].includes(section);
+    (['visao-geral','empresas','pagamentos','comercial'].includes(section) || (access.role==='owner' && section==='suporte'));
 }
