@@ -88,7 +88,7 @@ function ProdutosContent() {
     addProduct,
     updateProduct,
     bulkUpdateProducts,
-    deleteProduct,
+    bulkDeleteProducts,
     bulkImportProducts,
     trackExport,
     addToast,
@@ -121,6 +121,31 @@ function ProdutosContent() {
 
   // Selection for batch actions
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [deleteRequest, setDeleteRequest] = useState<{ids:string[];organizationId:string;name:string}|null>(null);
+  const [deletePhrase, setDeletePhrase] = useState('');
+  const [deletingProducts, setDeletingProducts] = useState(false);
+  useEffect(() => { setSelectedIds(new Set()); setDeleteRequest(null); setDeletePhrase(''); }, [organization?.id]);
+
+  const openDeleteConfirmation = (ids: string[]) => {
+    if (!organization || deletingProducts) return;
+    const requested = new Set(ids);
+    const matching = products.filter(p => p.organization_id === organization.id && requested.has(p.id)).map(p=>p.id);
+    if (!matching.length) return;
+    setDeletePhrase('');
+    setDeleteRequest({ids:matching,organizationId:organization.id,name:organization.name});
+  };
+
+  const confirmDeleteProducts = async () => {
+    if (!deleteRequest || organization?.id !== deleteRequest.organizationId || deletingProducts || (deleteRequest.ids.length > 1 && deletePhrase.trim().toUpperCase() !== 'EXCLUIR')) return;
+    setDeletingProducts(true);
+    try {
+      const deleted = await bulkDeleteProducts(deleteRequest.ids);
+      const done = new Set(deleted);
+      setSelectedIds(prev => new Set([...prev].filter(id => !done.has(id))));
+      setDeleteRequest(null);
+      setDeletePhrase('');
+    } finally { setDeletingProducts(false); }
+  };
 
   // Inline selling price editing state + validation
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
@@ -830,6 +855,25 @@ function ProdutosContent() {
         </div>
       </div>
 
+      {products.length > 0 && <div className="glass-panel mb-4 flex flex-wrap items-center gap-2 p-3">
+        <span className="mr-auto text-sm font-medium">{selectedIds.size} selecionado(s)</span>
+        <button type="button" onClick={()=>setSelectedIds(new Set(filtered.map(({product})=>product.id)))} className="btn-apple-secondary min-h-11 px-3 py-2 text-sm">Selecionar exibidos ({filtered.length})</button>
+        <button type="button" onClick={()=>setSelectedIds(new Set(products.map(p=>p.id)))} className="btn-apple-secondary min-h-11 px-3 py-2 text-sm">Selecionar catálogo ({products.length})</button>
+        {selectedIds.size>0 && <>
+          <button type="button" onClick={()=>setSelectedIds(new Set())} className="btn-apple-secondary min-h-11 px-3 py-2 text-sm">Limpar seleção</button>
+          <button type="button" disabled={deletingProducts} onClick={()=>openDeleteConfirmation([...selectedIds])} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-500/20 disabled:opacity-50 dark:text-red-300"><Trash2 className="h-4 w-4"/>Excluir selecionados ({selectedIds.size})</button>
+        </>}
+      </div>}
+
+      {deleteRequest && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4" role="dialog" aria-modal="true" aria-labelledby="delete-products-title">
+        <div className="w-full max-w-md rounded-2xl border border-zinc-300 bg-white p-6 text-zinc-900 shadow-xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-white">
+          <h2 id="delete-products-title" className="text-xl font-bold text-red-700 dark:text-red-300">Excluir {deleteRequest.ids.length} {deleteRequest.ids.length===1?'produto':'produtos'}?</h2>
+          <p className="mt-3 text-sm leading-relaxed">Empresa: <strong>{deleteRequest.name}</strong>. A exclusão é permanente e afeta apenas os produtos selecionados neste catálogo.</p>
+          {deleteRequest.ids.length > 1 && <label className="mt-4 block text-sm font-semibold">Digite EXCLUIR para confirmar<input value={deletePhrase} onChange={e=>setDeletePhrase(e.target.value)} disabled={deletingProducts} autoComplete="off" className="glass-input mt-2 w-full p-3 text-base"/></label>}
+          <div className="mt-6 flex flex-wrap justify-end gap-2"><button type="button" disabled={deletingProducts} onClick={()=>setDeleteRequest(null)} className="btn-apple-secondary min-h-11 px-4 py-2 text-sm">Cancelar</button><button type="button" disabled={deletingProducts || (deleteRequest.ids.length>1 && deletePhrase.trim().toUpperCase()!=='EXCLUIR')} onClick={confirmDeleteProducts} className="min-h-11 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{deletingProducts?'Excluindo...':'Excluir definitivamente'}</button></div>
+        </div>
+      </div>}
+
       {/* Airy Table with Fewer Columns & Row Action Menu */}
       {filtered.length === 0 ? (
         <div className="glass-panel flex flex-col items-center justify-center p-10 text-center sm:p-12">
@@ -1103,7 +1147,7 @@ function ProdutosContent() {
                               type="button"
                               onClick={() => {
                                 setOpenMenuId(null);
-                                deleteProduct(product.id);
+                                openDeleteConfirmation([product.id]);
                               }}
                               className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs text-[#DC2626] transition hover:bg-[#DC2626]/10 dark:text-[#FF453A] dark:hover:bg-[#FF453A]/15"
                             >

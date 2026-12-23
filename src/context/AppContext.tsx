@@ -138,6 +138,7 @@ interface AppContextValue {
     reason?: string
   ) => Promise<number>;
   deleteProduct: (id: string) => Promise<void>;
+  bulkDeleteProducts: (ids: string[]) => Promise<string[]>;
   bulkImportProducts: (
     items: Array<
       Omit<Product, 'id' | 'organization_id' | 'created_at' | 'updated_at'>
@@ -1669,6 +1670,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [addToast, isDemoMode, products]
   );
 
+  const bulkDeleteProducts = useCallback(async (ids: string[]): Promise<string[]> => {
+    const orgId = organization?.id;
+    if (!orgId) return [];
+    const requested = new Set(ids);
+    const targets = products.filter(p => p.organization_id === orgId && requested.has(p.id)).map(p => p.id);
+    if (!targets.length) return [];
+    const deleted = new Set<string>();
+    if (isDemoMode) {
+      targets.forEach(id => deleted.add(id));
+    } else {
+      const supabase = createSupabaseBrowserClient();
+      if (!supabase) {
+        addToast({type:'error',title:'Exclusão indisponível',description:'Não foi possível conectar ao banco. Nenhum produto foi removido.'});
+        return [];
+      }
+      // Limit request size and rely on tenant RLS plus the explicit organization filter.
+      for (let i = 0; i < targets.length; i += 100) {
+        try {
+          const {data, error} = await supabase.from('products').delete().eq('organization_id', orgId).in('id', targets.slice(i,i+100)).select('id');
+          if (error) break;
+          for (const row of data ?? []) deleted.add(row.id);
+        } catch { break; }
+      }
+    }
+    setProducts(prev => prev.filter(p => p.organization_id !== orgId || !deleted.has(p.id)));
+    addToast({type:deleted.size === targets.length?'success':'error',title:`${deleted.size} de ${targets.length} produtos excluídos`,description:deleted.size === targets.length?'Catálogo atualizado.':'Os produtos não confirmados continuam no catálogo. Tente novamente.'});
+    return [...deleted];
+  }, [organization?.id, products, isDemoMode, addToast]);
+
   const bulkImportProducts = useCallback(
     async (
       items: Array<
@@ -2096,6 +2126,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     updateProduct,
     bulkUpdateProducts,
     deleteProduct,
+    bulkDeleteProducts,
     bulkImportProducts,
     addChannel,
     updateChannel,
