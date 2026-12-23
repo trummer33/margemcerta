@@ -63,7 +63,7 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 interface AppContextValue {
   user: AuthUser | null;
   canAccessAdmin: boolean;
-  adminReadOnly: boolean;
+  adminCommercialOperator: boolean;
   isDemoMode: boolean;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -2079,7 +2079,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const value: AppContextValue = {
     user,
     canAccessAdmin,
-    adminReadOnly: canAccessAdmin && adminRole==='trainee',
+    adminCommercialOperator: canAccessAdmin && adminRole==='trainee',
     isDemoMode,
     isAuthenticated: Boolean(user || isDemoMode),
     isLoading,

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
-import { evaluateAdminGate } from '@/lib/server/admin-gate';
+import { evaluateAdminAccess, canManageCommercial } from '@/lib/server/admin-gate';
 import { isCommercialAction, isCommercialLeadId, sameOriginMutation } from '@/lib/commercial-admin';
 
 export const dynamic = 'force-dynamic';
@@ -13,12 +13,13 @@ export async function POST(request: Request) {
   try {
     if (!sameOriginMutation(request)) return respond(false, 403);
     const id = process.env.MARGEM_ADMIN_USER_ID;
-    if (!id || !process.env.SUPABASE_SERVICE_ROLE_KEY) return respond(false, 404);
+    const traineeId = process.env.MARGEM_ADMIN_TRAINEE_USER_ID;
+    if ((!id && !traineeId) || !process.env.SUPABASE_SERVICE_ROLE_KEY) return respond(false, 404);
     const auth = await createSupabaseServerClient();
     if (!auth) return respond(false, 404);
     const { data: claims, error: claimError } = await auth.auth.getClaims();
     const { data: user, error: userError } = await auth.auth.getUser();
-    if (claimError || userError || evaluateAdminGate(id, user.user?.id, claims?.claims) !== 'allowed') return respond(false, 404);
+    if (claimError || userError || !canManageCommercial(evaluateAdminAccess(id, traineeId, user.user?.id, claims?.claims))) return respond(false, 404);
     let body: unknown;
     try { body = await request.json(); } catch { return respond(false, 400); }
     if (!body || typeof body !== 'object' || !('id' in body) || !('action' in body) ||

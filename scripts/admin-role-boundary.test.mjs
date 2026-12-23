@@ -9,7 +9,7 @@ process.env.MARGEM_ADMIN_USER_ID=owner;
 process.env.MARGEM_ADMIN_TRAINEE_USER_ID=trainee;
 process.env.SUPABASE_SERVICE_ROLE_KEY='local-mock-only';
 afterAll(()=>{for(const name of vars){if(prior[name]===undefined)delete process.env[name];else process.env[name]=prior[name];}});
-let identity=trainee, aal='aal2', reads=0, writes=0, allowRead=false;
+let identity=trainee, aal='aal2', reads=0, writes=0, allowRead=false, allowCommercialWrite=false, lastRpc=null;
 mock.module('../src/lib/supabase/server',()=>({createSupabaseServerClient:async()=>({auth:{
  getClaims:async()=>({data:{claims:{sub:identity,aal}},error:null}),
  getUser:async()=>({data:{user:{id:identity}},error:null}),
@@ -23,7 +23,7 @@ mock.module('../src/lib/server/supabase-admin',()=>({createSupabaseAdminClient:(
    for(const method of ['select','eq','neq','or','not','is','gt','lte','ilike','order','range','limit'])builder[method]=()=>builder;
    return builder;
  },
- rpc(){writes++;throw Error('Mutation must not run');},
+ rpc(name,args){writes++;lastRpc={name,args};if(allowCommercialWrite&&name==='set_commercial_lead_admin_state')return Promise.resolve({data:true,error:null});throw Error('Mutation must not run');},
 })}));
 const { GET: accessRoute }=await import('../src/app/api/admin/access/route');
 const { GET: unreadRoute }=await import('../src/app/api/admin/commercial-unread/route');
@@ -31,16 +31,25 @@ const { POST: stateRoute }=await import('../src/app/api/admin/commercial-state/r
 const { default: AdminPage }=await import('../src/app/admin/page');
 
 const unreadRequest=()=>new Request('https://example.test/api/admin/commercial-unread');
-const stateRequest=()=>new Request('https://example.test/api/admin/commercial-state',{method:'POST',headers:{origin:'https://example.test','content-type':'application/json'},body:JSON.stringify({id:'00000000-0000-4000-8000-000000000001',action:'responded'})});
-test('apprentice can discover own admin navigation at AAL1 but owner APIs deny AAL1 and AAL2',async()=>{
- identity=trainee;
- for(const level of ['aal1','aal2']){
-   aal=level;
-   expect(await (await accessRoute()).json()).toEqual({adminUserId:trainee,role:'trainee'});
-   expect((await unreadRoute(unreadRequest())).status).toBe(404);
-   expect((await stateRoute(stateRequest())).status).toBe(404);
- }
+const stateRequest=(action='responded',origin='https://example.test',id='00000000-0000-4000-8000-000000000001')=>new Request('https://example.test/api/admin/commercial-state',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({id,action,plan:'multi_loja',amount:0})});
+test('trainee commercial actions require AAL2; unread remains owner-only',async()=>{
+ identity=trainee;aal='aal1';
+ expect(await (await accessRoute()).json()).toEqual({adminUserId:trainee,role:'trainee'});
+ expect((await unreadRoute(unreadRequest())).status).toBe(404);
+ expect((await stateRoute(stateRequest())).status).toBe(404);
  expect(reads).toBe(0);expect(writes).toBe(0);
+ aal='aal2';allowCommercialWrite=true;
+ try {
+   expect((await unreadRoute(unreadRequest())).status).toBe(404);
+   for(const action of ['responded','pending','archive','restore']){
+     expect((await stateRoute(stateRequest(action))).status).toBe(200);
+     expect(lastRpc).toEqual({name:'set_commercial_lead_admin_state',args:{p_lead:'00000000-0000-4000-8000-000000000001',p_action:action}});
+   }
+   for(const action of ['delete','send','update_payment','change_plan','impersonate']) expect((await stateRoute(stateRequest(action))).status).toBe(400);
+   expect((await stateRoute(stateRequest('responded','https://other.test'))).status).toBe(403);
+   expect((await stateRoute(stateRequest('archive','https://example.test','not-a-uuid'))).status).toBe(400);
+   expect(reads).toBe(0);expect(writes).toBe(4);
+ } finally {allowCommercialWrite=false;writes=0;}
 });
 test('outsider gets no navigation or privileged endpoints',async()=>{
  identity=outsider;aal='aal2';
@@ -57,19 +66,18 @@ function walk(node,result=[]){
  walk(node.props?.children,result);
  return result;
 }
-test('reader AAL2 can query all four authorized views without receiving owner-only components',async()=>{
+test('commercial operator sees action UI only in Comercial and never the owner unread indicator',async()=>{
  identity=trainee;aal='aal2';allowRead=true;
  try {
    for(const section of ['visao-geral','empresas','pagamentos','comercial']){
      const view=await AdminPage({searchParams:Promise.resolve({section})});
      const nodes=walk(view);
      expect(nodes.some(n=>n.type?.name==='CommercialUnread')).toBe(false);
-     expect(nodes.some(n=>n.type?.name==='CommercialDesk')).toBe(false);
+     expect(nodes.some(n=>n.type?.name==='CommercialDesk')).toBe(section==='comercial');
      if(section==='comercial'){
-       const read=nodes.find(n=>n.type?.name==='CommercialReadOnly');
+       const read=nodes.find(n=>n.type?.name==='CommercialDesk');
        expect(read.props.leads[0].email).toBe('contact@example.test');
-       const contactNodes=walk(read.type(read.props));
-       expect(contactNodes.some(n=>['button','a','textarea','input'].includes(n.type))).toBe(false);
+       expect(nodes.some(n=>n.type?.name==='CommercialReadOnly')).toBe(false);
      }
    }
    expect(writes).toBe(0);

@@ -229,7 +229,7 @@ test('audit snapshot preserves the shared calculation and excludes arbitrary cli
  expect(s.totalSkus).toBe(1);expect(s.skuWinners[0].currentProfit).toBe(60);expect(s.companyName).toBe(auditOrg.name);
 });
 
-import { evaluateAdminAccess, canAccessAdminSection } from '../src/lib/server/admin-gate';
+import { evaluateAdminAccess, canAccessAdminSection, canManageCommercial } from '../src/lib/server/admin-gate';
 test('admin trainee is an immutable separate UUID with mandatory AAL2 and read-only sections',()=>{
  const owner='10000000-0000-4000-8000-000000000001',trainee='10000000-0000-4000-8000-000000000002',stranger='10000000-0000-4000-8000-000000000003';
  const access=(id,aal,sub=id)=>evaluateAdminAccess(owner,trainee,id,{sub,aal});
@@ -255,4 +255,11 @@ test('support catalog is an owner-only administrative section even for AAL2 read
  expect(canAccessAdminSection(evaluateAdminAccess(owner,trainee,owner,{sub:owner,aal:'aal2'}),'suporte')).toBe(true);
  expect(canAccessAdminSection(evaluateAdminAccess(owner,trainee,owner,{sub:owner,aal:'aal1'}),'suporte')).toBe(false);
  expect(canAccessAdminSection(evaluateAdminAccess(owner,trainee,trainee,{sub:trainee,aal:'aal2'}),'suporte')).toBe(false);
+});
+test('commercial operation is the only new trainee write permission and requires AAL2',()=>{
+ const owner='10000000-0000-4000-8000-000000000001',trainee='10000000-0000-4000-8000-000000000002';
+ expect(canManageCommercial(evaluateAdminAccess(owner,trainee,owner,{sub:owner,aal:'aal2'}))).toBe(true);
+ expect(canManageCommercial(evaluateAdminAccess(owner,trainee,trainee,{sub:trainee,aal:'aal2'}))).toBe(true);
+ expect(canManageCommercial(evaluateAdminAccess(owner,trainee,trainee,{sub:trainee,aal:'aal1'}))).toBe(false);
+ expect(canManageCommercial(evaluateAdminAccess(owner,trainee,trainee,{sub:owner,aal:'aal2'}))).toBe(false);
 });

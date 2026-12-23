@@ -23,3 +23,7 @@ export function canAccessAdminSection(access: AdminAccess, section: string) {
     (access.role === 'owner' || access.role === 'trainee') &&
     (['visao-geral','empresas','pagamentos','comercial'].includes(section) || (access.role==='owner' && section==='suporte'));
 }
+/** Commercial workflow only: no platform-wide write capability is implied. */
+export function canManageCommercial(access: AdminAccess) {
+  return access.gate==='allowed' && (access.role==='owner' || access.role==='trainee');
+}
