@@ -371,3 +371,22 @@ input[type='range']::-webkit-slider-thumb:hover {
     height: 20px;
   }
 }
+
+/* Mobile Safari: keep page width bounded and avoid automatic input-focus zoom.
+   Pinch zoom stays available, and intentionally scrollable tables keep their own scroll. */
+@media (max-width: 767px) {
+  html, body {
+    max-width: 100%;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+  }
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='button']):not([type='submit']):not([type='reset']):not([type='hidden']),
+  textarea, select {
+    font-size: 16px;
+    max-width: 100%;
+  }
+  .table-cards td {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
