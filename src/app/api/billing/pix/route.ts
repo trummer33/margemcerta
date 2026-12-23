@@ -28,6 +28,9 @@ export async function POST(request: Request) {
       console.warn('mp_pix_checkout_blocked', {reason:'configuration',hasToken:!!mpToken,hasWebhookSecret:!!process.env.MERCADOPAGO_WEBHOOK_SECRET,testMode:test,production:isProduction,liveAllowed:isLivePixEnabled(tenant.user.email)});
       return NextResponse.json({error:BILLING_UNAVAILABLE_MESSAGE},{status:503});
     }
+    const {data:org,error:orgError}=await tenant.admin.from('organizations').select('internal_license').eq('id',tenant.organizationId).single();
+    if (orgError || !org) return NextResponse.json({error:'Não foi possível verificar a licença.'},{status:503});
+    if (org.internal_license) return NextResponse.json({error:'Sua empresa já possui licença interna Multi-Loja; nenhum pagamento é necessário.'},{status:409});
     const appUrl = process.env.NEXT_PUBLIC_APP_URL;
     if (!appUrl || !appUrl.startsWith('https://')) return NextResponse.json({error:'Endereço de pagamento não configurado.'},{status:503});
     // Reserve a durable order before contacting the provider. Retried requests
