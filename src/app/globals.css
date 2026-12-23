@@ -13,8 +13,26 @@
 
   html {
     font-family: var(--font-apple);
+    color-scheme: light;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  /* Native dropdowns must follow the selected app theme, not the OS theme. */
+  select option,
+  select optgroup {
+    color: #1d1d1f;
+    background-color: #ffffff;
+  }
+
+  .dark select option,
+  .dark select optgroup {
+    color: #f5f5f7;
+    background-color: #1c1c1e;
   }
 
   body {
