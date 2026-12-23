@@ -275,7 +275,25 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 3. PENULTIMATE SECTION — PLANOS E ASSINATURAS */}
+        {/* Demonstração antes da comparação de planos */}
+        <section aria-labelledby="exemplo-titulo" className="py-10 sm:py-14">
+          <div className="glass-panel grid items-center gap-8 p-6 sm:p-10 md:grid-cols-2 md:gap-12">
+            <div className="text-center md:text-left">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Na prática</p>
+              <h2 id="exemplo-titulo" className="text-2xl font-bold tracking-tight sm:text-4xl">Entenda quanto sobra em cada venda</h2>
+              <p className="mt-3 text-base leading-relaxed text-zinc-600 dark:text-zinc-400">Veja como o custo do produto, as taxas e os impostos afetam a margem. Experimente com os números da sua empresa.</p>
+            </div>
+            <aside aria-label="Exemplo de precificação" className="mx-auto w-full max-w-md rounded-2xl border border-zinc-200 bg-white/85 p-5 text-left shadow-sm dark:border-zinc-700 dark:bg-[#18181B]">
+              <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Exemplo ilustrativo</span><Calculator className="h-5 w-5 text-emerald-600 dark:text-emerald-400"/></div>
+              <h3 className="mt-3 text-lg font-bold">Uma venda de R$ 100</h3>
+              <dl className="mt-4 space-y-2.5 text-sm"><div className="flex justify-between gap-2"><dt className="text-zinc-600 dark:text-zinc-400">Produto e embalagem</dt><dd className="font-semibold">{formatBRL(EXAMPLE_PRICING.totalUnitCost)}</dd></div><div className="flex justify-between gap-2"><dt className="text-zinc-600 dark:text-zinc-400">Taxas e impostos</dt><dd className="font-semibold">{formatBRL(EXAMPLE_PRICING.totalDeductions)}</dd></div></dl>
+              <div className="mt-4 rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/50"><p className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">Quanto sobra no cenário</p><div className="mt-1 flex flex-wrap gap-2 items-baseline justify-between"><strong className="text-2xl font-bold text-emerald-800 dark:text-emerald-200">{formatBRL(EXAMPLE_PRICING.netProfit)}</strong><span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{formatPercent(EXAMPLE_PRICING.netMarginPct)}</span></div></div>
+              <button type="button" onClick={()=>setSheetOpen(true)} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-zinc-300 px-3 py-2.5 text-sm font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">Simular meus números <ArrowRight className="h-4 w-4"/></button>
+            </aside>
+          </div>
+        </section>
+
+        {/* 3. PENULTIMATE SECTION - PLANOS E ASSINATURAS */}
         <motion.section
           id="planos"
           initial={
@@ -288,8 +306,8 @@ export default function HomePage() {
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="py-12 sm:py-20"
         >
-          <div className="mb-8 grid grid-cols-1 items-center gap-6 sm:mb-10 md:grid-cols-12 md:gap-8">
-            <div className="text-center md:col-span-8 md:text-left">
+          <div className="mb-8 text-center sm:mb-10">
+            <div>
               <h2 className="text-2xl font-bold tracking-tight text-[#1D1D1F] sm:text-4xl dark:text-[#F5F5F7]">
                 Planos simples para crescer com margem
               </h2>
@@ -332,13 +350,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            <aside aria-label="Exemplo de precificação" className="mx-auto w-full max-w-md rounded-2xl border border-zinc-200 bg-white/85 p-5 text-left shadow-sm md:col-span-4 md:max-w-none dark:border-zinc-700 dark:bg-[#18181B]">
-              <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Exemplo ilustrativo</span><Calculator className="h-5 w-5 text-emerald-600 dark:text-emerald-400"/></div>
-              <h3 className="mt-3 text-lg font-bold">Uma venda de R$ 100</h3>
-              <dl className="mt-4 space-y-2.5 text-sm"><div className="flex justify-between gap-2"><dt className="text-zinc-600 dark:text-zinc-400">Produto e embalagem</dt><dd className="font-semibold">{formatBRL(EXAMPLE_PRICING.totalUnitCost)}</dd></div><div className="flex justify-between gap-2"><dt className="text-zinc-600 dark:text-zinc-400">Taxas e impostos</dt><dd className="font-semibold">{formatBRL(EXAMPLE_PRICING.totalDeductions)}</dd></div></dl>
-              <div className="mt-4 rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/50"><p className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">Quanto sobra no cenário</p><div className="mt-1 flex flex-wrap gap-2 items-baseline justify-between"><strong className="text-2xl font-bold text-emerald-800 dark:text-emerald-200">{formatBRL(EXAMPLE_PRICING.netProfit)}</strong><span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{formatPercent(EXAMPLE_PRICING.netMarginPct)}</span></div></div>
-              <button type="button" onClick={()=>setSheetOpen(true)} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-zinc-300 px-3 py-2.5 text-sm font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">Simular meus números <ArrowRight className="h-4 w-4"/></button>
-            </aside>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-3">
