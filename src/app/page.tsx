@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -19,7 +18,7 @@ import { TiltGlassCard } from '@/components/TiltGlassCard';
 import { MiniSimulatorSheet } from '@/components/MiniSimulatorSheet';
 import { HeroGrowthAnimation } from '@/components/HeroGrowthAnimation';
 import { useApp } from '@/context/AppContext';
-import { formatBRL } from '@/lib/pricing';
+import { formatBRL, formatPercent, calculatePricing } from '@/lib/pricing';
 
 const SHORTCUT_CARDS = [
   {
@@ -75,6 +74,7 @@ const HOME_PLANS = [
     summary: 'Para escalar lucro em múltiplos canais.',
     bullets: [
       'SKUs e exportações ilimitadas',
+      'Laboratório Pro de preço, custo e comissão',
       'Reconciliação de taxas e Modo Reverso',
       'Auditoria em PDF e link para WhatsApp',
     ],
@@ -87,6 +87,7 @@ const HOME_PLANS = [
     monthly: 349,
     summary: 'Para redes, dark kitchens e grupos.',
     bullets: [
+      'Central Multi-Loja: visão das empresas próprias',
       'Múltiplas lojas e CNPJs isolados',
       'Onboarding assistido da ficha técnica',
       'Suporte prioritário dedicado',
@@ -96,6 +97,10 @@ const HOME_PLANS = [
   },
 ];
 
+const EXAMPLE_PRICING = calculatePricing({
+  cmv:45,packagingCost:5,laborCost:0,commissionRate:10,paymentFeeRate:2,
+  anticipationFeeRate:0,fixedFee:0,taxRate:6,sellingPrice:100,desiredMargin:25,
+});
 const ELASTIC_SPRING = {
   type: 'spring' as const,
   stiffness: 450,
@@ -327,20 +332,13 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* 3D Translucent Glass Prism Illustration */}
-            <div className="mx-auto w-full max-w-[240px] md:col-span-4 md:max-w-none">
-              <div className="glass-card-ios p-2">
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[18px]">
-                  <Image
-                    src="/images/glass-prism.webp?v=2"
-                    alt="Ilustração 3D translúcida em vidro representando crescimento de margem"
-                    fill
-                    sizes="(max-width: 768px) 240px, 320px"
-                    className="object-cover"
-                  />
-                </div>
-              </div>
-            </div>
+            <aside aria-label="Exemplo de precificação" className="mx-auto w-full max-w-md rounded-2xl border border-zinc-200 bg-white/85 p-5 text-left shadow-sm md:col-span-4 md:max-w-none dark:border-zinc-700 dark:bg-[#18181B]">
+              <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Exemplo ilustrativo</span><Calculator className="h-5 w-5 text-emerald-600 dark:text-emerald-400"/></div>
+              <h3 className="mt-3 text-lg font-bold">Uma venda de R$ 100</h3>
+              <dl className="mt-4 space-y-2.5 text-sm"><div className="flex justify-between gap-2"><dt className="text-zinc-600 dark:text-zinc-400">Produto e embalagem</dt><dd className="font-semibold">{formatBRL(EXAMPLE_PRICING.totalUnitCost)}</dd></div><div className="flex justify-between gap-2"><dt className="text-zinc-600 dark:text-zinc-400">Taxas e impostos</dt><dd className="font-semibold">{formatBRL(EXAMPLE_PRICING.totalDeductions)}</dd></div></dl>
+              <div className="mt-4 rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/50"><p className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">Quanto sobra no cenário</p><div className="mt-1 flex flex-wrap gap-2 items-baseline justify-between"><strong className="text-2xl font-bold text-emerald-800 dark:text-emerald-200">{formatBRL(EXAMPLE_PRICING.netProfit)}</strong><span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{formatPercent(EXAMPLE_PRICING.netMarginPct)}</span></div></div>
+              <button type="button" onClick={()=>setSheetOpen(true)} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-zinc-300 px-3 py-2.5 text-sm font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">Simular meus números <ArrowRight className="h-4 w-4"/></button>
+            </aside>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-3">
@@ -364,7 +362,7 @@ export default function HomePage() {
                     </h3>
                     {plan.popular && (
                       <span className="rounded-full bg-[#0071E3]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
-                        Mais escolhido
+                        Recomendado
                       </span>
                     )}
                   </div>
@@ -385,7 +383,8 @@ export default function HomePage() {
                     <span className="text-xs text-zinc-500">/mês</span>
                   </div>
 
-                  <ul className="mt-5 flex-1 space-y-2.5 text-xs text-zinc-700 dark:text-zinc-300">
+                  {billingCycle === 'annual' && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{formatBRL(price * 12)} cobrados por ano</p>}
+                  <ul className="mt-5 flex-1 space-y-2.5 text-sm text-zinc-700 dark:text-zinc-300">
                     {plan.bullets.map((bullet) => (
                       <li key={bullet} className="flex items-start gap-2">
                         <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0071E3] dark:text-[#0A84FF]" />

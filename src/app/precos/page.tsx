@@ -60,6 +60,7 @@ const PLANS: PlanTierCard[] = [
     cta: 'Assinar Plano Pro',
     features: [
       'SKUs e exportações ilimitadas (CSV, JSON e PDF)',
+      'Laboratório Pro: simule preço, custo e comissão',
       'Modo Reverso + Impacto de Antecipação e Taxa Fixa',
       'Reconciliação de extratos iFood / ML / Shopee',
       'Link partilhável de auditoria + Resumo WhatsApp',
@@ -75,6 +76,7 @@ const PLANS: PlanTierCard[] = [
     cta: 'Assinar Multi-Loja',
     features: [
       'Tudo do Plano Pro sem limites',
+      'Central Multi-Loja: compare empresas que você possui',
       'Múltiplas lojas/CNPJs com controle de equipe',
       'Onboarding assistido e revisão de ficha técnica',
       'Comparador multi-canal personalizado por contrato',
@@ -450,7 +452,7 @@ function PrecosContent() {
                 </h2>
                 {plan.popular && (
                   <span className="rounded-full bg-[#0071E3]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
-                    Popular
+                    Recomendado
                   </span>
                 )}
               </div>

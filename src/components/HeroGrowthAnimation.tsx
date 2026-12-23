@@ -190,13 +190,13 @@ export function HeroGrowthAnimation() {
           Com a{' '}
           <span className="font-brand inline-block bg-gradient-to-br from-[#10B981] to-[#059669] bg-clip-text font-extrabold uppercase tracking-wider text-transparent drop-shadow-[0_2px_10px_rgba(16,185,129,0.22)] dark:from-[#34D399] dark:to-[#10B981]">
             MARGEM CERTA
-          </span>{' '}
-          seu negócio cresce
+          </span>,{' '}
+          acompanhe a evolução da sua margem
         </h2>
 
         <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#16A34A]/10 px-3 py-1 text-xs font-semibold tabular-nums text-[#16A34A] dark:bg-[#30D158]/15 dark:text-[#30D158]">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#16A34A] dark:bg-[#30D158]" />
-          +28,4% lucro líquido real
+          Exemplo ilustrativo
         </div>
       </div>
 
@@ -205,7 +205,7 @@ export function HeroGrowthAnimation() {
           viewBox="0 0 720 300"
           className="block h-auto w-full overflow-visible"
           role="img"
-          aria-label="Gráfico animado de crescimento de margem líquida de Janeiro a Setembro"
+          aria-label="Gráfico ilustrativo de evolução de margem de janeiro a setembro, sem dados reais"
         >
           <defs>
             <linearGradient
