@@ -17,3 +17,18 @@ test('plan limits align with database migration',()=>{expect(getPlanEntitlements
 
 import { isLivePixEnabled, canConfirmLivePix } from '../src/lib/server/billing-mode';
 test('pilot only permits the configured account',()=>{const before=process.env.BILLING_ENABLE_LIVE; const hashBefore=process.env.BILLING_PILOT_USER_SHA256; try {process.env.BILLING_ENABLE_LIVE='pilot';process.env.BILLING_PILOT_USER_SHA256=crypto.createHash('sha256').update('pilot@example.test').digest('hex');expect(isLivePixEnabled('pilot@example.test')).toBe(true);expect(isLivePixEnabled('other@example.test')).toBe(false);expect(isLivePixEnabled()).toBe(false);expect(canConfirmLivePix()).toBe(true);} finally {if(before===undefined)delete process.env.BILLING_ENABLE_LIVE;else process.env.BILLING_ENABLE_LIVE=before;if(hashBefore===undefined)delete process.env.BILLING_PILOT_USER_SHA256;else process.env.BILLING_PILOT_USER_SHA256=hashBefore;}});
+
+import { matchesApprovedPix } from '../src/lib/server/pix-reconciliation';
+const order={id:'00000000-0000-4000-8000-000000000001',provider_payment_id:'123',amount_cents:16900,test_mode:false};
+const verified={id:123,external_reference:order.id,status:'approved',currency_id:'BRL',payment_method_id:'pix',live_mode:true,transaction_amount:169};
+test('recovery accepts only the exact approved provider payment',()=>{
+ expect(matchesApprovedPix(verified,order)).toBe(true);
+ for (const change of [{id:124},{status:'pending'},{external_reference:'other'},{currency_id:'USD'},{payment_method_id:'credit_card'},{live_mode:false},{transaction_amount:1}]) {
+   expect(matchesApprovedPix({...verified,...change},order)).toBe(false);
+ }
+});
+test('parallel recovery rejects orders from a different tenant reference',async()=>{
+ const another={...order,id:'00000000-0000-4000-8000-000000000002'};
+ const results=await Promise.all(Array.from({length:100},(_,i)=>Promise.resolve(matchesApprovedPix(verified,i%2?another:order))));
+ expect(results.filter(Boolean).length).toBe(50);
+});

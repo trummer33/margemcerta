@@ -1191,16 +1191,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [addToast]
   );
 
-  const refreshOrganizationPlan = useCallback(async (): Promise<
-    PlanTier | null
-  > => {
-    if (!organization) return null;
+  const billingOrgId = organization?.id;
+  const refreshOrganizationPlan = useCallback(async (): Promise<PlanTier | null> => {
+    if (!billingOrgId || isDemoMode) return null;
     try {
       const client = createSupabaseBrowserClient();
       const session = (await client?.auth.getSession())?.data.session;
+      if (!session) return null;
       const res = await fetch(
-        `/api/billing/status?organizationId=${encodeURIComponent(organization.id)}`,
-        { cache: 'no-store', headers: session ? {Authorization:'Bearer '+session.access_token} : {} }
+        `/api/billing/status?organizationId=${encodeURIComponent(billingOrgId)}`,
+        { cache: 'no-store', headers: {Authorization:'Bearer '+session.access_token} }
       );
       if (!res.ok) return null;
       const data = (await res.json()) as {
@@ -1208,24 +1208,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         subscriptionStatus?: Organization['subscription_status'] | null;
         currentPeriodEnd?: string | null;
       };
-      if (data.planTier && (data.planTier !== organization.plan_tier || data.subscriptionStatus !== organization.subscription_status || data.currentPeriodEnd !== organization.current_period_end)) {
-        setOrganization((prev) =>
-          prev
-            ? {
-                ...prev,
-                plan_tier: data.planTier!,
-                subscription_status:
-                  data.subscriptionStatus || prev.subscription_status,
-                current_period_end: data.currentPeriodEnd ?? null,
-              }
-            : prev
-        );
+      if (data.planTier) {
+        setOrganization(prev => {
+          if (!prev || prev.id !== billingOrgId) return prev;
+          const nextStatus = data.subscriptionStatus || prev.subscription_status;
+          const nextEnd = data.currentPeriodEnd ?? null;
+          if (prev.plan_tier === data.planTier && prev.subscription_status === nextStatus && prev.current_period_end === nextEnd) return prev;
+          return {...prev, plan_tier:data.planTier!, subscription_status:nextStatus, current_period_end:nextEnd};
+        });
       }
       return data.planTier ?? null;
     } catch {
       return null;
     }
-  }, [organization]);
+  }, [billingOrgId, isDemoMode]);
+
+  useEffect(() => {
+    if (!user?.id || !billingOrgId || isDemoMode) return;
+    let lastCheck = 0;
+    const recover = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - lastCheck < 30_000) return;
+      lastCheck = Date.now();
+      void refreshOrganizationPlan();
+    };
+    recover();
+    window.addEventListener('focus', recover);
+    document.addEventListener('visibilitychange', recover);
+    return () => {
+      window.removeEventListener('focus', recover);
+      document.removeEventListener('visibilitychange', recover);
+    };
+  }, [user?.id, billingOrgId, isDemoMode, refreshOrganizationPlan]);
 
   const switchOrganization = useCallback(
     async (orgId: string) => {
