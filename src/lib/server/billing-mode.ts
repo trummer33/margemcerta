@@ -16,6 +16,10 @@ export const BILLING_UNAVAILABLE_MESSAGE =
 
 export function isLivePixEnabled(email?: string): boolean {
   if (process.env.BILLING_ENABLE_LIVE === 'true') return true;
+  return isPilotPixEnabled(email);
+}
+
+export function isPilotPixEnabled(email?: string): boolean {
   if (process.env.BILLING_ENABLE_LIVE !== 'pilot' || !email) return false;
   const hash = createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
   return hash === process.env.BILLING_PILOT_USER_SHA256;

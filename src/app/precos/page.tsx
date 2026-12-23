@@ -117,6 +117,14 @@ function PrecosContent() {
   const [portalModalOpen, setPortalModalOpen] = useState(false);
   const [pixData, setPixData] = useState<PixCheckoutData | null>(null);
   const [confirmingPix, setConfirmingPix] = useState(false);
+  const [pilotEnabled, setPilotEnabled] = useState(false);
+  useEffect(() => {
+    if (!isAuthenticated || !organization?.id) { setPilotEnabled(false); return; }
+    let active = true;
+    fetch('/api/billing/pix?'+new URLSearchParams({organizationId:organization.id,pilot:'1'}),{cache:'no-store'})
+      .then(r=>r.ok?r.json():null).then(data=>{if(active)setPilotEnabled(data?.pilot===true);}).catch(()=>{});
+    return ()=>{active=false;};
+  },[isAuthenticated,organization?.id]);
 
   // Handle checkout return (?checkout=success&plan=...&session_id=...)
   useEffect(() => {
@@ -209,16 +217,17 @@ function PrecosContent() {
     };
   }, [pixData, refreshOrganizationPlan, addToast, organization?.id]);
 
-  const handleStartCheckout = async (planId: PlanTier) => {
+  const handleStartCheckout = async (planId: PlanTier, pilotPayment = false) => {
     setLoadingPlan(planId);
     try {
-      if (paymentMethod === 'pix') {
+      if (paymentMethod === 'pix' || pilotPayment) {
         const res = await fetch('/api/billing/pix', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             plan: planId,
-            cycle: billingCycle,
+            cycle: pilotPayment ? 'monthly' : billingCycle,
+            pilotPayment,
             organizationId: organization?.id ?? null,
             email: user?.email ?? null,
           }),
@@ -394,6 +403,12 @@ function PrecosContent() {
         </div>
       )}
 
+      {pilotEnabled && (
+        <div className="glass-card-ios mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div><strong>Teste real privado</strong><p className="text-xs text-zinc-600 dark:text-zinc-400">Pix de R$ 1,00 para testar a ativação do plano Essencial por um mês. Não aparece para clientes.</p></div>
+          <button type="button" className="btn-apple-secondary rounded-full px-4 py-2 text-xs" disabled={loadingPlan!==null} onClick={()=>handleStartCheckout('essencial',true)}>Gerar Pix piloto de R$ 1,00</button>
+        </div>
+      )}
       {/* Header */}
       <div className="text-center">
         <h1 className="text-3xl font-semibold tracking-tight text-[#1D1D1F] sm:text-4xl dark:text-[#F5F5F7]">
