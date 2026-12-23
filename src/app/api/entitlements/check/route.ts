@@ -1,109 +1,34 @@
 import { NextResponse } from 'next/server';
 import { getPlanEntitlements } from '@/lib/plans';
-import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
+import { resolveTenant } from '@/lib/server/tenant-auth';
 
 export async function POST(request: Request) {
-  let body: {
-    action?: 'create_product' | 'import_products' | 'export_report';
-    organizationId?: string | null;
-    planTier?: string;
-    currentProductCount?: number;
-    requestedAddition?: number;
-    currentExportsUsed?: number;
-  };
-
   try {
-    body = await request.json();
+    const body = await request.json();
+    const {action, organizationId} = body;
+    if (!['create_product','import_products','export_report'].includes(action))
+      return NextResponse.json({allowed:false,error:'Operação inválida.'},{status:400});
+    const tenant = await resolveTenant(request, organizationId);
+    if (!tenant) return NextResponse.json({allowed:false,error:'Sessão ou empresa inválida.'},{status:401});
+    const {admin, user} = tenant;
+    if (action === 'export_report') {
+      const {data, error} = await admin.rpc('consume_report_export', {p_org:organizationId,p_user:user.id});
+      if (error) return NextResponse.json({allowed:false,error:'Não foi possível registrar a exportação.'},{status:503});
+      if (data === -1) return NextResponse.json({allowed:false,error:'Limite mensal de exportações atingido.'},{status:403});
+      return NextResponse.json({allowed:true,exportsUsed:data});
+    }
+    const addition = body.requestedAddition ?? 1;
+    if (!Number.isSafeInteger(addition) || addition < 1) return NextResponse.json({allowed:false,error:'Quantidade inválida.'},{status:400});
+    const [org,count] = await Promise.all([
+      admin.from('organizations').select('plan_tier,subscription_status,current_period_end').eq('id',organizationId).single(),
+      admin.from('products').select('id',{count:'exact',head:true}).eq('organization_id',organizationId),
+    ]);
+    if (org.error || count.error || !org.data || count.count === null) throw new Error('Database unavailable');
+    const tier = org.data.subscription_status === 'active' && (!org.data.current_period_end || Date.parse(org.data.current_period_end)>Date.now()) ? org.data.plan_tier : 'demo';
+    const limits=getPlanEntitlements(tier);
+    const allowed=limits.maxProducts===null || count.count+addition<=limits.maxProducts;
+    return NextResponse.json({allowed,limits,...(!allowed?{error:'Limite de produtos do plano atingido.'}:{})},{status:allowed?200:403});
   } catch {
-    return NextResponse.json(
-      { allowed: false, error: 'Requisição inválida.' },
-      { status: 400 }
-    );
+    return NextResponse.json({allowed:false,error:'Não foi possível verificar os limites.'},{status:503});
   }
-
-  const action = body.action;
-  if (
-    action !== 'create_product' &&
-    action !== 'import_products' &&
-    action !== 'export_report'
-  ) {
-    return NextResponse.json(
-      { allowed: false, error: 'Ação de verificação desconhecida.' },
-      { status: 400 }
-    );
-  }
-
-  let resolvedTier = body.planTier || 'demo';
-  let productCount = Math.max(0, Number(body.currentProductCount) || 0);
-  let exportsUsed = Math.max(0, Number(body.currentExportsUsed) || 0);
-
-  // When Supabase is configured and a real org UUID is supplied, verify from database
-  const supabase = createSupabaseAdminClient();
-  if (
-    supabase &&
-    body.organizationId &&
-    /^[0-9a-f-]{36}$/i.test(body.organizationId) &&
-    body.organizationId !== '00000000-0000-0000-0000-000000000001'
-  ) {
-    try {
-      const [orgRes, countRes] = await Promise.all([
-        supabase
-          .from('organizations')
-          .select('plan_tier, exports_used_this_month')
-          .eq('id', body.organizationId)
-          .maybeSingle(),
-        supabase
-          .from('products')
-          .select('id', { count: 'exact', head: true })
-          .eq('organization_id', body.organizationId),
-      ]);
-
-      if (orgRes.data?.plan_tier) {
-        resolvedTier = orgRes.data.plan_tier;
-        exportsUsed = Number(orgRes.data.exports_used_this_month) || exportsUsed;
-      }
-      if (typeof countRes.count === 'number') {
-        productCount = countRes.count;
-      }
-    } catch {
-      // Fallback to client-supplied tier/counts if DB is unreachable
-    }
-  }
-
-  const limits = getPlanEntitlements(resolvedTier);
-  const addition = Math.max(1, Number(body.requestedAddition) || 1);
-
-  if (action === 'create_product' || action === 'import_products') {
-    if (
-      limits.maxProducts !== null &&
-      productCount + addition > limits.maxProducts
-    ) {
-      return NextResponse.json(
-        {
-          allowed: false,
-          error: `Limite de ${limits.maxProducts} SKUs do plano ${limits.label} atingido. Faça upgrade em /precos para continuar.`,
-          limits,
-        },
-        { status: 403 }
-      );
-    }
-  }
-
-  if (action === 'export_report') {
-    if (
-      limits.maxExportsPerMonth !== null &&
-      exportsUsed >= limits.maxExportsPerMonth
-    ) {
-      return NextResponse.json(
-        {
-          allowed: false,
-          error: `Limite de ${limits.maxExportsPerMonth} exportações mensais do plano ${limits.label} atingido. Faça upgrade em /precos.`,
-          limits,
-        },
-        { status: 403 }
-      );
-    }
-  }
-
-  return NextResponse.json({ allowed: true, limits }, { status: 200 });
 }

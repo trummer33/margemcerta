@@ -1,189 +1,54 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getPlanEntitlements, type PlanTier } from '@/lib/plans';
-import {
-  BILLING_UNAVAILABLE_MESSAGE,
-  isBillingSandboxEnabled,
-} from '@/lib/server/billing-mode';
+import { BILLING_UNAVAILABLE_MESSAGE, isBillingSandboxEnabled } from '@/lib/server/billing-mode';
+import { resolveTenant } from '@/lib/server/tenant-auth';
 
-const BILLABLE_PLANS = new Set<PlanTier>(['essencial', 'pro', 'multi_loja']);
-
+const paidPlans = new Set(['essencial','pro','multi_loja']);
 export async function POST(request: Request) {
-  let body: {
-    plan?: string;
-    cycle?: 'monthly' | 'annual';
-    organizationId?: string | null;
-    email?: string | null;
-  };
-
   try {
-    body = await request.json();
+    const { plan, cycle, organizationId } = await request.json();
+    if (!paidPlans.has(plan) || !['monthly','annual'].includes(cycle)) return NextResponse.json({error:'Plano ou período inválido.'},{status:400});
+    const tenant = await resolveTenant(request, organizationId, true);
+    const mpToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
+    const test = process.env.MERCADOPAGO_TEST_MODE === 'true';
+    const isProduction = process.env.VERCEL_ENV === 'production' || (!process.env.VERCEL_ENV && process.env.NODE_ENV === 'production');
+    const amount = getPlanEntitlements(plan as PlanTier).monthlyPriceBRL;
+    const amountBRL = cycle === 'annual' ? Math.round(amount * 0.8) * 12 : amount;
+    const expiresAt = new Date(Date.now()+45*60*1000).toISOString();
+    if (!mpToken || !process.env.MERCADOPAGO_WEBHOOK_SECRET || (test && isProduction) || (!test && process.env.BILLING_ENABLE_LIVE !== 'true')) {
+      if (isBillingSandboxEnabled() && !tenant) return NextResponse.json({mode:'sandbox',provider:'pix_sandbox',paymentId:'pix_sim_'+crypto.randomUUID(),amountBRL,qrCodeText:'SIMULACAO SEM VALOR',qrCodeBase64:null,expiresAt});
+      return NextResponse.json({error:BILLING_UNAVAILABLE_MESSAGE},{status:503});
+    }
+    if (!tenant || !tenant.user.email) return NextResponse.json({error:'Entre como proprietário da empresa.'},{status:401});
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+    if (!appUrl || !appUrl.startsWith('https://')) return NextResponse.json({error:'Endereço de pagamento não configurado.'},{status:503});
+    const id=crypto.randomUUID();
+    const {error:orderError}=await tenant.admin.from('billing_orders').insert({id,organization_id:tenant.organizationId,plan_tier:plan,cycle,amount_cents:Math.round(amountBRL*100),test_mode:test});
+    if (orderError) throw orderError;
+    const res=await fetch('https://api.mercadopago.com/v1/payments',{
+      method:'POST',
+      headers:{Authorization:'Bearer '+mpToken,'Content-Type':'application/json','X-Idempotency-Key':id},
+      body:JSON.stringify({transaction_amount:amountBRL,description:'MargemCerta - '+getPlanEntitlements(plan).label+' ('+cycle+')',payment_method_id:'pix',payer:{email:tenant.user.email},notification_url:new URL('/api/billing/pix/webhook',appUrl).toString(),external_reference:id,date_of_expiration:expiresAt}),
+    });
+    const data=await res.json();
+    const qr=data.point_of_interaction?.transaction_data;
+    if (!res.ok || !data.id || !qr?.qr_code) return NextResponse.json({error:'O Mercado Pago não conseguiu gerar o Pix.'},{status:502});
+    const {error}=await tenant.admin.from('billing_orders').update({provider_payment_id:String(data.id)}).eq('id',id).select('id').single();
+    if (error) throw error;
+    return NextResponse.json({mode:'live',provider:'mercadopago',paymentId:String(data.id),amountBRL,qrCodeText:qr.qr_code,qrCodeBase64:qr.qr_code_base64??null,expiresAt,testMode:test});
   } catch {
-    return NextResponse.json(
-      { error: 'Dados de pagamento Pix inválidos.' },
-      { status: 400 }
-    );
+    return NextResponse.json({error:'Não foi possível iniciar o pagamento. Tente novamente.'},{status:503});
   }
+}
 
-  const plan = body.plan as PlanTier;
-  const cycle = body.cycle === 'monthly' ? 'monthly' : 'annual';
-
-  if (!BILLABLE_PLANS.has(plan)) {
-    return NextResponse.json(
-      { error: 'Plano selecionado inválido.' },
-      { status: 400 }
-    );
-  }
-
-  const entitlement = getPlanEntitlements(plan);
-  const amountBRL =
-    cycle === 'annual'
-      ? Math.round(entitlement.monthlyPriceBRL * 0.8) * 12
-      : entitlement.monthlyPriceBRL;
-  const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
-  const payerEmail =
-    body.email && !body.email.startsWith('demo@')
-      ? body.email
-      : 'financeiro@margemcerta.com.br';
-
-  // 1. Mercado Pago Pix (when MERCADOPAGO_ACCESS_TOKEN is configured)
-  const mpToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
-  if (mpToken) {
-    try {
-      const forwardedProto = request.headers
-        .get('x-forwarded-proto')
-        ?.split(',')[0]
-        ?.trim();
-      const forwardedHost = request.headers
-        .get('x-forwarded-host')
-        ?.split(',')[0]
-        ?.trim();
-      const publicOrigin =
-        process.env.NEXT_PUBLIC_APP_URL ||
-        (forwardedProto && forwardedHost
-          ? `${forwardedProto}://${forwardedHost}`
-          : request.url);
-      const mpNotificationUrl = publicOrigin.startsWith('https://')
-        ? new URL('/api/billing/pix/webhook', publicOrigin).toString()
-        : undefined;
-
-      const idempotencyKey = `mc-pix-${body.organizationId || 'anon'}-${plan}-${Date.now()}`;
-      const res = await fetch('https://api.mercadopago.com/v1/payments', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${mpToken}`,
-          'Content-Type': 'application/json',
-          'X-Idempotency-Key': idempotencyKey,
-        },
-        body: JSON.stringify({
-          transaction_amount: amountBRL,
-          description: `MargemCerta — Plano ${entitlement.label} (${cycle === 'annual' ? 'Anual' : 'Mensal'})`,
-          payment_method_id: 'pix',
-          payer: { email: payerEmail },
-          // Mercado Pago avisa este endereço quando o Pix for pago (só https).
-          ...(mpNotificationUrl ? { notification_url: mpNotificationUrl } : {}),
-          external_reference: JSON.stringify({
-            organization_id: body.organizationId ?? null,
-            plan_tier: plan,
-          }),
-        }),
-      });
-
-      const data = (await res.json()) as {
-        id?: string | number;
-        point_of_interaction?: {
-          transaction_data?: {
-            qr_code?: string;
-            qr_code_base64?: string;
-          };
-        };
-        message?: string;
-      };
-
-      const qrCode = data.point_of_interaction?.transaction_data?.qr_code;
-      if (res.ok && data.id && qrCode) {
-        return NextResponse.json({
-          mode: 'live',
-          provider: 'mercadopago',
-          paymentId: String(data.id),
-          amountBRL,
-          qrCodeText: qrCode,
-          qrCodeBase64:
-            data.point_of_interaction?.transaction_data?.qr_code_base64 ?? null,
-          expiresAt,
-        });
-      }
-    } catch {
-      // Fall through to Asaas or safe sandbox fallback
-    }
-  }
-
-  // 2. Asaas Pix (when ASAAS_API_KEY is configured)
-  const asaasKey = process.env.ASAAS_API_KEY;
-  if (asaasKey) {
-    try {
-      const asaasBase =
-        process.env.ASAAS_BASE_URL || 'https://api.asaas.com/v3';
-      const dueDate = new Date().toISOString().slice(0, 10);
-      const res = await fetch(`${asaasBase}/payments`, {
-        method: 'POST',
-        headers: {
-          access_token: asaasKey,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          billingType: 'PIX',
-          value: amountBRL,
-          dueDate,
-          description: `MargemCerta — Plano ${entitlement.label}`,
-          externalReference: `${body.organizationId || 'demo'}:${plan}`,
-        }),
-      });
-
-      const data = (await res.json()) as { id?: string; invoiceUrl?: string };
-      if (res.ok && data.id) {
-        const qrRes = await fetch(`${asaasBase}/payments/${data.id}/pixQrCode`, {
-          headers: { access_token: asaasKey },
-        });
-        const qrData = (await qrRes.json()) as {
-          payload?: string;
-          encodedImage?: string;
-        };
-        if (qrRes.ok && qrData.payload) {
-          return NextResponse.json({
-            mode: 'live',
-            provider: 'asaas',
-            paymentId: data.id,
-            amountBRL,
-            qrCodeText: qrData.payload,
-            qrCodeBase64: qrData.encodedImage ?? null,
-            expiresAt,
-          });
-        }
-      }
-    } catch {
-      // Fall through to safe sandbox fallback
-    }
-  }
-
-  // 3. Sandbox Pix (somente desenvolvimento / BILLING_SANDBOX=true)
-  if (!isBillingSandboxEnabled()) {
-    return NextResponse.json(
-      { error: BILLING_UNAVAILABLE_MESSAGE },
-      { status: 503 }
-    );
-  }
-  const paymentId = `pix_sim_${crypto.randomBytes(8).toString('hex')}`;
-  const amountStr = amountBRL.toFixed(2);
-  const qrCodeText = `00020126580014BR.GOV.BCB.PIX0136margemcerta-pix-${paymentId}52040000530398654${String(amountStr.length).padStart(2, '0')}${amountStr}5802BR5911MARGEMCERTA6009SAO PAULO62070503***6304A1B2`;
-
-  return NextResponse.json({
-    mode: 'sandbox',
-    provider: 'pix_sandbox',
-    paymentId,
-    amountBRL,
-    qrCodeText,
-    qrCodeBase64: null,
-    expiresAt,
-  });
+export async function GET(request: Request) {
+  const params=new URL(request.url).searchParams;
+  const tenant=await resolveTenant(request,params.get('organizationId'));
+  if (!tenant) return NextResponse.json({error:'Sessão inválida.'},{status:401});
+  const id=params.get('paymentId');
+  if (!id || !/^\d+$/.test(id)) return NextResponse.json({error:'Pagamento inválido.'},{status:400});
+  const {data,error}=await tenant.admin.from('billing_orders').select('paid_at,test_mode').eq('provider_payment_id',id).eq('organization_id',tenant.organizationId).maybeSingle();
+  if (error || !data) return NextResponse.json({error:'Pagamento não localizado.'},{status:404});
+  return NextResponse.json({paid:Boolean(data.paid_at),testMode:data.test_mode});
 }

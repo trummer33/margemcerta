@@ -1,3 +1,4 @@
+import { resolveTenant } from '@/lib/server/tenant-auth';
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import {
@@ -37,7 +38,6 @@ export async function POST(request: Request) {
 
   const entitlement = getPlanEntitlements(plan);
   const origin =
-    request.headers.get('origin') ||
     process.env.NEXT_PUBLIC_APP_URL ||
     'https://margemcerta-657518661246.us-east1.run.app';
 
@@ -47,9 +47,12 @@ export async function POST(request: Request) {
       : entitlement.monthlyPriceBRL) * 100
   );
 
-  const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
+  // Stripe stays unavailable until its subscription reconciliation is separately validated.
+  const stripeSecretKey = process.env.BILLING_ENABLE_STRIPE === 'true' ? process.env.STRIPE_SECRET_KEY : undefined;
 
   if (stripeSecretKey) {
+    const tenant = await resolveTenant(request, body.organizationId, true);
+    if (!tenant) return NextResponse.json({error:'Entre como proprietário da empresa.'},{status:401});
     try {
       const form = new URLSearchParams();
       form.set('mode', 'subscription');
@@ -77,8 +80,8 @@ export async function POST(request: Request) {
         form.set('metadata[organization_id]', body.organizationId);
       }
       form.set('metadata[plan_tier]', plan);
-      if (body.email && !body.email.startsWith('demo@')) {
-        form.set('customer_email', body.email);
+      if (tenant.user.email) {
+        form.set('customer_email', tenant.user.email);
       }
 
       const stripeRes = await fetch(

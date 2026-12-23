@@ -163,8 +163,8 @@ function PrecosContent() {
           .catch(() => {});
       } else if (sessionId && !sessionId.startsWith('cs_sim_')) {
         addToast({
-          type: 'success',
-          title: 'Pagamento recebido!',
+          type: 'info',
+          title: 'Aguardando confirmação do pagamento',
           description:
             'Seu plano será atualizado automaticamente assim que o provedor confirmar a transação.',
         });
@@ -192,21 +192,22 @@ function PrecosContent() {
     if (!pixData || pixData.mode !== 'live') return;
     let active = true;
     const interval = setInterval(async () => {
-      const updatedTier = await refreshOrganizationPlan();
-      if (active && updatedTier === pixData.plan) {
-        addToast({
-          type: 'success',
-          title: 'Pix confirmado!',
-          description: 'Seu novo plano já está ativo na sua conta.',
-        });
+      const params=new URLSearchParams({organizationId:organization?.id??'',paymentId:pixData.paymentId});
+      try {
+        const res=await fetch('/api/billing/pix?'+params.toString(),{cache:'no-store'});
+        const status=await res.json();
+        if (!active || !res.ok || !status.paid) return;
+        await refreshOrganizationPlan();
+        addToast({type:'success',title:status.testMode?'Pagamento de teste confirmado':'Pagamento confirmado!',description:status.testMode?'Nenhum plano real foi alterado.':'Pagamento registrado no servidor.'});
         setPixData(null);
-      }
+      } catch { /* Retry on the next poll. */ }
+
     }, 4000);
     return () => {
       active = false;
       clearInterval(interval);
     };
-  }, [pixData, refreshOrganizationPlan, addToast]);
+  }, [pixData, refreshOrganizationPlan, addToast, organization?.id]);
 
   const handleStartCheckout = async (planId: PlanTier) => {
     setLoadingPlan(planId);
@@ -325,7 +326,7 @@ function PrecosContent() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          stripeCustomerId: organization?.stripe_customer_id ?? null,
+          organizationId: organization?.id ?? null,
         }),
       });
       const data = (await res.json()) as { url?: string; mode?: string };

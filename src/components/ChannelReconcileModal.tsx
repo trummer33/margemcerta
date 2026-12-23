@@ -77,7 +77,10 @@ export function ChannelReconcileModal({
       return;
     }
     setResult(rec);
-    await saveReconciliation(rec);
+    if (!(await saveReconciliation(rec))) {
+      setErrorMsg("A análise foi calculada, mas não pôde ser salva.");
+      return;
+    }
     addToast({
       type: Math.abs(rec.divergencePct) >= 0.5 ? 'warning' : 'success',
       title: `Reconciliação ${matchedChannel?.name || preset.label} concluída`,

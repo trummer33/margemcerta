@@ -5,10 +5,8 @@
  * vez de "ativar" plano sem receber.
  */
 export function isBillingSandboxEnabled(): boolean {
-  return (
-    process.env.BILLING_SANDBOX === 'true' ||
-    process.env.NODE_ENV !== 'production'
-  );
+  return process.env.NODE_ENV !== 'production' && process.env.BILLING_SANDBOX === 'true';
+
 }
 
 export const BILLING_UNAVAILABLE_MESSAGE =

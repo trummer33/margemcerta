@@ -1,61 +1,12 @@
-import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import {
-  SESSION_COOKIE_NAME,
-  getTenantForSession,
-  verifySessionToken,
-} from '@/lib/server/auth-store';
-import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
+import { resolveTenant } from '@/lib/server/tenant-auth';
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const organizationId = searchParams.get('organizationId')?.trim() || null;
-
-  const supabase = createSupabaseAdminClient();
-  if (
-    supabase &&
-    organizationId &&
-    /^[0-9a-f-]{36}$/i.test(organizationId) &&
-    organizationId !== '00000000-0000-0000-0000-000000000001'
-  ) {
-    try {
-      const { data } = await supabase
-        .from('organizations')
-        .select('plan_tier, subscription_status')
-        .eq('id', organizationId)
-        .maybeSingle();
-
-      if (data?.plan_tier) {
-        return NextResponse.json(
-          {
-            planTier: data.plan_tier,
-            subscriptionStatus: data.subscription_status || 'active',
-          },
-          { status: 200 }
-        );
-      }
-    } catch {
-      // Fall through to local session check
-    }
-  }
-
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const session = verifySessionToken(token);
-  if (session) {
-    const data = getTenantForSession(session);
-    return NextResponse.json(
-      {
-        planTier: data.tenant.organization.plan_tier || 'essencial',
-        subscriptionStatus:
-          data.tenant.organization.subscription_status || 'active',
-      },
-      { status: 200 }
-    );
-  }
-
-  return NextResponse.json(
-    { planTier: null, subscriptionStatus: null },
-    { status: 200 }
-  );
+  const organizationId=new URL(request.url).searchParams.get('organizationId');
+  const tenant=await resolveTenant(request,organizationId);
+  if (!tenant) return NextResponse.json({error:'Sessão ou empresa inválida.'},{status:401});
+  const {data,error}=await tenant.admin.from('organizations').select('plan_tier,subscription_status,current_period_end').eq('id',tenant.organizationId).single();
+  if (error || !data) return NextResponse.json({error:'Plano indisponível.'},{status:503});
+  const expired = data.current_period_end && Date.parse(data.current_period_end)<=Date.now();
+  return NextResponse.json({planTier:data.subscription_status==='active'&&!expired?data.plan_tier:'demo',subscriptionStatus:expired?'inactive':data.subscription_status,currentPeriodEnd:data.current_period_end});
 }

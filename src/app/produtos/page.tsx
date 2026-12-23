@@ -294,12 +294,13 @@ function ProdutosContent() {
 
     setEditingPriceId(null);
     setInlineError(null);
-    await updateProduct(
+    const saved = await updateProduct(
       product.id,
       { selling_price: Number(parsed.toFixed(2)) },
       'Edição inline de preço'
     );
 
+    if (!saved) { setEditingPriceId(product.id); return; }
     if (preview.netProfit < 0) {
       addToast({
         type: 'warning',
@@ -378,13 +379,14 @@ function ProdutosContent() {
     };
 
     if (editingProduct) {
-      await updateProduct(
+      const saved = await updateProduct(
         editingProduct.id,
         payload,
         'Edição de ficha técnica'
       );
+      if (!saved) return;
     } else {
-      await addProduct(payload);
+      if (!(await addProduct(payload))) return;
     }
     setModalOpen(false);
   };

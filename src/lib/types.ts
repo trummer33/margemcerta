@@ -17,6 +17,7 @@ export interface Organization {
   onboarding_completed: boolean;
   plan_tier?: PlanTier;
   subscription_status?: SubscriptionStatus;
+  current_period_end?: string | null;
   stripe_customer_id?: string | null;
   exports_used_this_month?: number;
 }

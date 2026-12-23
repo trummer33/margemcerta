@@ -78,7 +78,7 @@ interface AppContextValue {
   products: Product[];
   priceAdjustments: PriceAdjustmentLog[];
   reconciliations: ReconciliationResult[];
-  saveReconciliation: (item: ReconciliationResult) => Promise<void>;
+  saveReconciliation: (item: ReconciliationResult) => Promise<boolean>;
   demoExportsUsed: number;
   demoLimits: typeof DEMO_LIMITS;
   trackExport: () => Promise<boolean>;
@@ -130,7 +130,7 @@ interface AppContextValue {
     id: string,
     patch: Partial<Product>,
     adjustmentReason?: string
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   bulkUpdateProducts: (
     updates: Array<{ id: string; patch: Partial<Product> }>,
     reason?: string
@@ -192,7 +192,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     useState<CommercialLead['plan_interest']>('pro');
 
   const activePlanTier: PlanTier =
-    organization?.plan_tier ?? (isDemoMode ? 'demo' : 'essencial');
+    isDemoMode ? organization?.plan_tier ?? 'demo' : organization?.subscription_status === 'active' && (!organization.current_period_end || Date.parse(organization.current_period_end) > Date.now()) ? organization.plan_tier ?? 'demo' : 'demo';
   const planLimits = useMemo(
     () => getPlanEntitlements(activePlanTier),
     [activePlanTier]
@@ -401,6 +401,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               normalizedOrgs.find((o) => o.id === boot.activeOrgId) ??
               normalizedOrgs[0] ??
               null;
+            if (!current) throw new Error("Empresa não encontrada.");
             if (current) {
               setOrganization(current);
               setDemoExportsUsed(Number(current.exports_used_this_month || 0));
@@ -464,22 +465,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             return;
           }
 
-          // Fallback resiliente: mantém a operação utilizável com canais padrão se o banco recusar
-          const fallbackOrg: Organization = {
-            id: `local-${userId}`,
-            name: 'Minha Empresa',
-            business_type: 'delivery',
-            tax_regime: 'simples_nacional',
-            default_tax_rate: 6.0,
-            include_fixed_cost_allocation: false,
-            monthly_sales_estimate: 400,
-            onboarding_completed: true,
-            plan_tier: 'essencial',
-            subscription_status: 'active',
-          };
-          setOrganization((prev) => prev ?? fallbackOrg);
-          setChannels((prev) => (prev.length > 0 ? prev : DEMO_CHANNELS));
-          return;
+          throw new Error('Não foi possível carregar sua empresa. Recarregue a página.');
         }
 
         const orgIds = memberships
@@ -530,6 +516,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               .limit(10),
           ]);
 
+        const loadError = [allOrgsRes, chRes, fcRes, prodRes, adjRes, recRes].find((r) => r.error)?.error;
+        if (loadError) throw loadError;
+        if (!allOrgsRes.data?.length) throw new Error("Empresa não encontrada.");
         if (allOrgsRes.data && allOrgsRes.data.length > 0) {
           const normalizedOrgs: Organization[] = allOrgsRes.data.map((o) => ({
             ...o,
@@ -615,6 +604,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           );
         }
       } catch (err) {
+        setOrganization(null); setOrganizations([]); setProducts([]); setChannels([]);
+        setFixedCosts([]); setPriceAdjustments([]); setReconciliations([]);
         addToast({
           type: 'error',
           title: 'Falha ao sincronizar dados',
@@ -749,126 +740,54 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     persistDemoState,
   ]);
 
-  // Backend entitlement enforcement helper
-  const checkBackendEntitlement = useCallback(
-    async (
-      action: 'create_product' | 'import_products' | 'export_report',
-      requestedAddition = 1
-    ): Promise<boolean> => {
-      try {
-        const res = await fetch('/api/entitlements/check', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action,
-            organizationId: organization?.id ?? null,
-            planTier: activePlanTier,
-            currentProductCount: products.length,
-            requestedAddition,
-            currentExportsUsed: demoExportsUsed,
-          }),
-        });
-
-        const data = (await res.json()) as {
-          allowed?: boolean;
-          error?: string;
-        };
-
-        if (!res.ok || !data.allowed) {
-          addToast({
-            type: 'warning',
-            title: 'Limite do plano atingido',
-            description:
-              data.error ||
-              'Faça upgrade do seu plano em /precos para liberar mais recursos.',
-          });
-          openLeadModal('pro');
-          return false;
-        }
-        return true;
-      } catch {
-        // Fallback client-side check if offline
-        if (
-          (action === 'create_product' || action === 'import_products') &&
-          planLimits.maxProducts !== null &&
-          products.length + requestedAddition > planLimits.maxProducts
-        ) {
-          openLeadModal('pro');
-          return false;
-        }
-        if (
-          action === 'export_report' &&
-          planLimits.maxExportsPerMonth !== null &&
-          demoExportsUsed >= planLimits.maxExportsPerMonth
-        ) {
-          openLeadModal('pro');
-          return false;
-        }
-        return true;
-      }
-    },
-    [
-      activePlanTier,
-      addToast,
-      demoExportsUsed,
-      openLeadModal,
-      organization?.id,
-      planLimits.maxExportsPerMonth,
-      planLimits.maxProducts,
-      products.length,
-    ]
-  );
-
-  const trackExport = useCallback(async (): Promise<boolean> => {
-    const allowed = await checkBackendEntitlement('export_report');
-    if (!allowed) return false;
-
-    const nextCount = demoExportsUsed + 1;
-    setDemoExportsUsed(nextCount);
-
-    if (!isDemoMode && organization) {
-      const supabase = createSupabaseBrowserClient();
-      if (supabase) {
-        try {
-          await supabase
-            .from('organizations')
-            .update({ exports_used_this_month: nextCount })
-            .eq('id', organization.id);
-        } catch {
-          // Non-blocking export counter sync
-        }
-      }
+  // Real organizations must use the server, never client-supplied plan/counts.
+  const checkBackendEntitlement = useCallback(async (
+    action: 'create_product' | 'import_products' | 'export_report', requestedAddition = 1
+  ): Promise<boolean> => {
+    if (isDemoMode) {
+      const allowed = action === 'export_report'
+        ? planLimits.maxExportsPerMonth === null || demoExportsUsed < planLimits.maxExportsPerMonth
+        : planLimits.maxProducts === null || products.length + requestedAddition <= planLimits.maxProducts;
+      if (!allowed) openLeadModal('pro');
+      return allowed;
     }
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const session = (await supabase?.auth.getSession())?.data.session;
+      if (!organization || !session) throw new Error('Sessão indisponível.');
+      const res = await fetch('/api/entitlements/check', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json', Authorization: 'Bearer ' + session.access_token},
+        body: JSON.stringify({action, organizationId: organization.id, requestedAddition}),
+      });
+      const result = await res.json();
+      if (!res.ok || !result.allowed) {
+        addToast({type:res.status === 403 ? 'warning' : 'error', title:'Não foi possível autorizar a operação', description:result.error});
+        if (res.status === 403) openLeadModal('pro');
+        return false;
+      }
+      if (action === 'export_report') setDemoExportsUsed(Number(result.exportsUsed));
+      return true;
+    } catch {
+      addToast({type:'error', title:'Não foi possível verificar seu plano. Tente novamente.'});
+      return false;
+    }
+  }, [isDemoMode, organization, planLimits, products.length, demoExportsUsed, addToast, openLeadModal]);
+  const trackExport = useCallback(async (): Promise<boolean> => {
+    if (!(await checkBackendEntitlement('export_report'))) return false;
+    if (isDemoMode) setDemoExportsUsed((prev) => prev + 1);
     return true;
-  }, [checkBackendEntitlement, demoExportsUsed, isDemoMode, organization]);
+  }, [checkBackendEntitlement, isDemoMode]);
 
   const activatePlan = useCallback(
     async (tier: PlanTier) => {
-      if (!organization) return;
+      if (!organization || !isDemoMode) return;
       const updated: Organization = {
         ...organization,
         plan_tier: tier,
         subscription_status: tier === 'demo' ? 'inactive' : 'active',
       };
       setOrganization(updated);
-
-      if (!isDemoMode) {
-        const supabase = createSupabaseBrowserClient();
-        if (supabase) {
-          try {
-            await supabase
-              .from('organizations')
-              .update({
-                plan_tier: tier,
-                subscription_status: tier === 'demo' ? 'inactive' : 'active',
-                updated_at: new Date().toISOString(),
-              })
-              .eq('id', organization.id);
-          } catch {
-            // Handled via webhook sync as well
-          }
-        }
-      }
 
       addToast({
         type: 'success',
@@ -881,16 +800,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const saveReconciliation = useCallback(
     async (item: ReconciliationResult) => {
-      setReconciliations((prev) => {
-        const filtered = prev.filter((r) => r.presetId !== item.presetId);
-        return [item, ...filtered];
-      });
-
       if (!isDemoMode && organization) {
         const supabase = createSupabaseBrowserClient();
         if (supabase) {
           try {
-            await supabase.from('channel_reconciliations').insert({
+            const { error } = await supabase.from('channel_reconciliations').insert({
               organization_id: organization.id,
               preset_id: item.presetId,
               channel_name: item.channelName,
@@ -900,13 +814,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               monthly_impact_brl: item.monthlyImpactBRL,
               rows_analyzed: item.rowsAnalyzed,
             });
-          } catch {
-            // Keep local reconciliation alert visible
+            if (error) throw error;
+          } catch (err) {
+            addToast({type:'error', title:'Erro ao salvar reconciliação', description:formatSupabaseError(err)});
+            return false;
           }
         }
       }
+      setReconciliations((prev) => {
+        const filtered = prev.filter((r) => r.presetId !== item.presetId);
+        return [item, ...filtered];
+      });
+      return true;
     },
-    [isDemoMode, organization]
+    [addToast, isDemoMode, organization]
   );
 
   const submitCommercialLead = useCallback(
@@ -1275,16 +1196,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   > => {
     if (!organization) return null;
     try {
+      const client = createSupabaseBrowserClient();
+      const session = (await client?.auth.getSession())?.data.session;
       const res = await fetch(
         `/api/billing/status?organizationId=${encodeURIComponent(organization.id)}`,
-        { cache: 'no-store' }
+        { cache: 'no-store', headers: session ? {Authorization:'Bearer '+session.access_token} : {} }
       );
       if (!res.ok) return null;
       const data = (await res.json()) as {
         planTier?: PlanTier | null;
         subscriptionStatus?: Organization['subscription_status'] | null;
+        currentPeriodEnd?: string | null;
       };
-      if (data.planTier && data.planTier !== organization.plan_tier) {
+      if (data.planTier && (data.planTier !== organization.plan_tier || data.subscriptionStatus !== organization.subscription_status || data.currentPeriodEnd !== organization.current_period_end)) {
         setOrganization((prev) =>
           prev
             ? {
@@ -1292,6 +1216,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 plan_tier: data.planTier!,
                 subscription_status:
                   data.subscriptionStatus || prev.subscription_status,
+                current_period_end: data.currentPeriodEnd ?? null,
               }
             : prev
         );
@@ -1425,8 +1350,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (patch: Partial<Organization>) => {
       if (!organization) return;
       const updated = { ...organization, ...patch };
-      setOrganization(updated);
-
       if (!isDemoMode) {
         const supabase = createSupabaseBrowserClient();
         if (supabase) {
@@ -1434,7 +1357,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             const { error } = await supabase
               .from('organizations')
               .update({ ...patch, updated_at: new Date().toISOString() })
-              .eq('id', organization.id);
+              .eq('id', organization.id).select('id').single();
             if (error) {
               addToast({
                 type: 'error',
@@ -1453,6 +1376,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         }
       }
+      setOrganization(updated);
+
       addToast({ type: 'success', title: 'Configurações atualizadas' });
     },
     [addToast, isDemoMode, organization]
@@ -1531,9 +1456,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!allowed) return null;
 
       if (
-        isDemoMode ||
-        !supabaseEnabled ||
-        organization.id.startsWith('local-')
+        isDemoMode || !supabaseEnabled
       ) {
         const created: Product = {
           ...input,
@@ -1608,6 +1531,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (id: string, patch: Partial<Product>, adjustmentReason?: string) => {
       const existing = products.find((p) => p.id === id);
 
+      if (!isDemoMode) {
+        const supabase = createSupabaseBrowserClient();
+        if (supabase) {
+          try {
+            const { error } = await supabase
+              .from('products')
+              .update({ ...patch, updated_at: new Date().toISOString() })
+              .eq('id', id).select('id').single();
+            if (error) {
+              addToast({
+                type: 'error',
+                title: 'Erro ao atualizar produto',
+                description: formatSupabaseError(error),
+              });
+              return false;
+            }
+          } catch (err) {
+            addToast({
+              type: 'error',
+              title: 'Erro de conexão',
+              description: formatSupabaseError(err),
+            });
+            return false;
+          }
+        }
+      }
       setProducts((prev) =>
         prev.map((p) =>
           p.id === id
@@ -1632,119 +1581,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ]);
       }
 
-      if (!isDemoMode) {
-        const supabase = createSupabaseBrowserClient();
-        if (supabase) {
-          try {
-            const { error } = await supabase
-              .from('products')
-              .update({ ...patch, updated_at: new Date().toISOString() })
-              .eq('id', id);
-            if (error) {
-              addToast({
-                type: 'error',
-                title: 'Erro ao atualizar produto',
-                description: formatSupabaseError(error),
-              });
-              return;
-            }
-          } catch (err) {
-            addToast({
-              type: 'error',
-              title: 'Erro de conexão',
-              description: formatSupabaseError(err),
-            });
-            return;
-          }
-        }
-      }
       addToast({ type: 'success', title: 'Produto atualizado' });
+      return true;
     },
     [addToast, isDemoMode, products, recordPriceAdjustments]
   );
 
   const bulkUpdateProducts = useCallback(
-    async (
-      updates: Array<{ id: string; patch: Partial<Product> }>,
-      reason = 'Aplicar Preço Sugerido em Lote'
-    ): Promise<number> => {
-      if (updates.length === 0) return 0;
-      const now = new Date().toISOString();
-      const map = new Map(updates.map((u) => [u.id, u.patch]));
-
-      const adjustmentEntries: Array<{
-        product_id: string;
-        product_name: string;
-        previous_price: number;
-        new_price: number;
-        reason: string;
-      }> = [];
-
-      products.forEach((p) => {
-        const patch = map.get(p.id);
-        if (
-          patch &&
-          typeof patch.selling_price === 'number' &&
-          Math.abs(patch.selling_price - p.selling_price) >= 0.01
-        ) {
-          adjustmentEntries.push({
-            product_id: p.id,
-            product_name: p.name,
-            previous_price: p.selling_price,
-            new_price: patch.selling_price,
-            reason,
-          });
-        }
-      });
-
-      setProducts((prev) =>
-        prev.map((p) => {
-          const patch = map.get(p.id);
-          return patch ? { ...p, ...patch, updated_at: now } : p;
-        })
-      );
-
-      if (!isDemoMode) {
-        const supabase = createSupabaseBrowserClient();
-        if (supabase) {
-          try {
-            await Promise.all(
-              updates.map(({ id, patch }) =>
-                supabase
-                  .from('products')
-                  .update({ ...patch, updated_at: now })
-                  .eq('id', id)
-              )
-            );
-          } catch (err) {
-            addToast({
-              type: 'error',
-              title: 'Erro ao salvar reajuste em lote',
-              description: formatSupabaseError(err),
-            });
-          }
-        }
+    async (updates: Array<{ id: string; patch: Partial<Product> }>, reason = 'Aplicar preço sugerido em lote'): Promise<number> => {
+      let completed = 0;
+      for (const {id, patch} of updates) {
+        if (await updateProduct(id, patch, reason)) completed++;
       }
-
-      if (adjustmentEntries.length > 0) {
-        await recordPriceAdjustments(adjustmentEntries);
-      }
-
-      addToast({
-        type: 'success',
-        title: `${updates.length} ${updates.length === 1 ? 'preço atualizado' : 'preços atualizados'} em lote`,
-        description: 'Reajuste registrado no histórico de auditoria.',
-      });
-      return updates.length;
-    },
-    [addToast, isDemoMode, products, recordPriceAdjustments]
+      return completed;
+    }, [updateProduct]
   );
 
   const deleteProduct = useCallback(
     async (id: string) => {
       const target = products.find((p) => p.id === id);
-      setProducts((prev) => prev.filter((p) => p.id !== id));
-
       if (!isDemoMode) {
         const supabase = createSupabaseBrowserClient();
         if (supabase) {
@@ -1752,7 +1607,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             const { error } = await supabase
               .from('products')
               .delete()
-              .eq('id', id);
+              .eq('id', id).select('id').single();
             if (error) {
               addToast({
                 type: 'error',
@@ -1771,6 +1626,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         }
       }
+      setProducts((prev) => prev.filter((p) => p.id !== id));
+
       addToast({
         type: 'success',
         title: 'Produto excluído',
@@ -1795,9 +1652,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!allowed) return 0;
 
       if (
-        isDemoMode ||
-        !supabaseEnabled ||
-        organization.id.startsWith('local-')
+        isDemoMode || !supabaseEnabled
       ) {
         const created = items.map((item) => ({
           ...item,
@@ -1876,9 +1731,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!organization) return;
 
       if (
-        isDemoMode ||
-        !supabaseEnabled ||
-        organization.id.startsWith('local-')
+        isDemoMode || !supabaseEnabled
       ) {
         const created: SalesChannel = {
           ...input,
@@ -1940,9 +1793,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updateChannel = useCallback(
     async (id: string, patch: Partial<SalesChannel>) => {
-      setChannels((prev) =>
-        prev.map((c) => (c.id === id ? { ...c, ...patch } : c))
-      );
       if (!isDemoMode) {
         const supabase = createSupabaseBrowserClient();
         if (supabase) {
@@ -1950,7 +1800,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             const { error } = await supabase
               .from('sales_channels')
               .update(patch)
-              .eq('id', id);
+              .eq('id', id).select('id').single();
             if (error) {
               addToast({
                 type: 'error',
@@ -1969,6 +1819,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         }
       }
+      setChannels((prev) =>
+        prev.map((c) => (c.id === id ? { ...c, ...patch } : c))
+      );
       addToast({ type: 'success', title: 'Preset de canal atualizado' });
     },
     [addToast, isDemoMode]
@@ -1976,7 +1829,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deleteChannel = useCallback(
     async (id: string) => {
-      setChannels((prev) => prev.filter((c) => c.id !== id));
       if (!isDemoMode) {
         const supabase = createSupabaseBrowserClient();
         if (supabase) {
@@ -1984,7 +1836,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             const { error } = await supabase
               .from('sales_channels')
               .delete()
-              .eq('id', id);
+              .eq('id', id).select('id').single();
             if (error) {
               addToast({
                 type: 'error',
@@ -2003,6 +1855,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         }
       }
+      setChannels((prev) => prev.filter((c) => c.id !== id));
       addToast({ type: 'success', title: 'Canal removido' });
     },
     [addToast, isDemoMode]
@@ -2013,9 +1866,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!organization) return;
 
       if (
-        isDemoMode ||
-        !supabaseEnabled ||
-        organization.id.startsWith('local-')
+        isDemoMode || !supabaseEnabled
       ) {
         const created: FixedCost = {
           ...input,
@@ -2071,9 +1922,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updateFixedCost = useCallback(
     async (id: string, patch: Partial<FixedCost>) => {
-      setFixedCosts((prev) =>
-        prev.map((fc) => (fc.id === id ? { ...fc, ...patch } : fc))
-      );
       if (!isDemoMode) {
         const supabase = createSupabaseBrowserClient();
         if (supabase) {
@@ -2081,7 +1929,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             const { error } = await supabase
               .from('fixed_costs')
               .update(patch)
-              .eq('id', id);
+              .eq('id', id).select('id').single();
             if (error) {
               addToast({
                 type: 'error',
@@ -2100,6 +1948,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         }
       }
+      setFixedCosts((prev) =>
+        prev.map((fc) => (fc.id === id ? { ...fc, ...patch } : fc))
+      );
       addToast({ type: 'success', title: 'Custo fixo atualizado' });
     },
     [addToast, isDemoMode]
@@ -2107,7 +1958,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deleteFixedCost = useCallback(
     async (id: string) => {
-      setFixedCosts((prev) => prev.filter((fc) => fc.id !== id));
       if (!isDemoMode) {
         const supabase = createSupabaseBrowserClient();
         if (supabase) {
@@ -2115,7 +1965,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             const { error } = await supabase
               .from('fixed_costs')
               .delete()
-              .eq('id', id);
+              .eq('id', id).select('id').single();
             if (error) {
               addToast({
                 type: 'error',
@@ -2134,6 +1984,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         }
       }
+      setFixedCosts((prev) => prev.filter((fc) => fc.id !== id));
       addToast({ type: 'success', title: 'Custo fixo excluído' });
     },
     [addToast, isDemoMode]

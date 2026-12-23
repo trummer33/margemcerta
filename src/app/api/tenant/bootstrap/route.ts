@@ -43,11 +43,12 @@ export async function GET(request: Request) {
   const preferredOrgId = searchParams.get('organizationId')?.trim() || null;
 
   try {
-    const { data: memberships } = await supabaseAdmin
+    const { data: memberships, error: membershipError } = await supabaseAdmin
       .from('organization_members')
       .select('organization_id')
       .eq('user_id', user.id);
 
+    if (membershipError) throw membershipError;
     let orgIds = (memberships ?? [])
       .map((m) => m.organization_id as string)
       .filter(Boolean);
@@ -133,6 +134,8 @@ export async function GET(request: Request) {
           .limit(10),
       ]);
 
+    const readError = [allOrgsRes,chRes,fcRes,prodRes,adjRes,recRes].find(r => r.error)?.error;
+    if (readError) throw readError;
     // Sincroniza novos canais padrão (Amazon, Magalu, Shein, Rappi, 99Food, Nuvemshop) em contas antigas
     let channelsData = chRes.data ?? [];
     const existingSlugs = new Set(

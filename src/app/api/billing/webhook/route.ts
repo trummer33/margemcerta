@@ -23,7 +23,7 @@ function verifyStripeSignature(
       return [k?.trim(), v?.trim()];
     })
   );
-  if (!parts.t || !parts.v1) return false;
+  if (!parts.t || !parts.v1 || Math.abs(Date.now()/1000 - Number(parts.t)) > 300 || !Number.isFinite(Number(parts.t))) return false;
   const signedPayload = `${parts.t}.${payload}`;
   const expected = crypto
     .createHmac('sha256', secret)
@@ -41,10 +41,13 @@ function verifyStripeSignature(
 }
 
 export async function POST(request: Request) {
+  if (process.env.BILLING_ENABLE_STRIPE !== 'true') {
+    return NextResponse.json({received:isBillingSandboxEnabled()},{status:isBillingSandboxEnabled()?200:503});
+  }
   const rawBody = await request.text();
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
-  if (!webhookSecret && !isBillingSandboxEnabled()) {
+  if (!webhookSecret) {
     return NextResponse.json(
       { error: 'Webhook Stripe não configurado.' },
       { status: 503 }
