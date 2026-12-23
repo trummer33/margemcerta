@@ -32,3 +32,26 @@ test('parallel recovery rejects orders from a different tenant reference',async(
  const results=await Promise.all(Array.from({length:100},(_,i)=>Promise.resolve(matchesApprovedPix(verified,i%2?another:order))));
  expect(results.filter(Boolean).length).toBe(50);
 });
+
+import { pixProviderRequest } from '../src/lib/server/pix-reservation';
+const reservation={id:'00000000-0000-4000-8000-000000000003',provider_payment_id:null,expires_at:'2026-12-23T08:00:00Z'};
+test('100 concurrent attempts use the same provider idempotency key and exact body',async()=>{
+ const requests=await Promise.all(Array.from({length:100},()=>Promise.resolve(pixProviderRequest(reservation,'mock','https://example.test','owner@example.test','essencial','monthly',79))));
+ const keys=requests.map(([,init])=>init.headers['X-Idempotency-Key']);
+ const bodies=requests.map(([,init])=>init.body);
+ expect(new Set(keys).size).toBe(1);
+ expect(new Set(bodies).size).toBe(1);
+ expect(JSON.parse(bodies[0]).external_reference).toBe(reservation.id);
+ expect(JSON.parse(bodies[0]).date_of_expiration).toBe('2026-12-23T08:00:00.000Z');
+});
+test('a recorded provider payment is retrieved, never recreated',()=>{
+ const [url,init]=pixProviderRequest({...reservation,provider_payment_id:'12345'},'mock','https://example.test','owner@example.test','essencial','monthly',79);
+ expect(url).toEndWith('/12345');
+ expect(init.method).toBeUndefined();
+ expect(init.body).toBeUndefined();
+});
+test('separate reservations use distinct provider keys',()=>{
+ const [,a]=pixProviderRequest(reservation,'mock','https://example.test','owner@example.test','essencial','monthly',79);
+ const [,b]=pixProviderRequest({...reservation,id:'00000000-0000-4000-8000-000000000004'},'mock','https://example.test','other@example.test','essencial','monthly',79);
+ expect(a.headers['X-Idempotency-Key']).not.toBe(b.headers['X-Idempotency-Key']);
+});
