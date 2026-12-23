@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     if (since !== null && !watermark) return respond(null, 400);
     const db = createSupabaseAdminClient();
     if (!db) return respond(null, 503);
-    let query = db.from('commercial_leads').select('id', { count: 'exact', head: true });
+    let query = db.from('commercial_leads_admin').select('id', { count: 'exact', head: true }).is('archived_at', null);
     if (watermark) query = query.gt('created_at', watermark);
     const result = await query;
     if (result.error || result.count === null) return respond(null, 503);

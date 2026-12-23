@@ -147,3 +147,29 @@ test('commercial unread indicator hides zero and caps above nine', () => {
   expect(commercialBadge(10)).toBe('9+');
   expect(commercialBadge(100)).toBe('9+');
 });
+
+import { brazilianWhatsApp, commercialEmail, renderCommercialTemplate, sameOriginMutation, isCommercialAction, isCommercialLeadId } from '../src/lib/commercial-admin';
+test('commercial drafts validate Brazilian DDD, numbers and email before offering contact links', () => {
+  expect(brazilianWhatsApp('(67) 99999-1234')).toBe('5567999991234');
+  expect(brazilianWhatsApp('+55 (41) 3333-1234')).toBe('554133331234');
+  for (const phone of ['', '(00) 99999-1234', '99999-1234', '+1 212 555 1234', '++5567999991234', '(67) 199999999', '67a999991234']) expect(brazilianWhatsApp(phone)).toBeNull();
+  expect(commercialEmail('cliente+loja@example.com')).toBe('cliente+loja@example.com');
+  for (const email of ['', 'abc', 'cliente@example.com\nBcc:foo@example.com', 'cliente@example.com?bcc=outro@example.com']) expect(commercialEmail(email)).toBeNull();
+  expect(renderCommercialTemplate('Oi {nome}, {empresa} / {plano}', 'João', 'Loja', 'Pro')).toBe('Oi João, Loja / Pro');
+  expect(renderCommercialTemplate('Oi {nome}, {empresa}', '{empresa}', '')).toBe('Oi {empresa}, sua empresa');
+});
+test('commercial state accepts only valid action, UUID and an explicit same-origin JSON mutation', () => {
+  const resource = 'https://example.test/api/admin/commercial-state';
+  const req = (headers) => new Request(resource, { method: 'POST', headers });
+  expect(sameOriginMutation(req({origin:'https://example.test','content-type':'application/json','sec-fetch-site':'same-origin'}))).toBe(true);
+  for (const headers of [
+    {'content-type':'application/json'},
+    {origin:'https://evil.test','content-type':'application/json'},
+    {origin:'https://example.test','content-type':'application/json','sec-fetch-site':'cross-site'},
+    {origin:'https://example.test','content-type':'text/plain'},
+  ]) expect(sameOriginMutation(req(headers))).toBe(false);
+  for (const action of ['archive','restore','pending','responded']) expect(isCommercialAction(action)).toBe(true);
+  for (const action of ['delete','send',null,{},'Respondido']) expect(isCommercialAction(action)).toBe(false);
+  expect(isCommercialLeadId('00000000-0000-4000-8000-000000000001')).toBe(true);
+  expect(isCommercialLeadId('00000000-0000-4000-8000-000000000001,foo')).toBe(false);
+});
