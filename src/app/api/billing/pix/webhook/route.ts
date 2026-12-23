@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     const url=new URL(request.url);
     const secret=process.env.MERCADOPAGO_WEBHOOK_SECRET;
     if (!secret) return NextResponse.json({error:'Assinatura não configurada.'},{status:503});
-    if (!verifyMercadoPagoSignature(request,secret)) return NextResponse.json({error:'Assinatura inválida.'},{status:401});
+    if (!verifyMercadoPagoSignature(request,secret)) { console.warn('mp_webhook_signature_rejected', { hasQueryId: url.searchParams.has('data.id'), hasBodyId: Boolean(body.data?.id), hasRequestId: request.headers.has('x-request-id'), hasSignature: request.headers.has('x-signature') }); return NextResponse.json({error:'Assinatura inválida.'},{status:401}); }
     const id=String(url.searchParams.get('data.id')??'');
     if (body.data?.id && String(body.data.id)!==id) return NextResponse.json({error:'Identificador divergente.'},{status:400});
     if (!/^\d+$/.test(id)) return NextResponse.json({error:'Notificação inválida.'},{status:400});
