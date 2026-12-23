@@ -111,21 +111,11 @@ function PrecosContent() {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>(
     'annual'
   );
-  const [paymentMethod, setPaymentMethod] = useState<'card' | 'pix'>('card');
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [portalLoading, setPortalLoading] = useState(false);
   const [portalModalOpen, setPortalModalOpen] = useState(false);
   const [pixData, setPixData] = useState<PixCheckoutData | null>(null);
   const [confirmingPix, setConfirmingPix] = useState(false);
-  const [pilotEnabled, setPilotEnabled] = useState(false);
-  useEffect(() => {
-    if (!isAuthenticated || !organization?.id) { setPilotEnabled(false); return; }
-    let active = true;
-    fetch('/api/billing/pix?'+new URLSearchParams({organizationId:organization.id,pilot:'1'}),{cache:'no-store'})
-      .then(r=>r.ok?r.json():null).then(data=>{if(active)setPilotEnabled(data?.pilot===true);}).catch(()=>{});
-    return ()=>{active=false;};
-  },[isAuthenticated,organization?.id]);
-
   // Handle checkout return (?checkout=success&plan=...&session_id=...)
   useEffect(() => {
     const status = searchParams.get('checkout');
@@ -217,48 +207,10 @@ function PrecosContent() {
     };
   }, [pixData, refreshOrganizationPlan, addToast, organization?.id]);
 
-  const handleStartCheckout = async (planId: PlanTier, pilotPayment = false) => {
+  const handleStartCheckout = async (planId: PlanTier) => {
     setLoadingPlan(planId);
     try {
-      if (paymentMethod === 'pix' || pilotPayment) {
-        const res = await fetch('/api/billing/pix', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            plan: planId,
-            cycle: pilotPayment ? 'monthly' : billingCycle,
-            pilotPayment,
-            organizationId: organization?.id ?? null,
-            email: user?.email ?? null,
-          }),
-        });
-        const data = (await res.json()) as Partial<PixCheckoutData> & {
-          error?: string;
-        };
-
-        if (!res.ok || !data.qrCodeText || !data.paymentId) {
-          addToast({
-            type: 'error',
-            title: 'Erro ao gerar Pix',
-            description: data.error || 'Tente novamente em instantes.',
-          });
-          return;
-        }
-
-        setPixData({
-          plan: planId,
-          mode: data.mode === 'live' ? 'live' : 'sandbox',
-          provider: data.provider || 'pix',
-          paymentId: data.paymentId,
-          amountBRL: Number(data.amountBRL) || 0,
-          qrCodeText: data.qrCodeText,
-          qrCodeBase64: data.qrCodeBase64 ?? null,
-          expiresAt: data.expiresAt || new Date().toISOString(),
-        });
-        return;
-      }
-
-      const res = await fetch('/api/billing/checkout', {
+      const res = await fetch('/api/billing/pix', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -268,26 +220,29 @@ function PrecosContent() {
           email: user?.email ?? null,
         }),
       });
-      const data = (await res.json()) as {
-        url?: string;
+      const data = (await res.json()) as Partial<PixCheckoutData> & {
         error?: string;
-        mode?: string;
       };
 
-      if (!res.ok || !data.url) {
+      if (!res.ok || !data.qrCodeText || !data.paymentId) {
         addToast({
           type: 'error',
-          title: 'Erro ao iniciar checkout',
+          title: 'Erro ao gerar Pix',
           description: data.error || 'Tente novamente em instantes.',
         });
         return;
       }
 
-      if (data.url.startsWith('http')) {
-        window.location.href = data.url;
-      } else {
-        router.push(data.url);
-      }
+      setPixData({
+        plan: planId,
+        mode: data.mode === 'live' ? 'live' : 'sandbox',
+        provider: data.provider || 'pix',
+        paymentId: data.paymentId,
+        amountBRL: Number(data.amountBRL) || 0,
+        qrCodeText: data.qrCodeText,
+        qrCodeBase64: data.qrCodeBase64 ?? null,
+        expiresAt: data.expiresAt || new Date().toISOString(),
+      });
     } catch {
       addToast({
         type: 'error',
@@ -403,20 +358,13 @@ function PrecosContent() {
         </div>
       )}
 
-      {pilotEnabled && (
-        <div className="glass-card-ios mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div><strong>Teste real privado</strong><p className="text-xs text-zinc-600 dark:text-zinc-400">Pix de R$ 1,00 para testar a ativação do plano Essencial por um mês. Não aparece para clientes.</p></div>
-          <button type="button" className="btn-apple-secondary rounded-full px-4 py-2 text-xs" disabled={loadingPlan!==null} onClick={()=>handleStartCheckout('essencial',true)}>Gerar Pix piloto de R$ 1,00</button>
-        </div>
-      )}
       {/* Header */}
       <div className="text-center">
         <h1 className="text-3xl font-semibold tracking-tight text-[#1D1D1F] sm:text-4xl dark:text-[#F5F5F7]">
           Planos simples para crescer com margem
         </h1>
         <p className="mx-auto mt-2 max-w-lg text-sm text-zinc-600 dark:text-zinc-400">
-          Escolha o ideal para sua operação e mude quando quiser. Cartão ou Pix
-          Nacional.
+          Escolha o ideal para sua operação e mude quando quiser. Pagamento via Pix Nacional.
         </p>
 
         {/* Billing Cycle + Payment Method Toggles with Framer Motion layoutId */}
@@ -454,41 +402,9 @@ function PrecosContent() {
             })}
           </div>
 
-          <div className="glass-subpanel inline-flex items-center rounded-full p-1">
-            {(
-              [
-                { id: 'card', label: 'Cartão', Icon: CreditCard },
-                { id: 'pix', label: 'Pix Nacional', Icon: QrCode },
-              ] as const
-            ).map(({ id, label, Icon }) => {
-              const active = paymentMethod === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setPaymentMethod(id)}
-                  className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                    active
-                      ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
-                      : 'text-zinc-500 hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:text-[#F5F5F7]'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="payment-method-pill"
-                      transition={{
-                        type: 'spring',
-                        stiffness: 380,
-                        damping: 30,
-                      }}
-                      className="absolute inset-0 rounded-full bg-white/85 shadow-sm dark:bg-white/[0.15]"
-                    />
-                  )}
-                  <Icon className="relative z-10 h-3.5 w-3.5" />
-                  <span className="relative z-10">{label}</span>
-                </button>
-              );
-            })}
+          <div className="glass-subpanel inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium">
+            <QrCode className="h-3.5 w-3.5" />
+            Pix Nacional
           </div>
         </div>
       </div>
@@ -648,8 +564,7 @@ function PrecosContent() {
 
               <p className="text-zinc-600 dark:text-zinc-400">
                 Para alterar ou fazer upgrade do seu plano, selecione a opção
-                desejada na página de planos e conclua o pagamento via Cartão ou
-                Pix.
+                desejada na página de planos e conclua o pagamento via Pix.
               </p>
 
               <button

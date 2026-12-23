@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getPlanEntitlements, type PlanTier } from '@/lib/plans';
-import { BILLING_UNAVAILABLE_MESSAGE, isBillingSandboxEnabled, isLivePixEnabled, canConfirmLivePix, isPilotPixEnabled } from '@/lib/server/billing-mode';
+import { BILLING_UNAVAILABLE_MESSAGE, isBillingSandboxEnabled, isLivePixEnabled, canConfirmLivePix } from '@/lib/server/billing-mode';
 import { resolveTenant } from '@/lib/server/tenant-auth';
 
 const paidPlans = new Set(['essencial','pro','multi_loja']);
@@ -14,8 +14,8 @@ export async function POST(request: Request) {
     const test = process.env.MERCADOPAGO_TEST_MODE === 'true';
     const isProduction = process.env.VERCEL_ENV === 'production' || (!process.env.VERCEL_ENV && process.env.NODE_ENV === 'production');
     const amount = getPlanEntitlements(plan as PlanTier).monthlyPriceBRL;
-    if (pilotPayment === true && (test || !isPilotPixEnabled(tenant?.user.email) || plan!=='essencial' || cycle!=='monthly')) return NextResponse.json({error:'Piloto indisponivel.'},{status:403});
-    const amountBRL = pilotPayment === true ? 1 : cycle === 'annual' ? Math.round(amount * 0.8) * 12 : amount;
+    if (pilotPayment === true) return NextResponse.json({error:'Piloto indisponivel.'},{status:403});
+    const amountBRL = cycle === 'annual' ? Math.round(amount * 0.8) * 12 : amount;
     const expiresAt = new Date(Date.now()+45*60*1000).toISOString();
     if (!mpToken || !process.env.MERCADOPAGO_WEBHOOK_SECRET || (test && isProduction) || (!test && !isLivePixEnabled(tenant?.user.email))) {
       if (isBillingSandboxEnabled() && !tenant) return NextResponse.json({mode:'sandbox',provider:'pix_sandbox',paymentId:'pix_sim_'+crypto.randomUUID(),amountBRL,qrCodeText:'SIMULACAO SEM VALOR',qrCodeBase64:null,expiresAt});
@@ -47,7 +47,7 @@ export async function GET(request: Request) {
   const params=new URL(request.url).searchParams;
   const tenant=await resolveTenant(request,params.get('organizationId'),params.get('pilot')==='1');
   if (!tenant) return NextResponse.json({error:'Sessão inválida.'},{status:401});
-  if (params.get('pilot')==='1') return NextResponse.json({pilot:isPilotPixEnabled(tenant.user.email)});
+  if (params.get('pilot')==='1') return NextResponse.json({pilot:false});
   const id=params.get('paymentId');
   if (!id || !/^\d+$/.test(id)) return NextResponse.json({error:'Pagamento inválido.'},{status:400});
   const {data,error}=await tenant.admin.from('billing_orders').select('id,amount_cents,paid_at,test_mode').eq('provider_payment_id',id).eq('organization_id',tenant.organizationId).maybeSingle();
