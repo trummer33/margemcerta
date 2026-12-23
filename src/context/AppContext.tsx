@@ -63,6 +63,7 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 interface AppContextValue {
   user: AuthUser | null;
   canAccessAdmin: boolean;
+  adminReadOnly: boolean;
   isDemoMode: boolean;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -175,14 +176,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [verifiedAdminId, setVerifiedAdminId] = useState<string | null>(null);
+  const [adminRole,setAdminRole] = useState<'owner'|'trainee'|null>(null);
   const currentUserId = user?.id;
   useEffect(() => {
     setVerifiedAdminId(null);
+    setAdminRole(null);
     if (!currentUserId || isDemoMode || currentUserId === 'demo-user') return;
     const abort = new AbortController();
     fetch('/api/admin/access', {cache:'no-store', signal:abort.signal})
       .then(r => r.ok ? r.json() : null)
-      .then(data => { if (!abort.signal.aborted && data?.adminUserId === currentUserId) setVerifiedAdminId(currentUserId); })
+      .then(data => { if (!abort.signal.aborted && data?.adminUserId === currentUserId) { setVerifiedAdminId(currentUserId); setAdminRole(data.role === 'trainee' ? 'trainee' : 'owner'); } })
       .catch(() => {});
     return () => abort.abort();
   }, [currentUserId,isDemoMode]);
@@ -2076,6 +2079,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const value: AppContextValue = {
     user,
     canAccessAdmin,
+    adminReadOnly: canAccessAdmin && adminRole==='trainee',
     isDemoMode,
     isAuthenticated: Boolean(user || isDemoMode),
     isLoading,

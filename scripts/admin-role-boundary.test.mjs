@@ -9,13 +9,20 @@ process.env.MARGEM_ADMIN_USER_ID=owner;
 process.env.MARGEM_ADMIN_TRAINEE_USER_ID=trainee;
 process.env.SUPABASE_SERVICE_ROLE_KEY='local-mock-only';
 afterAll(()=>{for(const name of vars){if(prior[name]===undefined)delete process.env[name];else process.env[name]=prior[name];}});
-let identity=trainee, aal='aal2', reads=0, writes=0;
+let identity=trainee, aal='aal2', reads=0, writes=0, allowRead=false;
 mock.module('../src/lib/supabase/server',()=>({createSupabaseServerClient:async()=>({auth:{
  getClaims:async()=>({data:{claims:{sub:identity,aal}},error:null}),
  getUser:async()=>({data:{user:{id:identity}},error:null}),
 }})}));
 mock.module('../src/lib/server/supabase-admin',()=>({createSupabaseAdminClient:()=>({
- from(){reads++;throw Error('Sensitive database query must not run');},
+ from(table){
+   reads++;
+   if(!allowRead)throw Error('Sensitive database query must not run');
+   const data=table==='commercial_leads_admin'?[{id:'x',name:'Contact',email:'contact@example.test',whatsapp:'67999991234',company_name:'Example',plan_interest:'pro',created_at:'2026-12-23T00:00:00Z',response_status:'pending'}]:[];
+   const builder={then(resolve){return Promise.resolve({data,count:data.length,error:null}).then(resolve);}};
+   for(const method of ['select','eq','neq','or','not','is','gt','lte','ilike','order','range','limit'])builder[method]=()=>builder;
+   return builder;
+ },
  rpc(){writes++;throw Error('Mutation must not run');},
 })}));
 const { GET: accessRoute }=await import('../src/app/api/admin/access/route');
@@ -29,7 +36,7 @@ test('apprentice can discover own admin navigation at AAL1 but owner APIs deny A
  identity=trainee;
  for(const level of ['aal1','aal2']){
    aal=level;
-   expect((await (await accessRoute()).json()).adminUserId).toBe(trainee);
+   expect(await (await accessRoute()).json()).toEqual({adminUserId:trainee,role:'trainee'});
    expect((await unreadRoute(unreadRequest())).status).toBe(404);
    expect((await stateRoute(stateRequest())).status).toBe(404);
  }
@@ -37,28 +44,58 @@ test('apprentice can discover own admin navigation at AAL1 but owner APIs deny A
 });
 test('outsider gets no navigation or privileged endpoints',async()=>{
  identity=outsider;aal='aal2';
- expect((await (await accessRoute()).json()).adminUserId).toBeNull();
+ expect(await (await accessRoute()).json()).toEqual({adminUserId:null,role:null});
  expect((await unreadRoute(unreadRequest())).status).toBe(404);
  expect((await stateRoute(stateRequest())).status).toBe(404);
  expect(reads).toBe(0);expect(writes).toBe(0);
  await expect(AdminPage({searchParams:Promise.resolve({})})).rejects.toThrow();
 });
-test('apprentice direct sensitive pages redirect without querying any owner records',async()=>{
- identity=trainee;aal='aal2';
- for(const section of ['comercial','empresas','pagamentos']) await expect(AdminPage({searchParams:Promise.resolve({section})})).rejects.toThrow();
- const overview=await AdminPage({searchParams:Promise.resolve({})});
- expect(overview.type.name).toBe('AdminTraineeOverview');
- expect(reads).toBe(0);expect(writes).toBe(0);
+function walk(node,result=[]){
+ if(Array.isArray(node)){for(const child of node)walk(child,result);return result;}
+ if(!node || typeof node!=='object')return result;
+ if(node.type)result.push(node);
+ walk(node.props?.children,result);
+ return result;
+}
+test('reader AAL2 can query all four authorized views without receiving owner-only components',async()=>{
+ identity=trainee;aal='aal2';allowRead=true;
+ try {
+   for(const section of ['visao-geral','empresas','pagamentos','comercial']){
+     const view=await AdminPage({searchParams:Promise.resolve({section})});
+     const nodes=walk(view);
+     expect(nodes.some(n=>n.type?.name==='CommercialUnread')).toBe(false);
+     expect(nodes.some(n=>n.type?.name==='CommercialDesk')).toBe(false);
+     if(section==='comercial'){
+       const read=nodes.find(n=>n.type?.name==='CommercialReadOnly');
+       expect(read.props.leads[0].email).toBe('contact@example.test');
+       const contactNodes=walk(read.type(read.props));
+       expect(contactNodes.some(n=>['button','a','textarea','input'].includes(n.type))).toBe(false);
+     }
+   }
+   expect(writes).toBe(0);
+   expect(reads).toBeGreaterThan(0);
+ }finally{allowRead=false;reads=0;}
+});
+test('owner view retains commercial mutation component and unread indicator',async()=>{
+ identity=owner;aal='aal2';allowRead=true;
+ try {
+   const view=await AdminPage({searchParams:Promise.resolve({section:'comercial'})});
+   const nodes=walk(view);
+   expect(nodes.some(n=>n.type?.name==='CommercialDesk')).toBe(true);
+   expect(nodes.some(n=>n.type?.name==='CommercialUnread')).toBe(true);
+ }finally{allowRead=false;reads=0;}
 });
 test('apprentice AAL1 receives MFA guard before any owner query',async()=>{
  identity=trainee;aal='aal1';
- const result=await AdminPage({searchParams:Promise.resolve({section:'comercial'})});
- expect(result.type).toBe('main');
+ for(const section of ['visao-geral','empresas','pagamentos','comercial']){
+   const result=await AdminPage({searchParams:Promise.resolve({section})});
+   expect(result.type).toBe('main');
+ }
  expect(reads).toBe(0);expect(writes).toBe(0);
 });
 test('owner API guards preserve AAL2 privilege and reject owner AAL1',async()=>{
  identity=owner;aal='aal1';
- expect((await (await accessRoute()).json()).adminUserId).toBe(owner);
+ expect(await (await accessRoute()).json()).toEqual({adminUserId:owner,role:'owner'});
  expect((await unreadRoute(unreadRequest())).status).toBe(404);
  expect((await stateRoute(stateRequest())).status).toBe(404);
  expect(reads).toBe(0);expect(writes).toBe(0);

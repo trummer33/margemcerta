@@ -48,6 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     isDemoMode,
     activePlanTier,
     canAccessAdmin,
+    adminReadOnly,
     organization,
     organizations,
     switchOrganization,
@@ -62,7 +63,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const premiumItems = !isDemoMode && activePlanTier === 'multi_loja'
     ? [{href:'/pro',label:'Laboratório Pro',icon:ChartNoAxesCombined},{href:'/multiloja',label:'Multi-Loja',icon:Building2}]
     : !isDemoMode && activePlanTier === 'pro' ? [{href:'/pro',label:'Laboratório Pro',icon:ChartNoAxesCombined}] : [];
-  const navItems = [...NAV_ITEMS, ...premiumItems, { href: '/precos', label: 'Planos', icon: CreditCard }, ...(canAccessAdmin ? [{href:'/admin',label:'Admin',icon:ShieldCheck}] : [])];
+  const navItems = [...NAV_ITEMS, ...premiumItems, { href: '/precos', label: 'Planos', icon: CreditCard }, ...(canAccessAdmin ? [{href:'/admin',label:adminReadOnly?'Admin · Leitura':'Admin',icon:ShieldCheck}] : [])];
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {

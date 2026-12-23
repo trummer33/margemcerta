@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Building2, CreditCard, Users, ShieldCheck, LayoutDashboard, Mail, ArrowLeft, CheckCircle2, Wallet, BadgeCheck, Clock3, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -8,7 +8,7 @@ import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
 import { evaluateAdminAccess, canAccessAdminSection } from '@/lib/server/admin-gate';
 import { MONTHLY_GRACE_MS, subscriptionAccess } from '@/lib/renewal';
 import { AdminMfa } from './AdminMfa';
-import { AdminTraineeOverview } from './AdminTraineeOverview';
+import { CommercialReadOnly } from './CommercialReadOnly';
 import { CommercialUnread } from './CommercialUnread';
 import { CommercialDesk } from './CommercialDesk';
 
@@ -105,14 +105,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const db = createSupabaseAdminClient();
   if (!db) notFound();
-  if (access.role === 'trainee') {
-    // Never fall through to owner queries, even with a manipulated URL.
-    const requested = one(params.section) || 'visao-geral';
-    if (!canAccessAdminSection(access,requested) || Object.keys(params).some(k=>k!=='section')) redirect('/admin');
-    return <AdminTraineeOverview db={db}/>;
-  }
-  if (!canAccessAdminSection(access,'visao-geral') || access.role !== 'owner') notFound();
+  const isOwner = access.role==='owner';
   const section = (allowed(one(params.section), nav.map(n => n[0])) || 'visao-geral') as Section;
+  if (!canAccessAdminSection(access,section)) notFound();
   const pageParam = Number(one(params.page));
   const filters: Filters = {
     section,
@@ -195,23 +190,24 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     if (filters.plan) query = query.eq('plan_interest',filters.plan);
     const result = await query.order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+PAGE_SIZE-1);
     failed = !!result.error;
-    if (!failed && filters.page === 1 && !filters.q && !filters.plan && !filters.state && !filters.archive) renderedWatermark = result.data?.[0]?.created_at ?? null;
-    content = <><FilterForm filters={filters}/><section className={sectionClass}><div className="border-b border-slate-800 p-5"><h2 className="font-bold">Central comercial</h2><p className="mt-1 text-sm text-slate-400">Prepare um rascunho, registre respostas manualmente e arquive solicitações sem apagar o histórico.</p></div><CommercialDesk leads={(result.data ?? []).map(l => ({ id:l.id, name:l.name, email:l.email, whatsapp:l.whatsapp, company_name:l.company_name, plan:plan(l.plan_interest), received:date(l.created_at), response_status:l.response_status, responded:l.responded_at ? date(l.responded_at) : '', archived:l.archived_at ? date(l.archived_at) : '' }))}/><Pager filters={filters} total={result.count??0}/></section></>;
+    if (isOwner && !failed && filters.page === 1 && !filters.q && !filters.plan && !filters.state && !filters.archive) renderedWatermark = result.data?.[0]?.created_at ?? null;
+    const leads=(result.data ?? []).map(l => ({ id:l.id, name:l.name, email:l.email, whatsapp:l.whatsapp, company_name:l.company_name, plan:plan(l.plan_interest), received:date(l.created_at), response_status:l.response_status, responded:l.responded_at ? date(l.responded_at) : '', archived:l.archived_at ? date(l.archived_at) : '' }));
+    content = <><FilterForm filters={filters}/><section className={sectionClass}><div className="border-b border-slate-800 p-5"><h2 className="font-bold">Central comercial</h2><p className="mt-1 text-sm text-slate-400">{isOwner?'Prepare um rascunho, registre respostas manualmente e arquive solicitações sem apagar o histórico.':'Consulte os pedidos, contatos e a situação das respostas. Este perfil não pode enviar mensagens ou alterar registros.'}</p></div>{isOwner?<CommercialDesk leads={leads}/>:<CommercialReadOnly leads={leads}/>}<Pager filters={filters} total={result.count??0}/></section></>;
   }
 
   console.info('platform_admin_dashboard_view');
   return <div className="relative min-h-screen bg-[#0a1020] text-slate-100" style={{colorScheme:'dark'}}>
     <aside className="flex flex-col border-r border-slate-800 bg-[#0d1526] lg:fixed lg:inset-y-0 lg:w-64 lg:overflow-y-auto">
-      <div className="flex items-center gap-3 p-5 lg:p-7"><span className="rounded-xl bg-emerald-500 p-2.5 text-slate-950"><ShieldCheck className="h-6 w-6"/></span><div className="font-bold tracking-tight">MargemCerta<span className="block text-xs font-normal text-emerald-400">ADMINISTRADOR</span></div></div>
+      <div className="flex items-center gap-3 p-5 lg:p-7"><span className="rounded-xl bg-emerald-500 p-2.5 text-slate-950"><ShieldCheck className="h-6 w-6"/></span><div className="font-bold tracking-tight">MargemCerta<span className="block text-xs font-normal text-emerald-400">{isOwner?'ADMINISTRADOR':'ADMIN · SOMENTE LEITURA'}</span></div></div>
       <div className="px-3 pb-3 lg:px-4"><Link href="/dashboard" className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800"><ArrowLeft className="h-5 w-5 text-emerald-400"/>Voltar ao dashboard</Link></div>
       <nav className="flex flex-wrap gap-1 px-3 pb-3 lg:flex-col lg:px-4 lg:py-5" aria-label="Seções administrativas">
-        {nav.map(([key,label,Icon])=><Link prefetch={false} href={adminUrl(key)} key={key} aria-current={section===key?'page':undefined} className={'flex min-h-11 items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium lg:gap-3 lg:px-4 ' + (section===key?'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-600/60':'text-slate-300 hover:bg-slate-800 hover:text-white')}><Icon className="h-5 w-5 text-emerald-400"/>{label}{key === 'comercial' && <CommercialUnread renderedWatermark={renderedWatermark}/>}</Link>)}
+        {nav.map(([key,label,Icon])=><Link prefetch={false} href={adminUrl(key)} key={key} aria-current={section===key?'page':undefined} className={'flex min-h-11 items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium lg:gap-3 lg:px-4 ' + (section===key?'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-600/60':'text-slate-300 hover:bg-slate-800 hover:text-white')}><Icon className="h-5 w-5 text-emerald-400"/>{label}{isOwner && key === 'comercial' && <CommercialUnread renderedWatermark={renderedWatermark}/>}</Link>)}
       </nav>
       <div className="mt-auto hidden p-5 lg:block"><div className="rounded-xl border border-slate-800 bg-slate-950/50 p-4 text-xs text-slate-400"><div className="flex items-center gap-2 font-semibold text-emerald-400"><ShieldCheck className="h-4 w-4"/> Sessão protegida</div><p className="mt-2">Acesso restrito e autenticação de dois fatores.</p></div></div>
     </aside>
     <main className="min-w-0 px-4 py-6 sm:px-7 sm:py-10 lg:ml-64">
       <div className="mx-auto max-w-7xl space-y-7">
-        <header><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-400">Centro de controle · Produção</p><h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{current[1]}</h1><p className="mt-2 text-sm text-slate-400">{current[3]}</p></header>
+        <header><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-400">Centro de controle · Produção</p><h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{current[1]}</h1><p className="mt-2 text-sm text-slate-400">{current[3]}</p>{!isOwner&&<p className="mt-3 inline-flex rounded-full border border-slate-700 px-3 py-1 text-xs font-semibold text-slate-300">Perfil de consulta · Somente leitura</p>}</header>
         {failed ? <section role="alert" className={sectionClass}><h2 className="p-5 font-bold">Consulta temporariamente indisponível.</h2><p className="px-5 pb-5 text-slate-400">Tente novamente mais tarde.</p></section> : content}
         <footer className="flex items-center gap-2 text-xs text-slate-400"><ShieldCheck className="h-4 w-4 shrink-0"/> Acesso protegido · Nenhuma chave ou senha exibida.</footer>
       </div>
