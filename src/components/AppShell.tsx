@@ -34,7 +34,6 @@ const NAV_ITEMS = [
   { href: '/produtos', label: 'Produtos', icon: Package },
   { href: '/auditoria', label: 'Auditoria', icon: FileText },
   { href: '/configuracoes', label: 'Configurações', icon: Settings },
-  { href: '/precos', label: 'Planos', icon: CreditCard },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -59,7 +58,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const premiumItems = !isDemoMode && activePlanTier === 'multi_loja'
     ? [{href:'/pro',label:'Laboratório Pro',icon:ChartNoAxesCombined},{href:'/multiloja',label:'Multi-Loja',icon:Building2}]
     : !isDemoMode && activePlanTier === 'pro' ? [{href:'/pro',label:'Laboratório Pro',icon:ChartNoAxesCombined}] : [];
-  const navItems = [...NAV_ITEMS, ...premiumItems, ...(canAccessAdmin ? [{href:'/admin',label:'Admin',icon:ShieldCheck}] : [])];
+  const navItems = [...NAV_ITEMS, ...premiumItems, { href: '/precos', label: 'Planos', icon: CreditCard }, ...(canAccessAdmin ? [{href:'/admin',label:'Admin',icon:ShieldCheck}] : [])];
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -119,12 +118,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           collapsed ? 'lg:w-[68px]' : 'lg:w-56'
         }`}
       >
-        <div className="flex h-14 items-center justify-between px-4">
+        <div className={`flex shrink-0 items-center ${collapsed ? 'flex-col gap-1 py-3' : 'h-16 justify-between gap-2 px-3'}`}>
           <Link
             href="/dashboard"
-            className="flex items-center gap-2.5 overflow-hidden"
+            aria-label="MargemCerta — Dashboard"
+            title={collapsed ? 'MargemCerta' : undefined}
+            className={`flex items-center gap-2.5 ${collapsed ? 'shrink-0 justify-center' : 'min-w-0'}`}
           >
-            <BrandLogo size="md" className="h-7 w-7" />
+            <BrandLogo size="md" />
             {!collapsed && (
               <div className="min-w-0">
                 <span className="block truncate text-sm font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -136,8 +137,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <button
             onClick={() => setCollapsed((c) => !c)}
-            className="rounded-lg p-1 text-zinc-500 transition hover:bg-black/[0.06] hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-[#F5F5F7]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-black/[0.06] hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-[#F5F5F7]"
             aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
+            aria-expanded={!collapsed}
           >
             {collapsed ? (
               <ChevronRight className="h-4 w-4" />
@@ -148,13 +150,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {!collapsed && organization?.name && (
-          <div className="px-4 pb-2">
+          <div className="mx-2.5 mb-2 rounded-xl border border-black/[0.09] bg-white/65 px-3 py-2.5 dark:border-white/[0.12] dark:bg-white/[0.07]">
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-400">Empresa ativa</p>
             {organizations.length > 1 ? (
               <select
                 aria-label="Selecionar unidade"
                 value={organization.id}
                 onChange={(e) => switchOrganization(e.target.value)}
-                className="glass-input w-full px-2.5 py-1 text-[11px] font-medium"
+                className="glass-input w-full min-h-10 px-2 py-1 text-sm font-semibold"
               >
                 {organizations.map((org) => (
                   <option key={org.id} value={org.id}>
@@ -163,7 +166,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 ))}
               </select>
             ) : (
-              <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+              <p title={organization.name} className="break-words text-sm font-bold leading-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
                 {organization.name}
               </p>
             )}
@@ -292,6 +295,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <X className="h-5 w-5" />
                 </button>
               </div>
+
+              {organization?.name && (
+                <div className="mx-3 mt-3 rounded-xl border border-black/[0.09] bg-white/65 px-3 py-3 dark:border-white/[0.12] dark:bg-white/[0.07]">
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-400">Empresa ativa</p>
+                  {organizations.length > 1 ? (
+                    <select aria-label="Selecionar unidade" value={organization.id} onChange={(e) => switchOrganization(e.target.value)} className="glass-input min-h-11 w-full px-2 py-1 text-base font-semibold">
+                      {organizations.map((org) => <option key={org.id} value={org.id}>{org.name}</option>)}
+                    </select>
+                  ) : (
+                    <p className="break-words text-base font-bold leading-tight">{organization.name}</p>
+                  )}
+                </div>
+              )}
 
               <nav className="flex-1 min-h-0 overflow-y-auto space-y-1 p-3">
                 {navItems.map((item) => {
