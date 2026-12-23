@@ -114,7 +114,7 @@ function PrecosContent() {
   } = useApp();
 
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>(
-    searchParams.get('cycle') === 'monthly' ? 'monthly' : 'annual'
+    searchParams.get('cycle') === 'annual' ? 'annual' : 'monthly'
   );
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [portalLoading, setPortalLoading] = useState(false);

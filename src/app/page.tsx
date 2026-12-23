@@ -114,7 +114,7 @@ export default function HomePage() {
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>(
-    'annual'
+    'monthly'
   );
 
   const handleGetStarted = () => {
@@ -411,7 +411,7 @@ export default function HomePage() {
                     className="mt-6"
                   >
                     <Link
-                      href="/precos"
+                      href={`/precos?cycle=${billingCycle}`}
                       className={`inline-flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-medium transition ${
                         plan.popular
                           ? 'glass-shimmer bg-[#0071E3] text-white shadow-sm hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#1C8DFF]'
