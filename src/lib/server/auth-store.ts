@@ -12,6 +12,10 @@ import type { ReconciliationResult } from '@/lib/reconciliation';
 
 export const SESSION_COOKIE_NAME = 'mc_session';
 
+export function isLegacyAuthEnabled(): boolean {
+  return process.env.NODE_ENV !== 'production' && process.env.VERCEL_ENV !== 'production' && process.env.VERCEL_ENV !== 'preview';
+}
+
 export interface StoredUser {
   id: string;
   email: string;
@@ -37,10 +41,7 @@ interface AuthDbFile {
 }
 
 const DB_PATH = '/tmp/margemcerta-auth-db.json';
-const SESSION_SECRET =
-  process.env.AUTH_SESSION_SECRET ||
-  process.env.STRIPE_WEBHOOK_SECRET ||
-  'margemcerta-prod-session-signing-key-v1';
+const SESSION_SECRET = process.env.AUTH_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
 let memoryDb: AuthDbFile | null = null;
 
@@ -93,6 +94,7 @@ export function createSessionToken(payload: {
   email: string;
   organizationId: string;
 }): string {
+  if (!isLegacyAuthEnabled()) throw new Error("Legacy authentication disabled");
   const exp = Date.now() + 1000 * 60 * 60 * 24 * 30; // 30 days
   const body = Buffer.from(JSON.stringify({ ...payload, exp })).toString(
     'base64url'
@@ -109,6 +111,7 @@ export function verifySessionToken(token: string | undefined | null): {
   email: string;
   organizationId: string;
 } | null {
+  if (!isLegacyAuthEnabled()) return null;
   if (!token || !token.includes('.')) return null;
   const [body, sig] = token.split('.');
   if (!body || !sig) return null;

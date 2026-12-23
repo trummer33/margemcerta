@@ -2,13 +2,13 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { checkRateLimit, getClientIp } from '@/lib/server/rate-limit';
 import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
-import { formatSupabaseError } from '@/lib/supabase/errors';
+import { resolveTenant } from '@/lib/server/tenant-auth';
 
 const ALLOWED_PLANS = new Set(['essencial', 'pro', 'multi_loja']);
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export async function POST(request: Request) {
-  const ip = getClientIp(request);
+  const ip = process.env.VERCEL ? (request.headers.get("x-vercel-forwarded-for") || getClientIp(request)).split(",")[0].trim() : getClientIp(request);
   const rate = checkRateLimit(`leads:${ip}`, 5, 10 * 60 * 1000);
 
   if (!rate.allowed) {
@@ -80,48 +80,22 @@ export async function POST(request: Request) {
   }
 
   const supabase = createSupabaseAdminClient();
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from('commercial_leads')
-        .insert({
-          organization_id: organizationId,
-          name,
-          email,
-          whatsapp,
-          company_name: companyName,
-          plan_interest: planInterest,
-        })
-        .select('id')
-        .single();
-
-      if (error) {
-        return NextResponse.json(
-          { error: formatSupabaseError(error) },
-          { status: 500 }
-        );
-      }
-
-      return NextResponse.json(
-        { ok: true, id: data.id },
-        {
-          status: 201,
-          headers: { 'X-RateLimit-Remaining': String(rate.remaining) },
-        }
-      );
-    } catch (err) {
-      return NextResponse.json(
-        { error: formatSupabaseError(err) },
-        { status: 500 }
-      );
-    }
+  if (!supabase || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return NextResponse.json({error:'Não foi possível receber o pedido no momento.'},{status:503});
   }
-
-  return NextResponse.json(
-    { ok: true, id: `lead_${crypto.randomBytes(6).toString('hex')}` },
-    {
-      status: 201,
-      headers: { 'X-RateLimit-Remaining': String(rate.remaining) },
-    }
-  );
+  // Do not allow unauthenticated users to associate a lead with another company.
+  const tenant = organizationId ? await resolveTenant(request,organizationId) : null;
+  // The database enforces a shared limit across serverless instances.
+  const ipHash=crypto.createHash('sha256').update(ip).digest('hex');
+  try {
+    const {data,error}=await supabase.rpc('submit_commercial_lead',{
+      p_ip_hash:ipHash,p_name:name,p_email:email,p_whatsapp:whatsapp,
+      p_company:companyName,p_plan:planInterest,p_organization:tenant?.organizationId??null,
+    });
+    if(error) return NextResponse.json({error:'Não foi possível registrar seu pedido. Tente novamente.'},{status:503});
+    if(!data) return NextResponse.json({error:'Muitas solicitações. Aguarde alguns minutos.'},{status:429,headers:{'Retry-After':'600'}});
+    return NextResponse.json({ok:true,id:'accepted'},{status:201});
+  } catch {
+    return NextResponse.json({error:'Não foi possível registrar seu pedido. Tente novamente.'},{status:503});
+  }
 }

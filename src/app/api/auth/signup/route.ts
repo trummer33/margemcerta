@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 import {
   SESSION_COOKIE_NAME,
+  isLegacyAuthEnabled,
   createSessionToken,
   registerUser,
 } from '@/lib/server/auth-store';
 import { checkRateLimit, getClientIp } from '@/lib/server/rate-limit';
 
 export async function POST(request: Request) {
+  if (!isLegacyAuthEnabled()) return NextResponse.json({error:"Autenticação local indisponível."},{status:404});
   const ip = getClientIp(request);
   const rate = checkRateLimit(`auth-signup:${ip}`, 10, 10 * 60 * 1000);
   if (!rate.allowed) {

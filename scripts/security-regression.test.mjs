@@ -66,3 +66,15 @@ test('admin disabled unless explicitly configured and identity is verified',()=>
  expect(evaluateAdminGate(id,id,{sub:id,aal:'aal1'})).toBe('mfa_required');
  expect(evaluateAdminGate(id,id,{sub:id,aal:'aal2'})).toBe('allowed');
 });
+
+import { isLegacyAuthEnabled, verifySessionToken } from '../src/lib/server/auth-store';
+test('legacy login is disabled in all Vercel deployments',()=>{
+ const original=process.env.VERCEL_ENV;
+ try {
+   for(const env of ['production','preview']){
+     process.env.VERCEL_ENV=env;
+     expect(isLegacyAuthEnabled()).toBe(false);
+     expect(verifySessionToken('untrusted')).toBeNull();
+   }
+ } finally {if(original===undefined)delete process.env.VERCEL_ENV;else process.env.VERCEL_ENV=original;}
+});
