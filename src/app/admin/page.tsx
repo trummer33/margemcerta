@@ -1,84 +1,196 @@
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { Building2, CreditCard, Users, ShieldCheck, LayoutDashboard, Mail, ArrowLeft, CheckCircle2, Wallet, BadgeCheck, Clock3 } from 'lucide-react';
+import { Building2, CreditCard, Users, ShieldCheck, LayoutDashboard, Mail, ArrowLeft, CheckCircle2, Wallet, BadgeCheck, Clock3, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
 import { evaluateAdminGate } from '@/lib/server/admin-gate';
+import { MONTHLY_GRACE_MS, subscriptionAccess } from '@/lib/renewal';
 import { AdminMfa } from './AdminMfa';
 
-export const dynamic='force-dynamic';
-export const revalidate=0;
-export const metadata: Metadata={title:'Administração',robots:{index:false,follow:false}};
-const brl=(amount:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(amount/100);
-const date=(value:string)=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'}).format(new Date(value));
-const plan=(value:string)=>({demo:'Demonstração',essencial:'Essencial',pro:'Pro',multi_loja:'Multi-Loja'}[value]??value);
-const status=(value:string)=>({active:'Ativa',inactive:'Inativa',trialing:'Teste',past_due:'Vencida',canceled:'Cancelada'}[value]??value);
-const nav=[['#visao-geral','Visão geral',LayoutDashboard],['#empresas','Empresas',Building2],['#pagamentos','Pagamentos',Wallet],['#comercial','Comercial',Mail]] as const;
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+export const metadata: Metadata = { title: 'Administração', robots: { index: false, follow: false } };
 
-export default async function AdminPage() {
-  const id=process.env.MARGEM_ADMIN_USER_ID;
+const PAGE_SIZE = 30;
+const brl = (amount: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(amount / 100);
+const date = (value: string | null | undefined) => value && Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) : '—';
+const plans = { demo: 'Demonstração', essencial: 'Essencial', pro: 'Pro', multi_loja: 'Multi-Loja' } as const;
+const plan = (value: string) => plans[value as keyof typeof plans] ?? value;
+const nav = [
+  ['visao-geral', 'Visão geral', LayoutDashboard, 'Acompanhe clientes, pagamentos e novas oportunidades comerciais.'],
+  ['empresas', 'Empresas', Building2, 'Consulte empresas, planos, situação e vencimentos.'],
+  ['pagamentos', 'Pagamentos', Wallet, 'Acompanhe os pedidos Pix confirmados e ainda sem confirmação.'],
+  ['comercial', 'Comercial', Mail, 'Revise os contatos interessados em conhecer o MargemCerta.'],
+] as const;
+type Section = typeof nav[number][0];
+type Params = Record<string, string | string[] | undefined>;
+type Filters = { section: Section; q: string; plan: string; state: string; due: string; license: string; page: number };
+const one = (v: string | string[] | undefined) => typeof v === 'string' ? v : '';
+const allowed = (v: string, values: readonly string[]) => values.includes(v) ? v : '';
+const sectionClass = 'rounded-2xl border border-slate-800 bg-slate-900/80 shadow-sm overflow-hidden';
+const fieldClass = 'w-full min-h-11 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus-visible:outline-emerald-400';
+const linkClass = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-700 px-4 py-2 text-sm font-semibold hover:bg-slate-800';
+const pattern = (value: string) => '%' + value.replace(/[\\%_]/g, '\\$&') + '%';
+const adminUrl = (section: Section, filters: Partial<Filters> = {}) => {
+  const query = new URLSearchParams();
+  if (section !== 'visao-geral') query.set('section', section);
+  if (filters.q) query.set('q', filters.q);
+  if (filters.plan) query.set('plan', filters.plan);
+  if (filters.state) query.set('state', filters.state);
+  if (filters.due) query.set('due', filters.due);
+  if (filters.license) query.set('license', filters.license);
+  if (filters.page && filters.page > 1) query.set('page', String(filters.page));
+  return '/admin' + (query.size ? '?' + query.toString() : '');
+};
+function options(value: string, entries: readonly (readonly [string, string])[]) {
+  return <>{entries.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</>;
+}
+function Empty({ children }: { children: ReactNode }) {
+  return <p className="px-5 py-12 text-center text-sm text-slate-400">{children}</p>;
+}
+function Pager({ filters, total }: { filters: Filters; total: number }) {
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  return <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 p-4 text-sm text-slate-300">
+    <p>{total} registro(s) · Página {filters.page} de {pages}</p>
+    <div className="flex flex-wrap gap-2">
+      {filters.page > 1 && <Link prefetch={false} className={linkClass} href={adminUrl(filters.section, {...filters, page: filters.page - 1})}><ChevronLeft className="h-4 w-4"/> Anterior</Link>}
+      {filters.page < pages && <Link prefetch={false} className={linkClass} href={adminUrl(filters.section, {...filters, page: filters.page + 1})}>Próxima <ChevronRight className="h-4 w-4"/></Link>}
+    </div>
+  </div>;
+}
+function FilterForm({ filters }: { filters: Filters }) {
+  return <form action="/admin" method="get" className="grid gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:grid-cols-2 xl:grid-cols-4">
+    <input type="hidden" name="section" value={filters.section}/>
+    {filters.section !== 'pagamentos' && <label className="space-y-2 text-sm text-slate-300"><span>Buscar empresa</span><input name="q" defaultValue={filters.q} maxLength={100} className={fieldClass} placeholder="Nome da empresa"/></label>}
+    <label className="space-y-2 text-sm text-slate-300"><span>Plano {filters.section === 'comercial' ? 'de interesse' : ''}</span><select name="plan" defaultValue={filters.plan} className={fieldClass}>{options(filters.plan, [['','Todos'],...(filters.section === 'empresas' ? [['demo','Demonstração']] as const : []),['essencial','Essencial'],['pro','Pro'],['multi_loja','Multi-Loja']])}</select></label>
+    {filters.section === 'empresas' && <>
+      <label className="space-y-2 text-sm text-slate-300"><span>Situação</span><select name="state" defaultValue={filters.state} className={fieldClass}>{options(filters.state, [['','Todas'],['active','Ativa (inclui tolerância)'],['expired','Vencida'],['inactive','Inativa'],['trialing','Teste'],['past_due','Em atraso'],['canceled','Cancelada']])}</select></label>
+      <label className="space-y-2 text-sm text-slate-300"><span>Vencimento</span><select name="due" defaultValue={filters.due} className={fieldClass}>{options(filters.due, [['','Todos'],['soon','Próximos 7 dias'],['past','Data já passou'],['none','Sem data definida']])}</select></label>
+      <label className="space-y-2 text-sm text-slate-300"><span>Licença</span><select name="license" defaultValue={filters.license} className={fieldClass}>{options(filters.license, [['','Todas'],['internal','Interna vitalícia'],['commercial','Comercial / demonstração']])}</select></label>
+    </>}
+    {filters.section === 'pagamentos' && <label className="space-y-2 text-sm text-slate-300"><span>Situação Pix</span><select name="state" defaultValue={filters.state} className={fieldClass}>{options(filters.state, [['','Todos'],['confirmed','Confirmado'],['pending','Pendente'],['expired','Prazo expirado']])}</select></label>}
+    <div className="flex flex-wrap items-end gap-2"><button type="submit" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-emerald-400"><Search className="h-4 w-4"/> Filtrar</button><Link prefetch={false} href={adminUrl(filters.section)} className={linkClass}>Limpar</Link></div>
+  </form>;
+}
+function orgStatus(org: { subscription_status: string; current_period_end: string | null; billing_cycle: string | null }, now: number) {
+  if (org.subscription_status === 'active') {
+    if (org.current_period_end && Date.parse(org.current_period_end) <= now) return subscriptionAccess(org.subscription_status, org.current_period_end, org.billing_cycle, now) ? 'Em tolerância' : 'Vencida';
+    return 'Ativa';
+  }
+  return ({inactive:'Inativa',trialing:'Teste',past_due:'Em atraso',canceled:'Cancelada'} as Record<string,string>)[org.subscription_status] ?? org.subscription_status;
+}
+
+export default async function AdminPage({ searchParams }: { searchParams: Promise<Params> }) {
+  const id = process.env.MARGEM_ADMIN_USER_ID;
   if (!id || !process.env.SUPABASE_SERVICE_ROLE_KEY) notFound();
-  const auth=await createSupabaseServerClient();
-  if(!auth) notFound();
-  const {data:claims,error:claimError}=await auth.auth.getClaims();
-  const {data:user,error:userError}=await auth.auth.getUser();
-  const gate=claimError||userError?'denied':evaluateAdminGate(id,user.user?.id,claims?.claims);
-  if(gate==='denied') notFound();
-  if(gate==='mfa_required') return <main className="min-h-screen bg-slate-950 text-white p-8"><div className="mx-auto max-w-lg pt-10 sm:pt-20"><Link href="/dashboard" className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-semibold hover:bg-slate-800"><ArrowLeft className="h-4 w-4"/> Voltar ao dashboard</Link><AdminMfa/></div></main>;
-  const db=createSupabaseAdminClient();
-  if(!db) notFound();
-  const [organizations,active,internal,paid,recentOrg,recentPayment,leads,recentLeads]=await Promise.all([
-    db.from('organizations').select('id',{count:'exact',head:true}),
-    db.from('organizations').select('id',{count:'exact',head:true}).eq('subscription_status','active').eq('internal_license',false).or('current_period_end.is.null,current_period_end.gt.'+new Date().toISOString()),
-    db.from('organizations').select('id',{count:'exact',head:true}).eq('internal_license',true),
-    db.from('billing_orders').select('id',{count:'exact',head:true}).eq('test_mode',false).not('paid_at','is',null),
-    db.from('organizations').select('id,name,plan_tier,subscription_status,created_at,internal_license,current_period_end').order('created_at',{ascending:false}).limit(30),
-    db.from('billing_orders').select('id,plan_tier,cycle,amount_cents,paid_at').eq('test_mode',false).not('paid_at','is',null).order('paid_at',{ascending:false}).limit(30),
-    db.from('commercial_leads').select('id',{count:'exact',head:true}),
-    db.from('commercial_leads').select('id,name,email,whatsapp,company_name,plan_interest,created_at').order('created_at',{ascending:false}).limit(30),
-  ]);
-  if([organizations,active,internal,paid,recentOrg,recentPayment,leads,recentLeads].some(r=>r.error)) return <main className="relative bg-slate-950 text-white min-h-screen p-8"><h1>Consulta temporariamente indisponível.</h1><p>Tente novamente mais tarde.</p><Link href="/dashboard" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-semibold hover:bg-slate-800"><ArrowLeft className="h-4 w-4"/> Voltar ao dashboard</Link></main>;
-  const cards=[
-    {label:'Empresas',value:organizations.count??0,icon:Building2,sub:'Cadastros realizados'},
-    {label:'Assinaturas ativas',value:active.count??0,icon:CreditCard,sub:'Exclui licenças internas'},
-    {label:'Licenças internas',value:internal.count??0,icon:BadgeCheck,sub:'Sem cobrança comercial'},
-    {label:'Pedidos comerciais',value:leads.count??0,icon:Users,sub:'Solicitações de demonstração'},
-  ];
-  const grossRecent=recentPayment.data?.reduce((sum,p)=>sum+p.amount_cents,0)??0;
-  const section='rounded-2xl border border-slate-800 bg-slate-900/80 shadow-sm overflow-hidden scroll-mt-24';
+  const auth = await createSupabaseServerClient();
+  if (!auth) notFound();
+  const { data: claims, error: claimError } = await auth.auth.getClaims();
+  const { data: user, error: userError } = await auth.auth.getUser();
+  const gate = claimError || userError ? 'denied' : evaluateAdminGate(id, user.user?.id, claims?.claims);
+  if (gate === 'denied') notFound();
+  if (gate === 'mfa_required') return <main className="min-h-screen bg-slate-950 p-8 text-white"><div className="mx-auto max-w-lg pt-10 sm:pt-20"><Link href="/dashboard" className={'mb-5 ' + linkClass}><ArrowLeft className="h-4 w-4"/> Voltar ao dashboard</Link><AdminMfa/></div></main>;
+  const db = createSupabaseAdminClient();
+  if (!db) notFound();
+  const params = await searchParams;
+  const section = (allowed(one(params.section), nav.map(n => n[0])) || 'visao-geral') as Section;
+  const pageParam = Number(one(params.page));
+  const filters: Filters = {
+    section,
+    q: one(params.q).trim().slice(0, 100),
+    plan: allowed(one(params.plan), section === 'empresas' ? Object.keys(plans) : ['essencial','pro','multi_loja']),
+    state: allowed(one(params.state), section === 'empresas' ? ['active','expired','inactive','trialing','past_due','canceled'] : section === 'pagamentos' ? ['confirmed','pending','expired'] : []),
+    due: section === 'empresas' ? allowed(one(params.due), ['soon','past','none']) : '',
+    license: section === 'empresas' ? allowed(one(params.license), ['internal','commercial']) : '',
+    page: Math.min(10000, Math.max(1, Number.isSafeInteger(pageParam) ? pageParam : 1)),
+  };
+  const offset = (filters.page - 1) * PAGE_SIZE;
+  const now = Date.now();
+  const iso = new Date(now).toISOString();
+  const cutoff = new Date(now - 45 * 60000).toISOString();
+  const graceCutoff = new Date(now - MONTHLY_GRACE_MS).toISOString();
+  const current = nav.find(n => n[0] === section)!;
+  let content: ReactNode;
+  let failed = false;
+
+  if (section === 'visao-geral') {
+    const [organizations, active, internal, confirmed, pending, leads, recent] = await Promise.all([
+      db.from('organizations').select('id',{count:'exact',head:true}),
+      db.from('organizations').select('id',{count:'exact',head:true}).eq('subscription_status','active').eq('internal_license',false).neq('plan_tier','demo').or('current_period_end.is.null,current_period_end.gt.' + iso + ',and(billing_cycle.eq.monthly,current_period_end.gt.' + graceCutoff + ')'),
+      db.from('organizations').select('id',{count:'exact',head:true}).eq('internal_license',true),
+      db.from('billing_orders').select('id',{count:'exact',head:true}).eq('test_mode',false).not('paid_at','is',null),
+      db.from('billing_orders').select('id',{count:'exact',head:true}).eq('test_mode',false).is('paid_at',null).gt('created_at',cutoff),
+      db.from('commercial_leads').select('id',{count:'exact',head:true}),
+      db.from('billing_orders').select('amount_cents').eq('test_mode',false).not('paid_at','is',null).order('paid_at',{ascending:false}).limit(30),
+    ]);
+    failed = [organizations,active,internal,confirmed,pending,leads,recent].some(r => !!r.error);
+    const cards = [
+      { label:'Empresas cadastradas',value:organizations.count??0,icon:Building2,sub:'Todos os cadastros',href:adminUrl('empresas') },
+      { label:'Assinaturas ativas',value:active.count??0,icon:CreditCard,sub:'Inclui tolerância; sem licenças internas',href:adminUrl('empresas',{state:'active',license:'commercial'}) },
+      { label:'Licenças internas',value:internal.count??0,icon:BadgeCheck,sub:'Sem cobrança comercial',href:adminUrl('empresas',{license:'internal'}) },
+      { label:'Pedidos comerciais',value:leads.count??0,icon:Users,sub:'Solicitações recebidas para revisão',href:adminUrl('comercial') },
+      { label:'Pix confirmados',value:confirmed.count??0,icon:CheckCircle2,sub:'Pagamentos confirmados',href:adminUrl('pagamentos',{state:'confirmed'}) },
+      { label:'Pix pendentes',value:pending.count??0,icon:Clock3,sub:'Ainda dentro do prazo de 45 minutos',href:adminUrl('pagamentos',{state:'pending'}) },
+    ];
+    content = <>
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">{cards.map(({label,value,icon:Icon,sub,href}) => <Link prefetch={false} key={label} href={href} className="group rounded-2xl border border-slate-800 bg-slate-900 p-4 hover:border-emerald-700 sm:p-5"><div className="flex items-center justify-between gap-2"><Icon className="h-5 w-5 text-emerald-400"/><ChevronRight className="h-4 w-4 text-slate-500 group-hover:text-emerald-400"/></div><p className="mt-4 text-xs text-slate-300 sm:text-sm">{label}</p><strong className="mt-1 block text-3xl font-bold">{value}</strong><p className="mt-2 text-xs text-slate-400">{sub}</p></Link>)}</div>
+      <div className="flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-emerald-800/70 bg-emerald-950/50 p-5 sm:p-7"><div><p className="text-sm font-medium text-emerald-200">Recebimentos Pix recentes</p><strong className="mt-2 block text-3xl font-extrabold sm:text-4xl">{brl(recent.data?.reduce((sum,p) => sum + p.amount_cents, 0) ?? 0)}</strong><p className="mt-2 text-xs text-emerald-200/70">Valor bruto de até 30 Pix confirmados, incluindo transações reais de teste. Não equivale à receita líquida.</p></div><Link prefetch={false} href={adminUrl('pagamentos',{state:'confirmed'})} className={linkClass}>Ver pagamentos <ChevronRight className="h-4 w-4"/></Link></div>
+      <div className="grid gap-4 lg:grid-cols-3">{nav.slice(1).map(([key,label,Icon,description]) => <Link prefetch={false} key={key} href={adminUrl(key)} className="rounded-2xl border border-slate-800 bg-slate-900 p-5 hover:border-emerald-700"><Icon className="mb-3 h-5 w-5 text-emerald-400"/><h2 className="text-lg font-semibold">{label}</h2><p className="mt-2 text-sm text-slate-400">{description}</p></Link>)}</div>
+    </>;
+  } else if (section === 'empresas') {
+    let query = db.from('organizations').select('id,name,plan_tier,subscription_status,created_at,internal_license,current_period_end,billing_cycle',{count:'exact'});
+    if (filters.q) query = query.ilike('name', pattern(filters.q));
+    if (filters.plan) query = query.eq('plan_tier',filters.plan);
+    if (filters.license) query = query.eq('internal_license',filters.license === 'internal');
+    if (filters.state === 'active') query = query.eq('subscription_status','active').neq('plan_tier','demo').or('current_period_end.is.null,current_period_end.gt.' + iso + ',and(billing_cycle.eq.monthly,current_period_end.gt.' + graceCutoff + ')');
+    else if (filters.state === 'expired') query = query.eq('subscription_status','active').lte('current_period_end',iso).or('billing_cycle.is.null,billing_cycle.neq.monthly,current_period_end.lte.' + graceCutoff);
+    else if (filters.state) query = query.eq('subscription_status',filters.state);
+    if (filters.due === 'soon') query = query.gt('current_period_end',iso).lte('current_period_end',new Date(now+7*86400000).toISOString());
+    if (filters.due === 'past') query = query.lte('current_period_end',iso);
+    if (filters.due === 'none') query = query.is('current_period_end',null);
+    const result = await query.order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+PAGE_SIZE-1);
+    failed = !!result.error;
+    content = <><FilterForm filters={filters}/><section className={sectionClass}><div className="border-b border-slate-800 p-5"><h2 className="font-bold">Empresas</h2><p className="mt-1 text-sm text-slate-400">Data de vencimento e situação atual. A tolerância mensal de cinco dias é indicada separadamente.</p></div><div className="overflow-x-auto"><table className="table-cards admin-table w-full text-left text-sm sm:min-w-[820px]"><thead className="bg-slate-950/50 text-xs text-slate-400"><tr>{['Empresa','Plano','Situação','Vencimento','Cadastro','Licença'].map(label=><th className="p-4" key={label}>{label}</th>)}</tr></thead><tbody>{result.data?.map(o=><tr key={o.id} className="border-t border-slate-800/80"><td data-cell="main" className="break-words p-4 font-medium">{o.name}</td><td data-label="Plano" className="p-4">{plan(o.plan_tier)}</td><td data-label="Situação" className="p-4">{orgStatus(o,now)}</td><td data-label="Vencimento" className="p-4">{date(o.current_period_end)}</td><td data-label="Cadastro" className="p-4">{date(o.created_at)}</td><td data-label="Licença" className="p-4"><span className={'rounded-full px-2.5 py-1 text-xs ' + (o.internal_license?'bg-violet-500/15 text-violet-300':'bg-slate-800 text-slate-300')}>{o.internal_license?'Interna vitalícia':'Comercial / demonstração'}</span></td></tr>)}</tbody></table></div>{!result.data?.length && <Empty>Nenhuma empresa encontrada.</Empty>}<Pager filters={filters} total={result.count??0}/></section></>;
+  } else if (section === 'pagamentos') {
+    let query = db.from('billing_orders').select('id,organization_id,plan_tier,cycle,amount_cents,paid_at,created_at,organizations(name)',{count:'exact'}).eq('test_mode',false);
+    if (filters.plan) query = query.eq('plan_tier',filters.plan);
+    if (filters.state === 'confirmed') query = query.not('paid_at','is',null);
+    if (filters.state === 'pending') query = query.is('paid_at',null).gt('created_at',cutoff);
+    if (filters.state === 'expired') query = query.is('paid_at',null).lte('created_at',cutoff);
+    const result = await query.order(filters.state === 'confirmed' ? 'paid_at' : 'created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+PAGE_SIZE-1);
+    failed = !!result.error;
+    content = <><FilterForm filters={filters}/><section className={sectionClass}><div className="border-b border-slate-800 p-5"><h2 className="font-bold">Pedidos Pix</h2><p className="mt-1 text-sm text-slate-400">Um pedido sem confirmação fica pendente por até 45 minutos. Prazo expirado não significa cancelamento definitivo no provedor. Somente Pix confirmados contam como recebidos; transações reais de teste estão incluídas.</p></div><div className="overflow-x-auto"><table className="table-cards admin-table w-full text-left text-sm sm:min-w-[800px]"><thead className="bg-slate-950/50 text-xs text-slate-400"><tr>{['Empresa','Plano','Valor','Situação','Criado em','Pago em'].map(label=><th className="p-4" key={label}>{label}</th>)}</tr></thead><tbody>{result.data?.map(p=>{
+      const related = p.organizations as unknown as {name:string} | {name:string}[] | null;
+      const company = Array.isArray(related) ? related[0]?.name : related?.name;
+      const state = p.paid_at ? 'Confirmado' : Date.parse(p.created_at) > now-45*60000 ? 'Pendente' : 'Prazo expirado';
+      return <tr key={p.id} className="border-t border-slate-800/80"><td data-cell="main" className="break-words p-4 font-medium">{company || 'Empresa não identificada'}</td><td data-label="Plano" className="p-4">{plan(p.plan_tier)} · {p.cycle==='annual'?'Anual':'Mensal'}</td><td data-label="Valor" className={'p-4 font-semibold ' + (p.paid_at?'text-emerald-400':'text-slate-200')}>{brl(p.amount_cents)}</td><td data-label="Situação" className="p-4"><span className={'rounded-full px-2.5 py-1 text-xs ' + (p.paid_at?'bg-emerald-500/15 text-emerald-300':state==='Pendente'?'bg-amber-500/15 text-amber-300':'bg-slate-800 text-slate-300')}>{state}</span></td><td data-label="Criado em" className="p-4">{date(p.created_at)}</td><td data-label="Pago em" className="p-4">{date(p.paid_at)}</td></tr>;
+    })}</tbody></table></div>{!result.data?.length && <Empty>Nenhum pedido encontrado.</Empty>}<Pager filters={filters} total={result.count??0}/></section></>;
+  } else {
+    let query = db.from('commercial_leads').select('id,name,email,whatsapp,company_name,plan_interest,created_at',{count:'exact'});
+    if (filters.q) query = query.ilike('company_name',pattern(filters.q));
+    if (filters.plan) query = query.eq('plan_interest',filters.plan);
+    const result = await query.order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+PAGE_SIZE-1);
+    failed = !!result.error;
+    content = <><FilterForm filters={filters}/><section className={sectionClass}><div className="border-b border-slate-800 p-5"><h2 className="font-bold">Solicitações para revisar</h2><p className="mt-1 text-sm text-slate-400">Lista de contatos recebidos, sem registro de acompanhamento comercial. Nenhuma mensagem é enviada automaticamente.</p></div>{result.data?.length ? <div className="divide-y divide-slate-800">{result.data.map(l=><article key={l.id} className="flex flex-wrap justify-between gap-3 p-5"><div className="min-w-0"><h3 className="break-words font-bold">{l.company_name||'Empresa não informada'}</h3><div className="mt-2 space-y-1 text-sm text-slate-300"><p className="break-words">{l.name}</p><p className="break-all">{l.email}</p>{l.whatsapp&&<p className="break-words">{l.whatsapp}</p>}</div><p className="mt-3 flex items-center gap-1.5 text-xs text-slate-400"><Clock3 className="h-3.5 w-3.5"/>Recebido em {date(l.created_at)}</p></div><span className="self-start rounded-full bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">Interesse: {plan(l.plan_interest)}</span></article>)}</div> : <Empty>Nenhuma solicitação encontrada.</Empty>}<Pager filters={filters} total={result.count??0}/></section></>;
+  }
+
   console.info('platform_admin_dashboard_view');
-  return <div className="relative min-h-screen bg-[#0a1020] text-slate-100">
-    <aside className="lg:fixed lg:inset-y-0 lg:w-64 lg:overflow-y-auto border-r border-slate-800 bg-[#0d1526] flex flex-col">
-      <div className="p-5 lg:p-7 flex items-center gap-3"><span className="rounded-xl bg-emerald-500 p-2.5 text-slate-950"><ShieldCheck className="w-6 h-6"/></span><div className="font-bold tracking-tight">MargemCerta<span className="block text-xs font-normal text-emerald-400">ADMINISTRADOR</span></div></div>
+  return <div className="relative min-h-screen bg-[#0a1020] text-slate-100" style={{colorScheme:'dark'}}>
+    <aside className="flex flex-col border-r border-slate-800 bg-[#0d1526] lg:fixed lg:inset-y-0 lg:w-64 lg:overflow-y-auto">
+      <div className="flex items-center gap-3 p-5 lg:p-7"><span className="rounded-xl bg-emerald-500 p-2.5 text-slate-950"><ShieldCheck className="h-6 w-6"/></span><div className="font-bold tracking-tight">MargemCerta<span className="block text-xs font-normal text-emerald-400">ADMINISTRADOR</span></div></div>
       <div className="px-3 pb-3 lg:px-4"><Link href="/dashboard" className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800"><ArrowLeft className="h-5 w-5 text-emerald-400"/>Voltar ao dashboard</Link></div>
-      <nav className="flex lg:flex-col overflow-x-auto lg:overflow-visible gap-1 px-3 pb-3 lg:px-4 lg:py-5" aria-label="Seções administrativas">
-        {nav.map(([href,label,Icon])=><a href={href} key={href} className="flex items-center shrink-0 gap-3 rounded-xl px-4 py-3 text-sm text-slate-300 hover:text-white hover:bg-slate-800 focus-visible:outline-emerald-400"><Icon className="w-5 h-5 text-emerald-400"/>{label}</a>)}
+      <nav className="flex flex-wrap gap-1 px-3 pb-3 lg:flex-col lg:px-4 lg:py-5" aria-label="Seções administrativas">
+        {nav.map(([key,label,Icon])=><Link prefetch={false} href={adminUrl(key)} key={key} aria-current={section===key?'page':undefined} className={'flex min-h-11 items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium lg:gap-3 lg:px-4 ' + (section===key?'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-600/60':'text-slate-300 hover:bg-slate-800 hover:text-white')}><Icon className="h-5 w-5 text-emerald-400"/>{label}</Link>)}
       </nav>
-      <div className="hidden lg:block mt-auto p-5"><div className="rounded-xl border border-slate-800 bg-slate-950/50 p-4 text-xs text-slate-400"><div className="flex gap-2 items-center font-semibold text-emerald-400"><ShieldCheck className="w-4 h-4"/> Sessão protegida</div><p className="mt-2">Acesso restrito, somente leitura e autenticação de dois fatores.</p></div></div>
+      <div className="mt-auto hidden p-5 lg:block"><div className="rounded-xl border border-slate-800 bg-slate-950/50 p-4 text-xs text-slate-400"><div className="flex items-center gap-2 font-semibold text-emerald-400"><ShieldCheck className="h-4 w-4"/> Sessão protegida</div><p className="mt-2">Acesso restrito, somente leitura e autenticação de dois fatores.</p></div></div>
     </aside>
-    <main className="lg:ml-64 px-4 sm:px-7 py-6 sm:py-10">
+    <main className="min-w-0 px-4 py-6 sm:px-7 sm:py-10 lg:ml-64">
       <div className="mx-auto max-w-7xl space-y-7">
-        <header id="visao-geral" className="flex flex-wrap justify-between items-center gap-4 scroll-mt-24">
-          <div><p className="text-emerald-400 text-xs font-bold uppercase tracking-[0.18em]">Centro de controle · Produção</p><h1 className="font-extrabold tracking-tight mt-2 text-3xl sm:text-4xl">Visão geral</h1><p className="text-sm text-slate-400 mt-2">Acompanhe clientes, pagamentos e novas oportunidades comerciais.</p></div>
-        </header>
-        <div className="grid gap-4 grid-cols-2 xl:grid-cols-4">{cards.map(({label,value,icon:Icon,sub})=><article key={label} className="rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:p-5"><Icon className="w-5 h-5 text-emerald-400"/><p className="mt-4 text-xs sm:text-sm text-slate-300">{label}</p><strong className="block text-3xl font-bold mt-1">{value}</strong><p className="mt-2 text-xs text-slate-400">{sub}</p></article>)}</div>
-        <div className="rounded-2xl bg-emerald-950/50 border border-emerald-800/70 p-5 sm:p-7 flex flex-wrap justify-between gap-5 items-center"><div><p className="text-sm text-emerald-200 font-medium">Recebimentos Pix recentes</p><strong className="block text-3xl sm:text-4xl font-extrabold mt-2">{brl(grossRecent)}</strong><p className="text-xs text-emerald-200/70 mt-2">Valor bruto dos últimos até 30 Pix confirmados, incluindo transações reais de teste.</p></div><div className="rounded-xl border border-emerald-800 bg-emerald-950/60 p-4"><CheckCircle2 className="w-5 h-5 text-emerald-400"/><strong className="block text-2xl mt-2">{paid.count??0}</strong><span className="text-xs text-emerald-200">Pix confirmados no total</span></div></div>
-        <section id="empresas" className={section}>
-          <div className="p-5 border-b border-slate-800 flex gap-2 items-center"><Building2 className="w-5 h-5 text-emerald-400"/><h2 className="text-lg font-bold">Empresas recentes</h2></div>
-          <div className="overflow-x-auto"><table className="table-cards admin-table w-full text-left text-sm sm:min-w-[570px]"><thead className="bg-slate-950/50 text-xs text-slate-400"><tr><th className="p-4">Empresa</th><th className="p-4">Plano</th><th className="p-4">Situação</th><th className="p-4">Licença</th></tr></thead><tbody>{recentOrg.data?.map(o=><tr key={o.id} className="border-t border-slate-800/80"><td data-cell="main" className="p-4 font-medium break-words">{o.name}</td><td data-label="Plano" className="p-4">{plan(o.plan_tier)}</td><td data-label="Situação" className="p-4">{status(o.current_period_end&&Date.parse(o.current_period_end)<=Date.now()?'past_due':o.subscription_status)}</td><td data-label="Licença" className="p-4"><span className={"text-xs rounded-full px-2.5 py-1 "+(o.internal_license?'bg-violet-500/15 text-violet-300':'bg-slate-800 text-slate-300')}>{o.internal_license?'Interna vitalícia':'Comercial / demonstração'}</span></td></tr>)}</tbody></table></div>
-          {!recentOrg.data?.length&&<p className="p-5 text-sm text-slate-400">Nenhuma empresa cadastrada.</p>}
-        </section>
-        <section id="pagamentos" className={section}>
-          <div className="p-5 border-b border-slate-800 flex gap-2 items-center"><Wallet className="w-5 h-5 text-emerald-400"/><h2 className="text-lg font-bold">Pix confirmados recentes</h2></div>
-          <div className="overflow-x-auto"><table className="table-cards admin-table w-full text-left text-sm sm:min-w-[460px]"><thead className="bg-slate-950/50 text-xs text-slate-400"><tr><th className="p-4">Plano</th><th className="p-4">Valor</th><th className="p-4">Pago em</th></tr></thead><tbody>{recentPayment.data?.map(p=><tr key={p.id} className="border-t border-slate-800/80"><td data-cell="main" className="p-4 font-medium break-words">{plan(p.plan_tier)} · {p.cycle==='annual'?'Anual':'Mensal'}</td><td data-label="Valor" className="p-4 text-emerald-400 font-semibold">{brl(p.amount_cents)}</td><td data-label="Pago em" className="p-4 text-slate-300">{date(p.paid_at)}</td></tr>)}</tbody></table></div>
-          {!recentPayment.data?.length&&<p className="p-5 text-sm text-slate-400">Nenhum Pix confirmado.</p>}
-        </section>
-        <section id="comercial" className={section}>
-          <div className="p-5 border-b border-slate-800 flex gap-2 items-center"><Mail className="w-5 h-5 text-emerald-400"/><h2 className="text-lg font-bold">Solicitações de demonstração</h2></div>
-          {recentLeads.data?.length?<div className="divide-y divide-slate-800">{recentLeads.data.map(l=><article key={l.id} className="p-5 flex flex-wrap justify-between gap-3"><div className="min-w-0"><h3 className="font-bold break-words">{l.company_name||'Empresa não informada'}</h3><p className="text-sm text-slate-300 mt-1 break-words">{l.name} · {l.email}{l.whatsapp?' · '+l.whatsapp:''}</p><p className="text-xs text-slate-400 mt-2 flex items-center gap-1.5"><Clock3 className="w-3.5 h-3.5"/>{date(l.created_at)}</p></div><span className="self-start rounded-full bg-emerald-500/10 text-emerald-300 px-3 py-1 text-xs">Interesse: {plan(l.plan_interest)}</span></article>)}</div>:<div className="p-10 text-center"><Mail className="mx-auto w-10 h-10 text-slate-600"/><p className="mt-3 font-semibold">Nenhuma solicitação ainda</p><p className="mt-1 text-sm text-slate-400">Aqui aparecerão os interessados que enviarem o formulário do site.</p></div>}
-        </section>
-        <footer className="flex items-center gap-2 text-xs text-slate-400"><ShieldCheck className="w-4 h-4"/> Somente leitura · até 30 registros recentes por seção · nenhuma chave ou senha exibida.</footer>
+        <header><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-400">Centro de controle · Produção</p><h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{current[1]}</h1><p className="mt-2 text-sm text-slate-400">{current[3]}</p></header>
+        {failed ? <section role="alert" className={sectionClass}><h2 className="p-5 font-bold">Consulta temporariamente indisponível.</h2><p className="px-5 pb-5 text-slate-400">Tente novamente mais tarde.</p></section> : content}
+        <footer className="flex items-center gap-2 text-xs text-slate-400"><ShieldCheck className="h-4 w-4 shrink-0"/> Somente leitura · Nenhuma chave ou senha exibida.</footer>
       </div>
     </main>
   </div>;
