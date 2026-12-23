@@ -16,6 +16,7 @@ import {
   Package,
   RotateCcw,
   Settings,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
@@ -50,6 +51,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [adminUserId, setAdminUserId] = useState<string | null>(null);
+  const userId = user?.id;
+  useEffect(() => {
+    setAdminUserId(null);
+    if (isLoading || !isAuthenticated || !userId || userId === 'demo-user') return;
+    const controller = new AbortController();
+    fetch('/api/admin/access', { cache: 'no-store', signal: controller.signal })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!controller.signal.aborted && data?.adminUserId === userId) setAdminUserId(userId);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [isLoading, isAuthenticated, userId]);
+  const navItems = adminUserId && adminUserId === userId
+    ? [...NAV_ITEMS, { href: '/admin', label: 'Admin', icon: ShieldCheck }]
+    : NAV_ITEMS;
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -161,7 +179,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         <nav className="flex-1 space-y-1 px-2.5 py-2">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             const active =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -283,7 +301,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
 
               <nav className="flex-1 space-y-1 p-3">
-                {NAV_ITEMS.map((item) => {
+                {navItems.map((item) => {
                   const Icon = item.icon;
                   const active =
                     pathname === item.href || pathname.startsWith(`${item.href}/`);
