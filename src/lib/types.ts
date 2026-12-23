@@ -18,6 +18,7 @@ export interface Organization {
   plan_tier?: PlanTier;
   subscription_status?: SubscriptionStatus;
   current_period_end?: string | null;
+  billing_cycle?: 'monthly' | 'annual' | null;
   stripe_customer_id?: string | null;
   exports_used_this_month?: number;
 }

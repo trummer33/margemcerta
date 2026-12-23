@@ -33,7 +33,7 @@ export async function GET(request:Request){
     if(!tenant)return response({error:'Sessão inválida ou sem acesso à empresa.'},401);
     const {data:org,error}=await tenant.admin.from('organizations').select('*').eq('id',tenant.organizationId).single();
     if(error||!org)return response({error:'Empresa indisponível.'},503);
-    if(!canAccessPremium(org.plan_tier,org.subscription_status,org.current_period_end,area))return response({error:'Este painel requer um plano ativo compatível.'},403);
+    if(!canAccessPremium(org.plan_tier,org.subscription_status,org.current_period_end,area,Date.now(),org.billing_cycle))return response({error:'Este painel requer um plano ativo compatível.'},403);
     const number=(key:string)=>Number(params.get(key)??'0');
     const price=number('price'),cost=number('cost'),fee=number('fee');
     if(![price,cost,fee].every(Number.isFinite)||price< -90||price>100||cost< -90||cost>100||fee< -20||fee>20)return response({error:'Cenário fora dos limites.'},400);

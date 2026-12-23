@@ -111,3 +111,21 @@ test('premium scenario computes cost and commission changes without mutating pro
  expect(product).toEqual(original);
  expect(summarizeScenario([],0,0).margin).toBeNull();
 });
+
+import {subscriptionAccess,renewalState,isLowerPlan,MONTHLY_GRACE_MS} from '../src/lib/renewal';
+test('monthly grace only lasts five days and paid annual or unknown cycle gets no extension',()=>{
+ const expiry=Date.parse('2026-12-23T12:00:00Z'),end=new Date(expiry).toISOString();
+ expect(subscriptionAccess('active',end,'monthly',expiry+MONTHLY_GRACE_MS-1)).toBe(true);
+ expect(subscriptionAccess('active',end,'monthly',expiry+MONTHLY_GRACE_MS)).toBe(false);
+ expect(subscriptionAccess('active',end,'annual',expiry)).toBe(false);
+ expect(subscriptionAccess('active',end,null,expiry)).toBe(false);
+ expect(subscriptionAccess('inactive',end,'monthly',expiry+1)).toBe(false);
+ expect(canAccessPremium('multi_loja','active',end,'multi',expiry+1,'monthly')).toBe(true);
+ expect(canAccessPremium('multi_loja','active',end,'multi',expiry+MONTHLY_GRACE_MS,'monthly')).toBe(false);
+ expect(renewalState('multi_loja','active',end,'monthly',expiry)?.kind).toBe('grace');
+ expect(renewalState('multi_loja','active',end,'monthly',expiry+MONTHLY_GRACE_MS)?.kind).toBe('expired');
+ expect(renewalState('pro','active',end,'annual',expiry-86400000)?.kind).toBe('soon');
+ expect(renewalState('multi_loja','active',null,null,expiry)).toBeNull();
+ expect(isLowerPlan('multi_loja','pro')).toBe(true);
+ expect(isLowerPlan('pro','multi_loja')).toBe(false);
+});

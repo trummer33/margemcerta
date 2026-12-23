@@ -26,6 +26,7 @@ import { BrandLogo } from '@/components/BrandLogo';
 import { OnboardingModal } from '@/components/OnboardingModal';
 import { LeadCaptureModal } from '@/components/LeadCaptureModal';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
+import { SubscriptionNotice } from '@/components/SubscriptionNotice';
 
 const NAV_ITEMS = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -349,6 +350,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         }`}
       >
         <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8 sm:py-8">
+          {pathname !== '/precos' && <SubscriptionNotice />}
           {children}
         </div>
       </main>

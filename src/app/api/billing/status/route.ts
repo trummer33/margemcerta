@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { resolveTenant } from '@/lib/server/tenant-auth';
+import { subscriptionAccess } from '@/lib/renewal';
 import { canConfirmLivePix } from '@/lib/server/billing-mode';
 import { fetchApprovedPix, activateRecoveredPix } from '@/lib/server/pix-reconciliation';
 
@@ -29,8 +30,8 @@ export async function GET(request: Request) {
       }
     }
   }
-  const {data,error}=await tenant.admin.from('organizations').select('plan_tier,subscription_status,current_period_end').eq('id',tenant.organizationId).single();
+  const {data,error}=await tenant.admin.from('organizations').select('plan_tier,subscription_status,current_period_end,billing_cycle').eq('id',tenant.organizationId).single();
   if (error || !data) return NextResponse.json({error:'Plano indisponível.'},{status:503});
-  const expired = data.current_period_end && Date.parse(data.current_period_end)<=Date.now();
-  return NextResponse.json({planTier:data.subscription_status==='active'&&!expired?data.plan_tier:'demo',subscriptionStatus:expired?'inactive':data.subscription_status,currentPeriodEnd:data.current_period_end});
+  const allowed = subscriptionAccess(data.subscription_status,data.current_period_end,data.billing_cycle);
+  return NextResponse.json({planTier:allowed?data.plan_tier:'demo',subscribedPlanTier:data.plan_tier,subscriptionStatus:data.subscription_status,currentPeriodEnd:data.current_period_end,billingCycle:data.billing_cycle});
 }

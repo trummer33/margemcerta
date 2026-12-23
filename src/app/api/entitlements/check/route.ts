@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getPlanEntitlements } from '@/lib/plans';
 import { resolveTenant } from '@/lib/server/tenant-auth';
+import { subscriptionAccess } from '@/lib/renewal';
 
 export async function POST(request: Request) {
   try {
@@ -20,11 +21,11 @@ export async function POST(request: Request) {
     const addition = body.requestedAddition ?? 1;
     if (!Number.isSafeInteger(addition) || addition < 1) return NextResponse.json({allowed:false,error:'Quantidade inválida.'},{status:400});
     const [org,count] = await Promise.all([
-      admin.from('organizations').select('plan_tier,subscription_status,current_period_end').eq('id',organizationId).single(),
+      admin.from('organizations').select('plan_tier,subscription_status,current_period_end,billing_cycle').eq('id',organizationId).single(),
       admin.from('products').select('id',{count:'exact',head:true}).eq('organization_id',organizationId),
     ]);
     if (org.error || count.error || !org.data || count.count === null) throw new Error('Database unavailable');
-    const tier = org.data.subscription_status === 'active' && (!org.data.current_period_end || Date.parse(org.data.current_period_end)>Date.now()) ? org.data.plan_tier : 'demo';
+    const tier = subscriptionAccess(org.data.subscription_status,org.data.current_period_end,org.data.billing_cycle) ? org.data.plan_tier : 'demo';
     const limits=getPlanEntitlements(tier);
     const allowed=limits.maxProducts===null || count.count+addition<=limits.maxProducts;
     return NextResponse.json({allowed,limits,...(!allowed?{error:'Limite de produtos do plano atingido.'}:{})},{status:allowed?200:403});

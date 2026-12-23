@@ -1,9 +1,10 @@
 import type { Product } from './types';
 import { calculateProductMetrics } from './pricing';
+import { subscriptionAccess } from './renewal';
 
 export type PremiumArea = 'pro' | 'multi';
-export function canAccessPremium(plan: string | null | undefined, status: string | null | undefined, end: string | null | undefined, area: PremiumArea, now = Date.now()) {
-  if (status !== 'active' || (end != null && (!Number.isFinite(Date.parse(end)) || Date.parse(end) <= now))) return false;
+export function canAccessPremium(plan: string | null | undefined, status: string | null | undefined, end: string | null | undefined, area: PremiumArea, now = Date.now(), cycle?:string|null) {
+  if (!subscriptionAccess(status,end,cycle,now)) return false;
   return area === 'multi' ? plan === 'multi_loja' : plan === 'pro' || plan === 'multi_loja';
 }
 export function summarizeScenario(products: Product[], fixed: number, allocated: number, pricePct = 0, costPct = 0, feePoints = 0) {

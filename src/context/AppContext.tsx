@@ -20,6 +20,7 @@ import {
   type PlanTier,
 } from '@/lib/plans';
 import type { ReconciliationResult } from '@/lib/reconciliation';
+import { subscriptionAccess } from '@/lib/renewal';
 import {
   createSupabaseBrowserClient,
   isSupabaseConfigured,
@@ -206,7 +207,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     useState<CommercialLead['plan_interest']>('pro');
 
   const activePlanTier: PlanTier =
-    isDemoMode ? organization?.plan_tier ?? 'demo' : organization?.subscription_status === 'active' && (!organization.current_period_end || Date.parse(organization.current_period_end) > Date.now()) ? organization.plan_tier ?? 'demo' : 'demo';
+    isDemoMode ? organization?.plan_tier ?? 'demo' : subscriptionAccess(organization?.subscription_status,organization?.current_period_end,organization?.billing_cycle) ? organization?.plan_tier ?? 'demo' : 'demo';
   const planLimits = useMemo(
     () => getPlanEntitlements(activePlanTier),
     [activePlanTier]
@@ -1219,6 +1220,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!res.ok) return null;
       const data = (await res.json()) as {
         planTier?: PlanTier | null;
+        subscribedPlanTier?: PlanTier | null;
+        billingCycle?: Organization['billing_cycle'];
         subscriptionStatus?: Organization['subscription_status'] | null;
         currentPeriodEnd?: string | null;
       };
@@ -1227,8 +1230,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           if (!prev || prev.id !== billingOrgId) return prev;
           const nextStatus = data.subscriptionStatus || prev.subscription_status;
           const nextEnd = data.currentPeriodEnd ?? null;
-          if (prev.plan_tier === data.planTier && prev.subscription_status === nextStatus && prev.current_period_end === nextEnd) return prev;
-          return {...prev, plan_tier:data.planTier!, subscription_status:nextStatus, current_period_end:nextEnd};
+          const nextTier = data.subscribedPlanTier ?? data.planTier!;
+          const nextCycle = data.billingCycle ?? null;
+          if (prev.plan_tier === nextTier && prev.subscription_status === nextStatus && prev.current_period_end === nextEnd && prev.billing_cycle === nextCycle) return prev;
+          return {...prev, plan_tier:nextTier, subscription_status:nextStatus, current_period_end:nextEnd,billing_cycle:nextCycle};
         });
       }
       return data.planTier ?? null;

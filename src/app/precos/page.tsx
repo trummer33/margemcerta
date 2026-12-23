@@ -2,6 +2,8 @@
 
 import React, { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { renewalState, isLowerPlan } from '@/lib/renewal';
+import { SubscriptionNotice } from '@/components/SubscriptionNotice';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -110,7 +112,7 @@ function PrecosContent() {
   } = useApp();
 
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>(
-    'annual'
+    searchParams.get('cycle') === 'monthly' ? 'monthly' : 'annual'
   );
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [portalLoading, setPortalLoading] = useState(false);
@@ -311,8 +313,10 @@ function PrecosContent() {
     }
   };
 
+  const renewal = isAuthenticated ? renewalState(organization?.plan_tier, organization?.subscription_status, organization?.current_period_end,organization?.billing_cycle) : null;
   const content = (
     <div className="mx-auto max-w-5xl">
+      <SubscriptionNotice />
       {/* Active Subscription Status Banner (authenticated only) */}
       {isAuthenticated && (
         <div className="glass-card-ios mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -369,7 +373,7 @@ function PrecosContent() {
           Planos simples para crescer com margem
         </h1>
         <p className="mx-auto mt-2 max-w-lg text-sm text-zinc-600 dark:text-zinc-400">
-          Escolha o ideal para sua operação e mude quando quiser. Pagamento via Pix Nacional.
+          Escolha o ideal para sua operação e mude quando quiser. Pagamento via Pix.
         </p>
 
         {/* Billing Cycle + Payment Method Toggles with Framer Motion layoutId */}
@@ -409,19 +413,23 @@ function PrecosContent() {
 
           <div className="glass-subpanel inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium">
             <QrCode className="h-3.5 w-3.5" />
-            Pix Nacional
+            Pix
           </div>
         </div>
       </div>
 
       {/* Pricing Grid */}
-      <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div id="planos" className="mt-10 scroll-mt-24 grid grid-cols-1 gap-6 lg:grid-cols-3">
         {PLANS.map((plan, idx) => {
           const displayPrice =
             billingCycle === 'annual'
               ? Math.round(plan.monthlyPrice * 0.8)
               : plan.monthlyPrice;
           const isCurrent = isAuthenticated && activePlanTier === plan.id;
+          const canRenew = (renewal?.kind === 'soon' || renewal?.kind === 'grace') && isCurrent;
+          const disabledCurrent = isCurrent && !canRenew;
+          const expiredPrevious = renewal?.kind === 'expired' && organization?.plan_tier === plan.id;
+          const lowerOption = (renewal?.kind === 'expired' || renewal?.kind === 'grace') && isLowerPlan(organization?.plan_tier,plan.id);
 
           return (
             <motion.div
@@ -479,9 +487,9 @@ function PrecosContent() {
 
               <motion.button
                 type="button"
-                disabled={isCurrent || loadingPlan === plan.id}
-                whileHover={isCurrent ? undefined : { scale: 1.03 }}
-                whileTap={isCurrent ? undefined : { scale: 0.94 }}
+                disabled={disabledCurrent || loadingPlan === plan.id}
+                whileHover={disabledCurrent ? undefined : { scale: 1.03 }}
+                whileTap={disabledCurrent ? undefined : { scale: 0.94 }}
                 transition={{ type: 'spring', stiffness: 450, damping: 18 }}
                 onClick={() => handleStartCheckout(plan.id)}
                 className={`mt-6 inline-flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-medium transition disabled:opacity-50 ${
@@ -490,12 +498,8 @@ function PrecosContent() {
                     : 'border border-black/[0.08] bg-white/60 text-[#1D1D1F] hover:bg-white/85 dark:border-white/15 dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-white/[0.14]'
                 }`}
               >
-                {isCurrent
-                  ? 'Plano Ativo'
-                  : loadingPlan === plan.id
-                    ? 'Redirecionando...'
-                    : plan.cta}
-                {!isCurrent && <ArrowRight className="h-3.5 w-3.5" />}
+                {loadingPlan === plan.id ? 'Redirecionando...' : disabledCurrent ? 'Plano Ativo' : canRenew || expiredPrevious ? 'Renovar via Pix' : lowerOption ? 'Mudar para este plano' : plan.cta}
+                {!disabledCurrent && <ArrowRight className="h-3.5 w-3.5" />}
               </motion.button>
             </motion.div>
           );
