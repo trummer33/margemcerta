@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
-import { evaluateAdminGate } from '@/lib/server/admin-gate';
+import { getConfiguredAdminAccess } from '@/lib/server/admin-gate';
 import { commercialWatermark } from '@/lib/commercial-unread';
 
 export const dynamic = 'force-dynamic';
@@ -11,13 +11,13 @@ export async function GET(request: Request) {
   const respond = (count: number | null, status = 200) =>
     NextResponse.json({ count }, { status, headers: { 'Cache-Control': 'private, no-store', Vary: 'Cookie' } });
   try {
-    const id = process.env.MARGEM_ADMIN_USER_ID;
-    if (!id || !process.env.SUPABASE_SERVICE_ROLE_KEY) return respond(null, 404);
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return respond(null, 404);
     const auth = await createSupabaseServerClient();
     if (!auth) return respond(null, 404);
     const { data: claims, error: claimError } = await auth.auth.getClaims();
     const { data: user, error: userError } = await auth.auth.getUser();
-    if (claimError || userError || evaluateAdminGate(id, user.user?.id, claims?.claims) !== 'allowed') {
+    const access=getConfiguredAdminAccess(user.user?.id,claims?.claims);
+    if (claimError || userError || access.gate!=='allowed' || access.role!=='owner') {
       return respond(null, 404);
     }
     const since = new URL(request.url).searchParams.get('since');

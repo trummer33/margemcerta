@@ -7,6 +7,7 @@ import {
 } from '@/lib/server/auth-store';
 import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { isConfiguredFullAdmin } from '@/lib/server/admin-gate';
 import { canDeleteUnlinkedAccount } from '@/lib/server/account-deletion';
 
 export async function DELETE() {
@@ -34,7 +35,7 @@ export async function DELETE() {
         // Organization deletion must never cascade from a generic user account
         // operation. Shared workspaces and payment records require a separate,
         // explicitly authorized archival/ownership workflow.
-        if (user.id===process.env.MARGEM_ADMIN_USER_ID) {
+        if (isConfiguredFullAdmin(user.id)) {
           return NextResponse.json({error:'A conta administrativa deve ser tratada separadamente.'},{status:409});
         }
         const { data: memberships,error:membershipError } = await supabaseAdmin

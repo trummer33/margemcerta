@@ -3,10 +3,11 @@ import { test, expect, mock, afterAll } from 'bun:test';
 const owner='10000000-0000-4000-8000-000000000001';
 const trainee='10000000-0000-4000-8000-000000000002';
 const outsider='10000000-0000-4000-8000-000000000003';
-const vars=['MARGEM_ADMIN_USER_ID','MARGEM_ADMIN_TRAINEE_USER_ID','SUPABASE_SERVICE_ROLE_KEY'];
+const vars=['MARGEM_ADMIN_USER_ID','MARGEM_ADMIN_TRAINEE_USER_ID','MARGEM_ADMIN_TRAINEE_FULL_ACCESS','SUPABASE_SERVICE_ROLE_KEY'];
 const prior=Object.fromEntries(vars.map(name=>[name,process.env[name]]));
 process.env.MARGEM_ADMIN_USER_ID=owner;
 process.env.MARGEM_ADMIN_TRAINEE_USER_ID=trainee;
+delete process.env.MARGEM_ADMIN_TRAINEE_FULL_ACCESS;
 process.env.SUPABASE_SERVICE_ROLE_KEY='local-mock-only';
 afterAll(()=>{for(const name of vars){if(prior[name]===undefined)delete process.env[name];else process.env[name]=prior[name];}});
 let identity=trainee, aal='aal2', reads=0, writes=0, allowRead=false, allowCommercialWrite=false, lastRpc=null;
@@ -135,4 +136,30 @@ test('reader cannot open owner support catalog directly; owner must complete MFA
  const words=node=>Array.isArray(node)?node.map(words).join(' '):typeof node==='string'||typeof node==='number'?String(node):node?.props?words(node.props.children):'';
  const strings=words(approved);
  expect(strings).toContain('Product');expect(strings).toContain('Category');expect(strings).not.toContain('98765');expect(strings).not.toContain('54321');
+});
+
+test('explicit promotion preserves MFA, João, outsiders and support identity',async()=>{
+ const previous=process.env.MARGEM_ADMIN_TRAINEE_FULL_ACCESS;
+ process.env.MARGEM_ADMIN_TRAINEE_FULL_ACCESS='true';
+ reads=0;writes=0;
+ try {
+   identity=trainee;aal='aal1';
+   expect(await (await accessRoute()).json()).toEqual({adminUserId:trainee,role:'owner'});
+   expect((await unreadRoute(unreadRequest())).status).toBe(404);
+   expect((await stateRoute(stateRequest())).status).toBe(404);
+   expect((await AdminPage({searchParams:Promise.resolve({section:'suporte'})})).type).toBe('main');
+   expect(reads).toBe(0);expect(writes).toBe(0);
+   aal='aal2';
+   const view=await AdminPage({searchParams:Promise.resolve({section:'suporte'})});
+   const node=walk(view).find(n=>n.type?.name==='SupportProductCatalog');
+   expect(node.props.adminId).toBe(trainee);
+   const denied=await node.type({...node.props,params:{org:'00000000-0000-4000-8000-000000000001'},db:{rpc:async(name,args)=>{
+    expect(name).toBe('read_support_product_catalog');expect(args.p_admin).toBe(trainee);return {data:null,error:{code:'42501'}};
+   }}});
+   expect(walk(denied).some(n=>n.props?.role==='alert')).toBe(true);
+   allowRead=true;expect((await unreadRoute(unreadRequest())).status).toBe(200);allowRead=false;
+   identity=owner;expect(await (await accessRoute()).json()).toEqual({adminUserId:owner,role:'owner'});
+   identity=outsider;expect(await (await accessRoute()).json()).toEqual({adminUserId:null,role:null});
+   expect((await unreadRoute(unreadRequest())).status).toBe(404);
+ } finally {if(previous===undefined)delete process.env.MARGEM_ADMIN_TRAINEE_FULL_ACCESS;else process.env.MARGEM_ADMIN_TRAINEE_FULL_ACCESS=previous;allowRead=false;reads=0;writes=0;}
 });

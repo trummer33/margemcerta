@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
-import { evaluateAdminAccess, canManageCommercial } from '@/lib/server/admin-gate';
+import { getConfiguredAdminAccess, canManageCommercial } from '@/lib/server/admin-gate';
 import { isCommercialAction, isCommercialLeadId, sameOriginMutation } from '@/lib/commercial-admin';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     if (!auth) return respond(false, 404);
     const { data: claims, error: claimError } = await auth.auth.getClaims();
     const { data: user, error: userError } = await auth.auth.getUser();
-    if (claimError || userError || !canManageCommercial(evaluateAdminAccess(id, traineeId, user.user?.id, claims?.claims))) return respond(false, 404);
+    if (claimError || userError || !canManageCommercial(getConfiguredAdminAccess(user.user?.id, claims?.claims))) return respond(false, 404);
     let body: unknown;
     try { body = await request.json(); } catch { return respond(false, 400); }
     if (!body || typeof body !== 'object' || !('id' in body) || !('action' in body) ||

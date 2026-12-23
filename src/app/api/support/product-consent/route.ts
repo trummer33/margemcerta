@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { resolveTenant } from '@/lib/server/tenant-auth';
 import { sameOriginMutation, isCommercialLeadId } from '@/lib/commercial-admin';
+import { configuredSupportAdmins } from '@/lib/server/admin-gate';
 
 export const dynamic='force-dynamic';
 export const revalidate=0;
@@ -13,10 +14,12 @@ export async function GET(request:Request) {
     if (!tenant) return respond({error:'Apenas o proprietário da empresa pode autorizar suporte.'},403);
     const {data,error}=await tenant.admin.from('support_product_consents').select('granted_to,expires_at,revoked_at').eq('organization_id',tenant.organizationId).maybeSingle();
     if (error) return respond({error:'Não foi possível consultar a autorização.'},503);
-    const enabled=isCommercialLeadId(process.env.MARGEM_ADMIN_USER_ID);
-    const active=!!(enabled && data && !data.revoked_at && data.granted_to===process.env.MARGEM_ADMIN_USER_ID && Date.parse(data.expires_at)>Date.now());
+    const admins=configuredSupportAdmins();
+    const enabled=admins.length>0;
+    const selected=admins.find(a=>a.id===data?.granted_to);
+    const active=!!(selected && data && !data.revoked_at && Date.parse(data.expires_at)>Date.now());
     // Do not reveal the administrator UUID or other organization information.
-    return respond({enabled,active,expiresAt:active?data!.expires_at:null});
+    return respond({enabled,active,expiresAt:active?data!.expires_at:null,...(admins.some(a=>a.target==='secondary')?{targets:admins.map(a=>a.target),activeTarget:active?selected?.target:null}:{})});
   } catch { return respond({error:'Não foi possível consultar a autorização.'},503); }
 }
 export async function POST(request:Request) {
@@ -28,11 +31,14 @@ export async function POST(request:Request) {
     if (!body || typeof body!=='object' || !('organizationId' in body) || !('action' in body) || !isCommercialLeadId(body.organizationId) || (body.action!=='grant' && body.action!=='revoke')) return respond({error:'Dados inválidos.'},400);
     const tenant=await resolveTenant(request,body.organizationId,true);
     if (!tenant) return respond({error:'Apenas o proprietário pode autorizar suporte.'},403);
-    const ownerId=process.env.MARGEM_ADMIN_USER_ID;
-    const enabled=isCommercialLeadId(ownerId);
-    if (body.action==='grant' && !enabled) return respond({error:'Suporte indisponível.'},503);
-    const {data,error}=await tenant.admin.rpc('set_support_product_consent',{p_org:tenant.organizationId,p_user:tenant.user.id,p_admin:enabled?ownerId:null,p_action:body.action});
+    const admins=configuredSupportAdmins();
+    const enabled=admins.length>0;
+    const target='target' in body ? body.target : 'primary';
+    if(target!=='primary'&&target!=='secondary') return respond({error:'Administrador inválido.'},400);
+    const selected=admins.find(a=>a.target===target);
+    if (body.action==='grant' && !selected) return respond({error:'Suporte indisponível.'},503);
+    const {data,error}=await tenant.admin.rpc('set_support_product_consent',{p_org:tenant.organizationId,p_user:tenant.user.id,p_admin:body.action==='grant'?selected!.id:admins[0]?.id??null,p_action:body.action});
     if (error || (body.action==='grant' && (typeof data!=='string'||!Number.isFinite(Date.parse(data))))) return respond({error:'Não foi possível atualizar a autorização.'},503);
-    return respond({enabled,active:body.action==='grant',expiresAt:body.action==='grant'?data:null});
+    return respond({enabled,active:body.action==='grant',expiresAt:body.action==='grant'?data:null,...(admins.some(a=>a.target==='secondary')?{targets:admins.map(a=>a.target),activeTarget:body.action==='grant'?selected?.target:null}:{})});
   } catch { return respond({error:'Não foi possível atualizar a autorização.'},503); }
 }

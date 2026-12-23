@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Building2, CreditCard, Users, ShieldCheck, LayoutDashboard, Mail, ArrowLeft, CheckCircle2, Wallet, BadgeCheck, Clock3, ChevronLeft, ChevronRight, Search, Package } from 'lucide-react';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
-import { evaluateAdminAccess, canAccessAdminSection, canManageCommercial } from '@/lib/server/admin-gate';
+import { getConfiguredAdminAccess, canAccessAdminSection, canManageCommercial } from '@/lib/server/admin-gate';
 import { MONTHLY_GRACE_MS, subscriptionAccess } from '@/lib/renewal';
 import { AdminMfa } from './AdminMfa';
 import { CommercialReadOnly } from './CommercialReadOnly';
@@ -100,7 +100,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (!auth) notFound();
   const { data: claims, error: claimError } = await auth.auth.getClaims();
   const { data: user, error: userError } = await auth.auth.getUser();
-  const access = claimError || userError ? {role:null,gate:'denied' as const} : evaluateAdminAccess(id,traineeId,user.user?.id,claims?.claims);
+  const access = claimError || userError ? {role:null,gate:'denied' as const} : getConfiguredAdminAccess(user.user?.id,claims?.claims);
   const gate = access.gate;
   if (gate === 'denied') notFound();
   if (gate === 'mfa_required') return <main className="min-h-screen bg-slate-950 p-8 text-white"><div className="mx-auto max-w-lg pt-10 sm:pt-20"><Link href="/dashboard" className={'mb-5 ' + linkClass}><ArrowLeft className="h-4 w-4"/> Voltar ao dashboard</Link><AdminMfa/></div></main>;
