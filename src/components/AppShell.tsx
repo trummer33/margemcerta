@@ -180,7 +180,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 title={collapsed ? item.label : undefined}
-                className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-medium transition-all ${
+                aria-current={active ? 'page' : undefined}
+                className={`flex items-center gap-2.5 min-h-11 rounded-xl px-2.5 py-2 text-sm font-medium transition-all ${
                   active
                     ? 'bg-white/75 text-[#1D1D1F] shadow-sm dark:bg-white/[0.12] dark:text-[#F5F5F7]'
                     : 'text-zinc-600 hover:bg-white/40 hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-[#F5F5F7]'
@@ -239,11 +240,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Mobile Glass Header */}
-      <div className="no-print glass-chrome fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between border-b px-3.5 lg:hidden">
+      <div className="no-print glass-chrome fixed inset-x-0 top-0 z-30 flex h-16 items-center justify-between border-b px-3.5 lg:hidden">
         <div className="flex min-w-0 items-center gap-2">
           <button
             onClick={() => setMobileOpen(true)}
-            className="rounded-xl p-1.5 text-zinc-600 transition hover:bg-black/[0.06] dark:text-zinc-300 dark:hover:bg-white/10"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 text-zinc-600 transition hover:bg-black/[0.06] dark:text-zinc-300 dark:hover:bg-white/10"
             aria-label="Abrir menu"
           >
             <Menu className="h-5 w-5" />
@@ -285,7 +286,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
                 <button
                   onClick={() => setMobileOpen(false)}
-                  className="rounded-xl p-1.5 text-zinc-500 transition hover:bg-black/[0.06] dark:text-zinc-400 dark:hover:bg-white/10"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 text-zinc-500 transition hover:bg-black/[0.06] dark:text-zinc-400 dark:hover:bg-white/10"
                   aria-label="Fechar menu"
                 >
                   <X className="h-5 w-5" />
@@ -301,7 +302,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex items-center gap-2.5 min-h-12 rounded-xl px-3 py-3 text-[15px] font-semibold transition ${
                         active
                           ? 'bg-white/75 text-[#1D1D1F] shadow-sm dark:bg-white/[0.12] dark:text-[#F5F5F7]'
                           : 'text-zinc-600 hover:bg-white/40 dark:text-zinc-400 dark:hover:bg-white/[0.06]'
@@ -345,11 +347,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Content */}
       <main
-        className={`min-w-0 flex-1 pt-14 transition-all duration-200 lg:pt-0 ${
+        className={`min-w-0 flex-1 pt-16 transition-all duration-200 lg:pt-0 ${
           collapsed ? 'lg:pl-[68px]' : 'lg:pl-56'
         }`}
       >
-        <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8 sm:py-8">
+        <div className="app-workspace mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
           {pathname !== '/precos' && <SubscriptionNotice />}
           {children}
         </div>

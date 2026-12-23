@@ -394,3 +394,41 @@ input[type='range']::-webkit-slider-thumb:hover {
   .admin-table td[data-label]::before { color: #a1a1aa; }
   .admin-table td[data-cell='main'] { grid-column: 1 / -1 !important; font-size: 1rem; }
 }
+
+/* Workspace readability: distinguish content from navigation and preserve the existing feature set. */
+.app-workspace {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.app-workspace :where(p, label, li, dt, dd, h3).text-xs {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.app-workspace :where(p, label, li, dt, dd).text-sm {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.app-workspace .glass-card-ios {
+  border-color: rgb(212 212 216 / 0.75);
+  box-shadow: 0 4px 18px rgb(15 23 42 / 0.055);
+}
+.dark .app-workspace .glass-card-ios {
+  border-color: rgb(255 255 255 / 0.14);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.25);
+}
+@media (max-width: 767px) {
+  .app-workspace :where(p, label, li, dt, dd, h3).text-xs {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .app-workspace :where(p, label, li, dt, dd).text-sm { font-size: 15px; }
+  .app-workspace :is(.btn-apple-primary,.btn-apple-secondary) {
+    min-height: 44px;
+    white-space: normal;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-workspace .glass-shimmer::after { transition: none; }
+}
