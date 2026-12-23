@@ -31,6 +31,8 @@ export function ChannelReconcileModal({
   const { channels, updateChannel, saveReconciliation, addToast } = useApp();
   const [presetId, setPresetId] = useState<ReconciliationPresetId>('ifood');
   const [result, setResult] = useState<ReconciliationResult | null>(null);
+  const [isSampleResult, setIsSampleResult] = useState(false);
+  const [savedReal, setSavedReal] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
 
@@ -51,7 +53,7 @@ export function ChannelReconcileModal({
         preset.channelMatchKeywords.some((kw) =>
           c.name.toLowerCase().includes(kw)
         )
-      ) ?? channels[0]
+      )
     );
   }, [channels, preset.channelMatchKeywords]);
 
@@ -63,8 +65,15 @@ export function ChannelReconcileModal({
 
   if (!open) return null;
 
-  const runReconciliation = async (csvText: string) => {
+  const runReconciliation = async (csvText: string, sample = false) => {
     setErrorMsg(null);
+    setIsSampleResult(sample);
+    setSavedReal(false);
+    if (!sample && !matchedChannel) {
+      setResult(null);
+      setErrorMsg('Cadastre o canal correspondente antes de analisar um extrato real.');
+      return;
+    }
     const { result: rec, error } = reconcileChannelCsv(
       presetId,
       csvText,
@@ -77,10 +86,15 @@ export function ChannelReconcileModal({
       return;
     }
     setResult(rec);
+    if (sample) {
+      addToast({type:'info',title:'Simulação de exemplo',description:'A análise não foi salva no histórico e não altera as taxas.'});
+      return;
+    }
     if (!(await saveReconciliation(rec))) {
       setErrorMsg("A análise foi calculada, mas não pôde ser salva.");
       return;
     }
+    setSavedReal(true);
     addToast({
       type: Math.abs(rec.divergencePct) >= 0.5 ? 'warning' : 'success',
       title: `Reconciliação ${matchedChannel?.name || preset.label} concluída`,
@@ -99,7 +113,7 @@ export function ChannelReconcileModal({
   };
 
   const handleApplyEffectiveRate = async () => {
-    if (!result || !matchedChannel) return;
+    if (!result || !matchedChannel || isSampleResult || !savedReal || result.presetId !== presetId || result.channelName !== matchedChannel.name) return;
     setApplying(true);
     const newCommission = Math.max(
       0,
@@ -207,7 +221,7 @@ export function ChannelReconcileModal({
 
           <button
             type="button"
-            onClick={() => runReconciliation(preset.sampleCsv)}
+            onClick={() => runReconciliation(preset.sampleCsv, true)}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-600 transition hover:bg-emerald-500 hover:text-zinc-950 dark:text-emerald-400"
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -227,6 +241,7 @@ export function ChannelReconcileModal({
         {/* Reconciliation Result */}
         {result && (
           <div className="mt-5 space-y-4 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950">
+            {isSampleResult && <p className="rounded-xl bg-blue-500/10 p-3 text-sm font-semibold text-blue-700 dark:text-blue-300">Exemplo ilustrativo. Não salvo no histórico nem aplicado às taxas reais.</p>}
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">
                 Resultado ({result.rowsAnalyzed} pedidos analisados ·{' '}
@@ -257,7 +272,7 @@ export function ChannelReconcileModal({
               </div>
               <div className="rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-[#111113]">
                 <span className="block text-[11px] text-zinc-500">
-                  Taxa Efetiva Real
+                  {isSampleResult ? 'Taxa no exemplo' : 'Taxa efetiva do extrato'}
                 </span>
                 <span
                   className={`mt-1 block font-mono text-lg font-bold ${
@@ -279,7 +294,7 @@ export function ChannelReconcileModal({
               </div>
             </div>
 
-            {Math.abs(result.divergencePct) >= 0.5 && matchedChannel && (
+            {!isSampleResult && savedReal && result.presetId === presetId && result.channelName === matchedChannel?.name && Math.abs(result.divergencePct) >= 0.5 && matchedChannel && (
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
                   Esta divergência já está sinalizada no{' '}
