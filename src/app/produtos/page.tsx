@@ -2,6 +2,7 @@
 
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   ArrowUpDown,
@@ -100,6 +101,23 @@ function ProdutosContent() {
   const [showHistory, setShowHistory] = useState(false);
   const [reconcileModalOpen, setReconcileModalOpen] = useState(false);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [menuPosition, setMenuPosition] = useState<React.CSSProperties>({});
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const close = () => setOpenMenuId(null);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close();
+    };
+    window.addEventListener('resize', close);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('resize', close);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [openMenuId]);
 
   // Selection for batch actions
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -1020,17 +1038,33 @@ function ProdutosContent() {
                       <td data-cell="actions" className="relative px-4 py-3.5 text-right">
                         <button
                           type="button"
-                          onClick={() =>
-                            setOpenMenuId(menuOpen ? null : product.id)
-                          }
+                          onClick={(event) => {
+                            if (menuOpen) {
+                              setOpenMenuId(null);
+                              return;
+                            }
+                            const rect = event.currentTarget.getBoundingClientRect();
+                            const below = window.innerHeight - rect.bottom;
+                            const above = rect.top;
+                            const openBelow = below >= 130 || below >= above;
+                            setMenuPosition({
+                              left: Math.max(8, Math.min(rect.right - 176, window.innerWidth - 184)),
+                              ...(openBelow ? { top: rect.bottom + 4 } : { bottom: window.innerHeight - rect.top + 4 }),
+                              maxHeight: Math.max(48, (openBelow ? below : above) - 12),
+                            });
+                            setOpenMenuId(product.id);
+                          }}
+                          aria-expanded={menuOpen}
                           aria-label={`Ações para ${product.name}`}
                           className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-black/[0.06] hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-[#F5F5F7]"
                         >
                           <MoreHorizontal className="h-4 w-4" />
                         </button>
 
-                        {menuOpen && (
-                          <div className="glass-panel absolute right-0 top-10 z-20 w-44 p-1 text-left sm:right-4 sm:top-11">
+                        {menuOpen && createPortal(
+                          <>
+                          <div className="fixed inset-0 z-40" onClick={() => setOpenMenuId(null)} aria-hidden="true" />
+                          <div className="glass-panel fixed z-50 w-44 overflow-y-auto p-1 text-left" style={menuPosition}>
                             {metrics.idealPrice !== null &&
                               metrics.idealPrice >
                                 product.selling_price + 0.5 && (
@@ -1077,6 +1111,8 @@ function ProdutosContent() {
                               Excluir
                             </button>
                           </div>
+                          </>,
+                          document.body
                         )}
                       </td>
                     </tr>
