@@ -7,6 +7,7 @@ import {
 } from '@/lib/server/auth-store';
 import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { canDeleteUnlinkedAccount } from '@/lib/server/account-deletion';
 
 export async function DELETE() {
   // 1. Supabase authenticated user deletion (requires service_role for auth.admin.deleteUser)
@@ -30,19 +31,21 @@ export async function DELETE() {
           );
         }
 
-        const { data: memberships } = await supabaseAdmin
+        // Organization deletion must never cascade from a generic user account
+        // operation. Shared workspaces and payment records require a separate,
+        // explicitly authorized archival/ownership workflow.
+        if (user.id===process.env.MARGEM_ADMIN_USER_ID) {
+          return NextResponse.json({error:'A conta administrativa deve ser tratada separadamente.'},{status:409});
+        }
+        const { data: memberships,error:membershipError } = await supabaseAdmin
           .from('organization_members')
           .select('organization_id')
-          .eq('user_id', user.id);
-
-        const orgIds = (memberships ?? []).map((m) => m.organization_id);
-        if (orgIds.length > 0) {
-          await supabaseAdmin
-            .from('organizations')
-            .delete()
-            .in('id', orgIds);
+          .eq('user_id',user.id)
+          .limit(1);
+        if (membershipError) return NextResponse.json({error:'Não foi possível verificar os vínculos desta conta.'},{status:503});
+        if (!canDeleteUnlinkedAccount(user.id,process.env.MARGEM_ADMIN_USER_ID,memberships,membershipError)) {
+          return NextResponse.json({error:'Esta conta possui uma empresa vinculada. Solicite a exclusão pelo atendimento para preservar dados compartilhados e registros financeiros.'},{status:409});
         }
-
         const { error: deleteErr } =
           await supabaseAdmin.auth.admin.deleteUser(user.id);
         if (deleteErr) {

@@ -78,3 +78,12 @@ test('legacy login is disabled in all Vercel deployments',()=>{
    }
  } finally {if(original===undefined)delete process.env.VERCEL_ENV;else process.env.VERCEL_ENV=original;}
 });
+
+import { canDeleteUnlinkedAccount } from '../src/lib/server/account-deletion';
+test('account deletion cannot remove an organization or administrative account',()=>{
+ expect(canDeleteUnlinkedAccount('owner','admin',[{organization_id:'a'}],null)).toBe(false);
+ expect(canDeleteUnlinkedAccount('member','admin',[{organization_id:'a'}],null)).toBe(false);
+ expect(canDeleteUnlinkedAccount('admin','admin',[],null)).toBe(false);
+ expect(canDeleteUnlinkedAccount('user','admin',null,'failed')).toBe(false);
+ expect(canDeleteUnlinkedAccount('user','admin',[],null)).toBe(true);
+});
