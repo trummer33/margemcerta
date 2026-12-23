@@ -74,7 +74,7 @@ const HOME_PLANS = [
     summary: 'Para escalar lucro em múltiplos canais.',
     bullets: [
       'SKUs e exportações ilimitadas',
-      'Laboratório Pro de preço, custo e comissão',
+      'Laboratório Pro: simule cenários e impacto no lucro',
       'Reconciliação de taxas e Modo Reverso',
       'Auditoria em PDF e link para WhatsApp',
     ],
@@ -87,7 +87,8 @@ const HOME_PLANS = [
     monthly: 349,
     summary: 'Para redes, dark kitchens e grupos.',
     bullets: [
-      'Central Multi-Loja: visão das empresas próprias',
+      'Painel Multi-Loja: compare margens e resultados das suas empresas',
+      'Inclui o Laboratório Pro',
       'Múltiplas lojas e CNPJs isolados',
       'Onboarding assistido da ficha técnica',
       'Suporte prioritário dedicado',

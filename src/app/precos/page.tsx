@@ -60,7 +60,8 @@ const PLANS: PlanTierCard[] = [
     cta: 'Assinar Plano Pro',
     features: [
       'SKUs e exportações ilimitadas (CSV, JSON e PDF)',
-      'Laboratório Pro: simule preço, custo e comissão',
+      'Laboratório Pro: simule preço, custo e comissão sem alterar o catálogo',
+      'Impacto projetado no lucro e produtos a revisar',
       'Modo Reverso + Impacto de Antecipação e Taxa Fixa',
       'Reconciliação de extratos iFood / ML / Shopee',
       'Link partilhável de auditoria + Resumo WhatsApp',
@@ -75,8 +76,9 @@ const PLANS: PlanTierCard[] = [
     monthlyPrice: 349,
     cta: 'Assinar Multi-Loja',
     features: [
-      'Tudo do Plano Pro sem limites',
-      'Central Multi-Loja: compare empresas que você possui',
+      'Tudo do Plano Pro, incluindo o Laboratório Pro',
+      'Painel Multi-Loja: compare margens e resultados das empresas próprias',
+      'Simule cenários de preço, custo e comissão na rede',
       'Múltiplas lojas/CNPJs com controle de equipe',
       'Onboarding assistido e revisão de ficha técnica',
       'Comparador multi-canal personalizado por contrato',
