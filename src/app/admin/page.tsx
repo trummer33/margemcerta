@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { Building2, CreditCard, Users, ShieldCheck, LayoutDashboard, Mail, ExternalLink, CheckCircle2, Wallet, BadgeCheck, Clock3 } from 'lucide-react';
+import { Building2, CreditCard, Users, ShieldCheck, LayoutDashboard, Mail, ArrowLeft, CheckCircle2, Wallet, BadgeCheck, Clock3 } from 'lucide-react';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
 import { evaluateAdminGate } from '@/lib/server/admin-gate';
@@ -25,7 +25,7 @@ export default async function AdminPage() {
   const {data:user,error:userError}=await auth.auth.getUser();
   const gate=claimError||userError?'denied':evaluateAdminGate(id,user.user?.id,claims?.claims);
   if(gate==='denied') notFound();
-  if(gate==='mfa_required') return <main className="min-h-screen bg-slate-950 text-white p-8"><div className="mx-auto max-w-lg pt-24"><AdminMfa/></div></main>;
+  if(gate==='mfa_required') return <main className="min-h-screen bg-slate-950 text-white p-8"><div className="mx-auto max-w-lg pt-10 sm:pt-20"><Link href="/dashboard" className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-semibold hover:bg-slate-800"><ArrowLeft className="h-4 w-4"/> Voltar ao dashboard</Link><AdminMfa/></div></main>;
   const db=createSupabaseAdminClient();
   if(!db) notFound();
   const [organizations,active,internal,paid,recentOrg,recentPayment,leads,recentLeads]=await Promise.all([
@@ -38,7 +38,7 @@ export default async function AdminPage() {
     db.from('commercial_leads').select('id',{count:'exact',head:true}),
     db.from('commercial_leads').select('id,name,email,whatsapp,company_name,plan_interest,created_at').order('created_at',{ascending:false}).limit(30),
   ]);
-  if([organizations,active,internal,paid,recentOrg,recentPayment,leads,recentLeads].some(r=>r.error)) return <main className="relative bg-slate-950 text-white min-h-screen p-8"><h1>Consulta temporariamente indisponível.</h1><p>Tente novamente mais tarde.</p></main>;
+  if([organizations,active,internal,paid,recentOrg,recentPayment,leads,recentLeads].some(r=>r.error)) return <main className="relative bg-slate-950 text-white min-h-screen p-8"><h1>Consulta temporariamente indisponível.</h1><p>Tente novamente mais tarde.</p><Link href="/dashboard" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-semibold hover:bg-slate-800"><ArrowLeft className="h-4 w-4"/> Voltar ao dashboard</Link></main>;
   const cards=[
     {label:'Empresas',value:organizations.count??0,icon:Building2,sub:'Cadastros realizados'},
     {label:'Assinaturas ativas',value:active.count??0,icon:CreditCard,sub:'Exclui licenças internas'},
@@ -51,6 +51,7 @@ export default async function AdminPage() {
   return <div className="relative min-h-screen bg-[#0a1020] text-slate-100">
     <aside className="lg:fixed lg:inset-y-0 lg:w-64 lg:overflow-y-auto border-r border-slate-800 bg-[#0d1526] flex flex-col">
       <div className="p-5 lg:p-7 flex items-center gap-3"><span className="rounded-xl bg-emerald-500 p-2.5 text-slate-950"><ShieldCheck className="w-6 h-6"/></span><div className="font-bold tracking-tight">MargemCerta<span className="block text-xs font-normal text-emerald-400">ADMINISTRADOR</span></div></div>
+      <div className="px-3 pb-3 lg:px-4"><Link href="/dashboard" className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800"><ArrowLeft className="h-5 w-5 text-emerald-400"/>Voltar ao dashboard</Link></div>
       <nav className="flex lg:flex-col overflow-x-auto lg:overflow-visible gap-1 px-3 pb-3 lg:px-4 lg:py-5" aria-label="Seções administrativas">
         {nav.map(([href,label,Icon])=><a href={href} key={href} className="flex items-center shrink-0 gap-3 rounded-xl px-4 py-3 text-sm text-slate-300 hover:text-white hover:bg-slate-800 focus-visible:outline-emerald-400"><Icon className="w-5 h-5 text-emerald-400"/>{label}</a>)}
       </nav>
@@ -60,7 +61,6 @@ export default async function AdminPage() {
       <div className="mx-auto max-w-7xl space-y-7">
         <header id="visao-geral" className="flex flex-wrap justify-between items-center gap-4 scroll-mt-24">
           <div><p className="text-emerald-400 text-xs font-bold uppercase tracking-[0.18em]">Centro de controle · Produção</p><h1 className="font-extrabold tracking-tight mt-2 text-3xl sm:text-4xl">Visão geral</h1><p className="text-sm text-slate-400 mt-2">Acompanhe clientes, pagamentos e novas oportunidades comerciais.</p></div>
-          <Link href="/dashboard" className="flex items-center gap-2 rounded-xl border border-slate-700 px-4 py-3 text-sm font-semibold hover:bg-slate-800"><ExternalLink className="w-4 h-4"/> Voltar ao aplicativo</Link>
         </header>
         <div className="grid gap-4 grid-cols-2 xl:grid-cols-4">{cards.map(({label,value,icon:Icon,sub})=><article key={label} className="rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:p-5"><Icon className="w-5 h-5 text-emerald-400"/><p className="mt-4 text-xs sm:text-sm text-slate-300">{label}</p><strong className="block text-3xl font-bold mt-1">{value}</strong><p className="mt-2 text-xs text-slate-400">{sub}</p></article>)}</div>
         <div className="rounded-2xl bg-emerald-950/50 border border-emerald-800/70 p-5 sm:p-7 flex flex-wrap justify-between gap-5 items-center"><div><p className="text-sm text-emerald-200 font-medium">Recebimentos Pix recentes</p><strong className="block text-3xl sm:text-4xl font-extrabold mt-2">{brl(grossRecent)}</strong><p className="text-xs text-emerald-200/70 mt-2">Valor bruto dos últimos até 30 Pix confirmados, incluindo transações reais de teste.</p></div><div className="rounded-xl border border-emerald-800 bg-emerald-950/60 p-4"><CheckCircle2 className="w-5 h-5 text-emerald-400"/><strong className="block text-2xl mt-2">{paid.count??0}</strong><span className="text-xs text-emerald-200">Pix confirmados no total</span></div></div>
