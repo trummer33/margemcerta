@@ -17,11 +17,15 @@ export async function POST(request: Request) {
     if (pilotPayment === true) return NextResponse.json({error:'Piloto indisponivel.'},{status:403});
     const amountBRL = cycle === 'annual' ? Math.round(amount * 0.8) * 12 : amount;
     const expiresAt = new Date(Date.now()+45*60*1000).toISOString();
-    if (!mpToken || !process.env.MERCADOPAGO_WEBHOOK_SECRET || (test && isProduction) || (!test && !isLivePixEnabled(tenant?.user.email))) {
-      if (isBillingSandboxEnabled() && !tenant) return NextResponse.json({mode:'sandbox',provider:'pix_sandbox',paymentId:'pix_sim_'+crypto.randomUUID(),amountBRL,qrCodeText:'SIMULACAO SEM VALOR',qrCodeBase64:null,expiresAt});
+    if (!tenant || !tenant.user.email) {
+      if (isBillingSandboxEnabled()) return NextResponse.json({mode:'sandbox',provider:'pix_sandbox',paymentId:'pix_sim_'+crypto.randomUUID(),amountBRL,qrCodeText:'SIMULACAO SEM VALOR',qrCodeBase64:null,expiresAt});
+      console.warn('mp_pix_checkout_blocked', {reason:'tenant_session'});
+      return NextResponse.json({error:'Sessão inválida ou sem permissão de proprietário. Entre novamente.'},{status:401});
+    }
+    if (!mpToken || !process.env.MERCADOPAGO_WEBHOOK_SECRET || (test && isProduction) || (!test && !isLivePixEnabled(tenant.user.email))) {
+      console.warn('mp_pix_checkout_blocked', {reason:'configuration',hasToken:!!mpToken,hasWebhookSecret:!!process.env.MERCADOPAGO_WEBHOOK_SECRET,testMode:test,production:isProduction,liveAllowed:isLivePixEnabled(tenant.user.email)});
       return NextResponse.json({error:BILLING_UNAVAILABLE_MESSAGE},{status:503});
     }
-    if (!tenant || !tenant.user.email) return NextResponse.json({error:'Entre como proprietário da empresa.'},{status:401});
     const appUrl = process.env.NEXT_PUBLIC_APP_URL;
     if (!appUrl || !appUrl.startsWith('https://')) return NextResponse.json({error:'Endereço de pagamento não configurado.'},{status:503});
     const id=crypto.randomUUID();

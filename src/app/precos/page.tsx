@@ -19,6 +19,7 @@ import { PublicHeader } from '@/components/PublicHeader';
 import { PublicFooter } from '@/components/PublicFooter';
 import { LeadCaptureModal } from '@/components/LeadCaptureModal';
 import { useApp } from '@/context/AppContext';
+import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { formatBRL } from '@/lib/pricing';
 import type { PlanTier } from '@/lib/plans';
 import type { CommercialLead } from '@/lib/types';
@@ -192,7 +193,8 @@ function PrecosContent() {
     const interval = setInterval(async () => {
       const params=new URLSearchParams({organizationId:organization?.id??'',paymentId:pixData.paymentId});
       try {
-        const res=await fetch('/api/billing/pix?'+params.toString(),{cache:'no-store'});
+        const session=(await createSupabaseBrowserClient()?.auth.getSession())?.data.session;
+        const res=await fetch('/api/billing/pix?'+params.toString(),{cache:'no-store',headers:session?{Authorization:'Bearer '+session.access_token}:{}});
         const status=await res.json();
         if (!active || !res.ok || !status.paid) return;
         await refreshOrganizationPlan();
@@ -210,9 +212,12 @@ function PrecosContent() {
   const handleStartCheckout = async (planId: PlanTier) => {
     setLoadingPlan(planId);
     try {
+      const session = (await createSupabaseBrowserClient()?.auth.getSession())?.data.session;
+      const headers = new Headers({ 'Content-Type': 'application/json' });
+      if (session?.access_token) headers.set('Authorization', 'Bearer ' + session.access_token);
       const res = await fetch('/api/billing/pix', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           plan: planId,
           cycle: billingCycle,
