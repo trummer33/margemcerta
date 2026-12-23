@@ -16,12 +16,14 @@ import { AppShell } from '@/components/AppShell';
 import { ChannelBadge } from '@/components/ChannelBadge';
 import { useApp } from '@/context/AppContext';
 import { formatBRL, formatPercent } from '@/lib/pricing';
+import { subscriptionAccess } from '@/lib/renewal';
 import type { BusinessType, TaxRegime } from '@/lib/types';
 
 export default function ConfiguracoesPage() {
   const router = useRouter();
   const {
     user,
+    isDemoMode,
     organization,
     organizations,
     switchOrganization,
@@ -41,6 +43,7 @@ export default function ConfiguracoesPage() {
     deleteAccount,
     addToast,
   } = useApp();
+  const canAddOrganization = !isDemoMode && organizations.some((org) => org.plan_tier === 'multi_loja' && subscriptionAccess(org.subscription_status, org.current_period_end, org.billing_cycle));
 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -600,18 +603,17 @@ export default function ConfiguracoesPage() {
                 </h2>
               </div>
               <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                Gerencie múltiplos CNPJs, filiais ou marcas separadas com canais
-                e catálogos isolados.
+                {canAddOrganization ? 'Gerencie múltiplos CNPJs, filiais ou marcas com canais e catálogos isolados.' : 'A criação de novas empresas e unidades é exclusiva do plano Multi-Loja.'}
               </p>
             </div>
-            <button
+            {canAddOrganization ? <button
               type="button"
               onClick={() => setShowNewOrgForm((v) => !v)}
               className="btn-apple-secondary shrink-0 rounded-full px-4 py-2 text-xs"
             >
               <Plus className="h-3.5 w-3.5" />
               {showNewOrgForm ? 'Fechar formulário' : 'Nova empresa'}
-            </button>
+            </button> : <button type="button" onClick={() => router.push('/precos')} className="btn-apple-secondary shrink-0 rounded-full px-4 py-2 text-xs">Conhecer Multi-Loja</button>}
           </div>
 
           {organizations.length > 0 && (
@@ -636,7 +638,7 @@ export default function ConfiguracoesPage() {
             </div>
           )}
 
-          {showNewOrgForm && (
+          {showNewOrgForm && canAddOrganization && (
             <form
               onSubmit={async (e) => {
                 e.preventDefault();

@@ -1,14 +1,8 @@
-import crypto from 'node:crypto';
-import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { DEMO_CHANNELS } from '@/lib/demo-data';
-import {
-  SESSION_COOKIE_NAME,
-  verifySessionToken,
-} from '@/lib/server/auth-store';
 import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import type { BusinessType, TaxRegime } from '@/lib/types';
+import type { BusinessType, Organization, TaxRegime } from '@/lib/types';
 
 const VALID_BUSINESS_TYPES = new Set<BusinessType>([
   'delivery',
@@ -89,17 +83,16 @@ export async function POST(request: Request) {
 
     if (user) {
       try {
-        const { data: createdOrg, error: orgErr } = await supabaseAdmin
-          .from('organizations')
-          .insert({
-            name,
-            business_type: businessType,
-            tax_regime: taxRegime,
-            default_tax_rate: defaultTaxRate,
-            onboarding_completed: true,
-          })
-          .select('*')
-          .single();
+        const { data: createdOrgData, error: orgErr } = await supabaseAdmin
+          .rpc('create_owned_organization', {
+            p_user: user.id, p_name: name, p_business_type: businessType,
+            p_tax_regime: taxRegime, p_tax_rate: defaultTaxRate, p_initial: false,
+          }).single();
+        const createdOrg = createdOrgData as Organization | null;
+
+        if (orgErr?.code === '42501') {
+          return NextResponse.json({ error: 'Criar outra empresa requer um plano Multi-Loja ativo.' }, { status: 403 });
+        }
 
         if (orgErr || !createdOrg?.id) {
           return NextResponse.json(
@@ -109,12 +102,6 @@ export async function POST(request: Request) {
         }
 
         const newOrgId = createdOrg.id as string;
-
-        await supabaseAdmin.from('organization_members').insert({
-          organization_id: newOrgId,
-          user_id: user.id,
-          role: 'owner',
-        });
 
         const { data: channels } = await supabaseAdmin
           .from('sales_channels')
@@ -147,34 +134,8 @@ export async function POST(request: Request) {
         );
       }
     }
-  }
-
-  // 2. Local session fallback (when running without Supabase)
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const session = verifySessionToken(token);
-  if (!session) {
     return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
   }
 
-  const newOrgId = `org_${crypto.randomUUID()}`;
-  const organization = {
-    id: newOrgId,
-    name,
-    business_type: businessType,
-    tax_regime: taxRegime,
-    default_tax_rate: defaultTaxRate,
-    include_fixed_cost_allocation: false,
-    monthly_sales_estimate: 400,
-    onboarding_completed: true,
-    plan_tier: 'essencial' as const,
-    subscription_status: 'active' as const,
-  };
-  const channels = DEMO_CHANNELS.map((ch) => ({
-    ...ch,
-    id: `${newOrgId}-${ch.slug}`,
-    organization_id: newOrgId,
-  }));
-
-  return NextResponse.json({ organization, channels }, { status: 201 });
+  return NextResponse.json({ error: 'Serviço de empresas indisponível.' }, { status: 503 });
 }

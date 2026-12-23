@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { DEMO_CHANNELS } from '@/lib/demo-data';
 import { createSupabaseAdminClient } from '@/lib/server/supabase-admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import type { Organization } from '@/lib/types';
 
 export async function GET(request: Request) {
   const supabaseAdmin = createSupabaseAdminClient();
@@ -59,11 +60,12 @@ export async function GET(request: Request) {
         (user.user_metadata?.company_name as string | undefined)?.trim() ||
         'Minha Empresa';
 
-      const { data: createdOrg, error: createOrgErr } = await supabaseAdmin
-        .from('organizations')
-        .insert({ name: companyName })
-        .select('id')
-        .single();
+      const { data: createdOrgData, error: createOrgErr } = await supabaseAdmin
+        .rpc('create_owned_organization', {
+          p_user: user.id, p_name: companyName, p_business_type: 'delivery',
+          p_tax_regime: 'simples_nacional', p_tax_rate: 6, p_initial: true,
+        }).single();
+      const createdOrg = createdOrgData as Organization | null;
 
       if (createOrgErr || !createdOrg?.id) {
         return NextResponse.json(
@@ -74,13 +76,7 @@ export async function GET(request: Request) {
 
       const newOrgId = createdOrg.id as string;
 
-      await supabaseAdmin.from('organization_members').insert({
-        organization_id: newOrgId,
-        user_id: user.id,
-        role: 'owner',
-      });
-
-      await supabaseAdmin.from('sales_channels').insert(
+      await supabaseAdmin.from('sales_channels').upsert(
         DEMO_CHANNELS.map((ch) => ({
           organization_id: newOrgId,
           name: ch.name,
@@ -91,7 +87,7 @@ export async function GET(request: Request) {
           fixed_fee: ch.fixed_fee,
           color: ch.color,
           is_default: ch.is_default,
-        }))
+        })), { onConflict: 'organization_id,slug', ignoreDuplicates: true }
       );
 
       orgIds = [newOrgId];

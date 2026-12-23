@@ -27,6 +27,7 @@ import { OnboardingModal } from '@/components/OnboardingModal';
 import { LeadCaptureModal } from '@/components/LeadCaptureModal';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 import { SubscriptionNotice } from '@/components/SubscriptionNotice';
+import { getPlanEntitlements } from '@/lib/plans';
 
 const NAV_ITEMS = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -35,6 +36,8 @@ const NAV_ITEMS = [
   { href: '/auditoria', label: 'Auditoria', icon: FileText },
   { href: '/configuracoes', label: 'Configurações', icon: Settings },
 ];
+
+const displayCompanyName = (name: string) => name.replace(/^\p{L}/u, (letter) => letter.toLocaleUpperCase('pt-BR'));
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -55,6 +58,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const activePlanLabel = activePlanTier === 'demo' ? 'Gratuito' : getPlanEntitlements(activePlanTier).label;
   const premiumItems = !isDemoMode && activePlanTier === 'multi_loja'
     ? [{href:'/pro',label:'Laboratório Pro',icon:ChartNoAxesCombined},{href:'/multiloja',label:'Multi-Loja',icon:Building2}]
     : !isDemoMode && activePlanTier === 'pro' ? [{href:'/pro',label:'Laboratório Pro',icon:ChartNoAxesCombined}] : [];
@@ -161,15 +165,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 {organizations.map((org) => (
                   <option key={org.id} value={org.id}>
-                    {org.name}
+                    {displayCompanyName(org.name)}
                   </option>
                 ))}
               </select>
             ) : (
               <p title={organization.name} className="break-words text-sm font-bold leading-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
-                {organization.name}
+                {displayCompanyName(organization.name)}
               </p>
             )}
+            <p className="mt-2 inline-flex rounded-full border border-blue-500/20 bg-blue-500/10 px-2 py-0.5 text-xs font-semibold text-[#0061C2] dark:text-[#69ACFF]">Plano {activePlanLabel}</p>
           </div>
         )}
 
@@ -301,11 +306,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-400">Empresa ativa</p>
                   {organizations.length > 1 ? (
                     <select aria-label="Selecionar unidade" value={organization.id} onChange={(e) => switchOrganization(e.target.value)} className="glass-input min-h-11 w-full px-2 py-1 text-base font-semibold">
-                      {organizations.map((org) => <option key={org.id} value={org.id}>{org.name}</option>)}
+                      {organizations.map((org) => <option key={org.id} value={org.id}>{displayCompanyName(org.name)}</option>)}
                     </select>
                   ) : (
-                    <p className="break-words text-base font-bold leading-tight">{organization.name}</p>
+                    <p className="break-words text-base font-bold leading-tight">{displayCompanyName(organization.name)}</p>
                   )}
+                  <p className="mt-2 inline-flex rounded-full border border-blue-500/20 bg-blue-500/10 px-2 py-0.5 text-xs font-semibold text-[#0061C2] dark:text-[#69ACFF]">Plano {activePlanLabel}</p>
                 </div>
               )}
 
