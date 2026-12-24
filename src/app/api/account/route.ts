@@ -21,7 +21,7 @@ export async function DELETE() {
         data: { user },
       } = await supabaseServer.auth.getUser();
 
-      if (user) {
+      if (user && !user.is_anonymous) {
         if (!supabaseAdmin) {
           return NextResponse.json(
             {

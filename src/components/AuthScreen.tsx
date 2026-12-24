@@ -12,6 +12,7 @@ import {
 import { useApp } from '@/context/AppContext';
 import { PublicHeader } from '@/components/PublicHeader';
 import { PublicFooter } from '@/components/PublicFooter';
+import { safeAuthDestination } from '@/lib/auth/routes';
 import { PENDING_SIM_STORAGE_KEY } from '@/lib/pricing';
 
 function AuthContent() {
@@ -19,6 +20,7 @@ function AuthContent() {
   const searchParams = useSearchParams();
   const {
     isAuthenticated,
+    isDemoMode,
     isDemoMode,
     signOut,
     supabaseEnabled,
@@ -43,6 +45,8 @@ function AuthContent() {
   const [adminPin, setAdminPin] = useState('');
 
   const getPostAuthDestination = () => {
+    const destination = safeAuthDestination(searchParams.get('next'));
+    if (destination) return destination;
     if (
       typeof window !== 'undefined' &&
       localStorage.getItem(PENDING_SIM_STORAGE_KEY)
@@ -108,7 +112,7 @@ function AuthContent() {
     setErrorMsg(null);
     setInfoMsg(null);
     setLoading(true);
-    const res = await signInWithGoogle();
+    const res = await signInWithGoogle(safeAuthDestination(searchParams.get('next')) ?? undefined);
     setLoading(false);
     if (res.error) {
       setErrorMsg(res.error);

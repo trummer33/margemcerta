@@ -9,7 +9,7 @@ export async function resolveTenant(request: Request, organizationId: unknown, o
   const server = await createSupabaseServerClient();
   const auth = token ? await admin.auth.getUser(token) : await server?.auth.getUser();
   const user = auth?.data.user;
-  if (!user || auth?.error) return null;
+  if (!user || user.is_anonymous || auth?.error) return null;
   const {data, error} = await admin.from('organization_members').select('role').eq('organization_id', organizationId).eq('user_id', user.id).maybeSingle();
   if (error || !data || (ownerOnly && data.role !== 'owner')) return null;
   return {admin, user, organizationId};

@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -101,7 +102,7 @@ interface AppContextValue {
   enterDemoMode: (showOnboarding?: boolean) => void;
   resetDemoData: () => void;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signInWithGoogle: () => Promise<{ error: string | null }>;
+  signInWithGoogle: (next?: string) => Promise<{ error: string | null }>;
   requestPasswordReset: (email: string) => Promise<{ error: string | null }>;
   updatePassword: (newPassword: string) => Promise<{ error: string | null }>;
   signUp: (
@@ -109,7 +110,7 @@ interface AppContextValue {
     password: string,
     companyName: string
   ) => Promise<{ error: string | null; needsEmailConfirmation?: boolean }>;
-  signOut: () => Promise<void>;
+  signOut: () => Promise<boolean>;
   deleteAccount: () => Promise<{ error: string | null }>;
   refreshOrganizationPlan: () => Promise<PlanTier | null>;
   organizations: Organization[];
@@ -174,6 +175,9 @@ function generateId(prefix: string): string {
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const supabaseEnabled = isSupabaseConfigured();
   const [user, setUser] = useState<AuthUser | null>(null);
+  const verifiedUserId = useRef<string | null>(null);
+  const authGeneration = useRef(0);
+  const tenantLoadGeneration = useRef(0);
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [verifiedAdminId, setVerifiedAdminId] = useState<string | null>(null);
@@ -208,6 +212,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   >([]);
   const [demoExportsUsed, setDemoExportsUsed] = useState(0);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  // Ignore stale organization fetches after logout or account changes.
+  const clearIdentity = useCallback((forgetOrganization = true) => {
+    authGeneration.current++;
+    tenantLoadGeneration.current++;
+    verifiedUserId.current = null;
+    setUser(null); setIsDemoMode(false);
+    setOrganization(null); setOrganizations([]); setChannels([]);
+    setFixedCosts([]); setProducts([]); setPriceAdjustments([]); setReconciliations([]);
+    setDemoExportsUsed(0); setVerifiedAdminId(null); setAdminRole(null);
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(DEMO_ACTIVE_KEY);
+      if (forgetOrganization) localStorage.removeItem('margemcerta_active_org_v1');
+    }
+  }, []);
 
   const [leadModalOpen, setLeadModalOpen] = useState(false);
   const [leadModalPlan, setLeadModalPlan] =
@@ -368,6 +387,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (userId: string, preferredOrgId?: string) => {
       const supabase = createSupabaseBrowserClient();
       if (!supabase) return;
+      const generation = ++tenantLoadGeneration.current;
+      const currentLoad = () => generation === tenantLoadGeneration.current && verifiedUserId.current === userId;
 
       try {
         const { data: memberships, error: memErr } = await supabase
@@ -375,6 +396,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           .select('organization_id')
           .eq('user_id', userId);
 
+        if (!currentLoad()) return;
         if (memErr || !memberships || memberships.length === 0) {
           const qs = preferredOrgId
             ? `?organizationId=${encodeURIComponent(preferredOrgId)}`
@@ -410,6 +432,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 created_at: string;
               }>;
             };
+            if (!currentLoad()) return;
             const normalizedOrgs: Organization[] = (
               boot.organizations ?? []
             ).map((o) => ({
@@ -539,6 +562,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               .limit(10),
           ]);
 
+        if (!currentLoad()) return;
         const loadError = [allOrgsRes, chRes, fcRes, prodRes, adjRes, recRes].find((r) => r.error)?.error;
         if (loadError) throw loadError;
         if (!allOrgsRes.data?.length) throw new Error("Empresa não encontrada.");
@@ -628,6 +652,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           );
         }
       } catch (err) {
+        if (!currentLoad()) return;
         setOrganization(null); setOrganizations([]); setProducts([]); setChannels([]);
         setFixedCosts([]); setPriceAdjustments([]); setReconciliations([]);
         addToast({
@@ -642,40 +667,73 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    let pending: ReturnType<typeof setTimeout> | undefined;
+    const supabase = createSupabaseBrowserClient();
 
-    async function init() {
-      setIsLoading(true);
-      const demoActive =
-        typeof window !== 'undefined' &&
-        localStorage.getItem(DEMO_ACTIVE_KEY) === 'true';
-
-      if (demoActive) {
-        if (active) {
-          loadDemoData(false);
-          setIsLoading(false);
+    // The Auth server verifies the identity, rather than trusting cookie contents.
+    const synchronize = async () => {
+      if (!active || !supabase) return;
+      let generation = ++authGeneration.current;
+      try {
+        const { data: { user: verified }, error } = await supabase.auth.getUser();
+        if (!active || generation !== authGeneration.current) return;
+        if (error || !verified || verified.is_anonymous) {
+          clearIdentity();
+          generation = authGeneration.current;
+          return;
         }
+        if (verifiedUserId.current !== verified.id) {
+          clearIdentity(false);
+          generation = authGeneration.current;
+          verifiedUserId.current = verified.id;
+          setUser({ id: verified.id, email: verified.email ?? '' });
+          setIsLoading(true);
+          await fetchSupabaseTenantData(verified.id);
+        } else {
+          setUser({ id: verified.id, email: verified.email ?? '' });
+        }
+      } catch {
+        if (active && generation === authGeneration.current) {
+          clearIdentity();
+          generation = authGeneration.current;
+        }
+      } finally {
+        if (active && generation === authGeneration.current) setIsLoading(false);
+      }
+    };
+    if (supabase) {
+      const {data:{subscription}} = supabase.auth.onAuthStateChange((event,session) => {
+        if (!active) return;
+        if (event === 'SIGNED_OUT' || (event === 'TOKEN_REFRESHED' && !session)) {
+          if (pending) clearTimeout(pending);
+          clearIdentity();
+          setIsLoading(false);
+        } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+          if (event === 'SIGNED_IN' && session?.user.id !== verifiedUserId.current) {
+            clearIdentity(false); setIsLoading(true);
+          }
+          if (verifiedUserId.current !== session?.user.id || event === 'USER_UPDATED') {
+            if (pending) clearTimeout(pending);
+            pending = setTimeout(() => { void synchronize(); },0);
+          }
+        }
+      });
+      void synchronize();
+      return () => {
+        active = false;
+        if (pending) clearTimeout(pending);
+        subscription.unsubscribe();
+        authGeneration.current++;
+        tenantLoadGeneration.current++;
+        verifiedUserId.current = null;
+      };
+    }
+    async function initLocal() {
+      setIsLoading(true);
+      if (localStorage.getItem(DEMO_ACTIVE_KEY) === 'true') {
+        if (active) { loadDemoData(false); setIsLoading(false); }
         return;
       }
-
-      const supabase = createSupabaseBrowserClient();
-      if (supabase) {
-        try {
-          const {
-            data: { session },
-          } = await supabase.auth.getSession();
-
-          if (session?.user && active) {
-            setUser({
-              id: session.user.id,
-              email: session.user.email ?? '',
-            });
-            setIsDemoMode(false);
-            await fetchSupabaseTenantData(session.user.id);
-          }
-        } catch {
-          // Safe fallback when offline
-        }
-      } else {
         try {
           const res = await fetch('/api/auth/me', { cache: 'no-store' });
           if (res.ok && active) {
@@ -705,19 +763,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         } catch {
           // Safe fallback when offline
         }
-      }
-
-      if (active) {
-        setIsLoading(false);
-      }
+      if (active) setIsLoading(false);
     }
-
-    init();
-
-    return () => {
-      active = false;
-    };
-  }, [fetchSupabaseTenantData, loadDemoData]);
+    void initLocal();
+    return () => { active = false; };
+  }, [clearIdentity, fetchSupabaseTenantData, loadDemoData]);
 
   useEffect(() => {
     if (isDemoMode && organization) {
@@ -904,6 +954,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const enterDemoMode = useCallback(
     (showOnboarding = false) => {
+      if (supabaseEnabled) return;
       loadDemoData(showOnboarding);
       addToast({
         type: 'info',
@@ -911,7 +962,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         description: 'Explore cinco exemplos fictícios e teste o simulador. Os dados ficam neste navegador.',
       });
     },
-    [addToast, loadDemoData]
+    [addToast, loadDemoData, supabaseEnabled]
   );
 
   const resetDemoData = useCallback(() => {
@@ -979,16 +1030,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           password,
         });
 
-        if (error || !data.user) {
+        if (error || !data.user || data.user.is_anonymous || !data.session) {
           return { error: formatSupabaseError(error) };
         }
 
         if (typeof window !== 'undefined') {
           localStorage.removeItem(DEMO_ACTIVE_KEY);
         }
+        clearIdentity(false);
+        verifiedUserId.current = data.user.id;
+        setIsLoading(true);
         setIsDemoMode(false);
         setUser({ id: data.user.id, email: data.user.email ?? email });
         await fetchSupabaseTenantData(data.user.id);
+        if (verifiedUserId.current === data.user.id) setIsLoading(false);
         addToast({
           type: 'success',
           title: 'Bem-vindo de volta!',
@@ -999,7 +1054,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return { error: formatSupabaseError(err) };
       }
     },
-    [addToast, fetchSupabaseTenantData]
+    [addToast, clearIdentity, fetchSupabaseTenantData]
   );
 
   const signUp = useCallback(
@@ -1073,13 +1128,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           return { error: formatSupabaseError(error) };
         }
 
-        if (data.session && data.user) {
+        if (data.session && data.user && !data.user.is_anonymous) {
           if (typeof window !== 'undefined') {
             localStorage.removeItem(DEMO_ACTIVE_KEY);
           }
+          clearIdentity(false);
+          verifiedUserId.current = data.user.id;
+          setIsLoading(true);
           setIsDemoMode(false);
           setUser({ id: data.user.id, email: data.user.email ?? email });
           await fetchSupabaseTenantData(data.user.id);
+          if (verifiedUserId.current === data.user.id) setIsLoading(false);
           addToast({
             type: 'success',
             title: 'Conta criada com sucesso!',
@@ -1099,62 +1158,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return { error: formatSupabaseError(err) };
       }
     },
-    [addToast, fetchSupabaseTenantData]
+    [addToast, clearIdentity, fetchSupabaseTenantData]
   );
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (): Promise<boolean> => {
     const supabase = createSupabaseBrowserClient();
-    if (supabase && !isDemoMode) {
-      try {
-        await supabase.auth.signOut();
-      } catch {
-        // Proceed with local cleanup
-      }
-    } else if (!isDemoMode) {
-      try {
-        await fetch('/api/auth/logout', { method: 'POST' });
-      } catch {
-        // Proceed with local cleanup
-      }
-    }
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem(DEMO_ACTIVE_KEY);
-    }
-    setUser(null);
-    setIsDemoMode(false);
-    setOrganization(null);
-    setOrganizations([]);
-    setChannels([]);
-    setFixedCosts([]);
-    setProducts([]);
-    setPriceAdjustments([]);
-    setReconciliations([]);
-    addToast({ type: 'info', title: 'Sessão encerrada' });
-  }, [addToast, isDemoMode]);
-
-  const signInWithGoogle = useCallback(async () => {
-    const supabase = createSupabaseBrowserClient();
-    if (!supabase) {
-      return {
-        error: 'Login com Google requer Supabase configurado neste ambiente.',
-      };
-    }
     try {
-      const redirectTo =
-        typeof window !== 'undefined'
-          ? `${window.location.origin}/auth/callback`
-          : undefined;
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo },
-      });
-      if (error) {
-        return { error: formatSupabaseError(error) };
+      if (supabase) {
+        const {error} = await supabase.auth.signOut();
+        if (error) throw error;
+      } else if (!isDemoMode) {
+        const response = await fetch('/api/auth/logout',{method:'POST'});
+        if (!response.ok) throw new Error('Não foi possível encerrar a sessão.');
       }
-      return { error: null };
-    } catch (err) {
-      return { error: formatSupabaseError(err) };
+    } catch (error) {
+      addToast({type:'error',title:'Não foi possível sair',description:formatSupabaseError(error)});
+      return false;
     }
+    clearIdentity();
+    addToast({type:'info',title:'Sessão encerrada'});
+    return true;
+  }, [addToast, clearIdentity, isDemoMode]);
+
+  const signInWithGoogle = useCallback(async (next?: string) => {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return {error:'Login com Google requer Supabase configurado neste ambiente.'};
+    try {
+      const callback = new URL('/auth/callback',window.location.origin);
+      if(next) callback.searchParams.set('next',next);
+      const {error} = await supabase.auth.signInWithOAuth({provider:'google', options:{redirectTo:callback.toString()}});
+      return {error:error ? formatSupabaseError(error) : null};
+    } catch(err) { return {error:formatSupabaseError(err)}; }
   }, []);
 
   const requestPasswordReset = useCallback(async (email: string) => {

@@ -36,7 +36,7 @@ export async function GET(request: Request) {
     }
   }
 
-  if (!user) {
+  if (!user || user.is_anonymous) {
     return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
   }
 
