@@ -24,7 +24,8 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { PaidTrafficEditor, SemijewelryEditor } from '@/components/CostEditors';
+import { PaidTrafficEditor, SemijewelryEditor, NicheCostEditor } from '@/components/CostEditors';
+import { EMPTY_PERFUME, EMPTY_CLOTHING, calculateNicheCosts, normalizeNicheCost, parseNicheCostCsv, EXAMPLE_PERFUME, EXAMPLE_CLOTHING, type NicheCost } from '@/lib/niche-cost';
 import { EMPTY_SEMIJEWELRY, JEWELRY_CHANNEL_PRESETS, calculateSemijewelryCosts, normalizeSemijewelry, type SemijewelryCost } from '@/lib/semijewelry';
 import { AppShell } from '@/components/AppShell';
 import { ChannelReconcileModal } from '@/components/ChannelReconcileModal';
@@ -57,10 +58,21 @@ function parseCsvText(text: string): { headers: string[]; rows: string[][] } {
   if (lines.length === 0) return { headers: [], rows: [] };
 
   const delimiter = lines[0].includes(';') ? ';' : ',';
-  const splitLine = (line: string) =>
-    line
-      .split(delimiter)
-      .map((cell) => cell.replace(/^"|"$/g, '').trim());
+  // CSV fields may contain the delimiter or escaped quotes in worksheet JSON.
+  const splitLine = (line: string) => {
+    const cells: string[]=[]; let quoted=false; let cell='';
+    for(let i=0;i<line.length;i++){
+      const char=line[i];
+      if(char==='"') {
+        if(quoted&&line[i+1]==='"'){cell+='"';i++;}
+        else if(quoted||cell.trim()===''){quoted=!quoted;}
+        else cell+=char;
+      } else if(char===delimiter&&!quoted){cells.push(cell.trim());cell='';}
+      else cell+=char;
+    }
+    cells.push(cell.trim());
+    return cells;
+  };
 
   const headers = splitLine(lines[0]);
   const rows = lines.slice(1).map(splitLine);
@@ -191,6 +203,7 @@ function ProdutosContent() {
     labor_cost: 1.5,
     paid_traffic_cost: 0,
     semijewelry_cost: null as SemijewelryCost | null,
+    niche_cost: null as NicheCost | null,
     commission_rate: 0,
     payment_fee_rate: 3.5,
     anticipation_fee_rate: 0,
@@ -221,6 +234,7 @@ function ProdutosContent() {
     stones: -1,
     assembly: -1,
     loss: -1,
+    niche: -1,
   });
 
   useEffect(() => {
@@ -402,11 +416,12 @@ function ProdutosContent() {
       name: '',
       sku: `PRD-${Math.floor(100 + Math.random() * 900)}`,
       category: 'Geral',
-      cmv: 12,
-      packaging_cost: 2,
-      labor_cost: 2,
+      cmv: 0,
+      packaging_cost: 0,
+      labor_cost: 0,
       paid_traffic_cost: 0,
       semijewelry_cost: null,
+      niche_cost: null,
       commission_rate: defaultCh?.commission_rate ?? 0,
       payment_fee_rate: defaultCh?.payment_fee_rate ?? 3.5,
       anticipation_fee_rate: defaultCh?.anticipation_fee_rate ?? 0,
@@ -414,9 +429,9 @@ function ProdutosContent() {
       channel_name: defaultCh?.name ?? 'Balcão / WhatsApp',
       channel_id: defaultCh?.id || '',
       tax_rate: organization?.default_tax_rate ?? 6,
-      selling_price: 39.9,
+      selling_price: 0,
       desired_margin: 25,
-      monthly_units_sold: 60,
+      monthly_units_sold: 50,
     });
     setModalOpen(true);
   };
@@ -432,6 +447,7 @@ function ProdutosContent() {
       labor_cost: product.labor_cost,
       paid_traffic_cost: product.paid_traffic_cost ?? 0,
       semijewelry_cost: normalizeSemijewelry(product.semijewelry_cost),
+      niche_cost: product.semijewelry_cost?null:normalizeNicheCost(product.niche_cost),
       commission_rate: product.commission_rate,
       payment_fee_rate: product.payment_fee_rate,
       anticipation_fee_rate: product.anticipation_fee_rate,
@@ -451,9 +467,11 @@ function ProdutosContent() {
     if (!formState.name.trim()) return;
 
     const ch = channels.find((c) => c.id === formState.channel_id);
+    const nicheResult=formState.niche_cost?calculateNicheCosts(formState.niche_cost,formState.packaging_cost,formState.labor_cost):null;
+    if(nicheResult&&!nicheResult.valid){addToast({type:'warning',title:'Complete a ficha técnica',description:'Preencha os campos necessários para calcular os custos antes de salvar.'});return;}
     const effectiveCmv = formState.semijewelry_cost
       ? calculateSemijewelryCosts(formState.semijewelry_cost,formState.packaging_cost,formState.labor_cost).cmv
-      : Math.max(0, Number(formState.cmv) || 0);
+      : nicheResult?.cmv ?? Math.max(0, Number(formState.cmv) || 0);
     const boundedRate = (n:number)=>Math.min(99.99,Math.max(0,Number(n)||0));
     const payload = {
       name: formState.name.trim(),
@@ -461,6 +479,7 @@ function ProdutosContent() {
       category: formState.category.trim() || 'Geral',
       cmv: effectiveCmv,
       ...((formState.semijewelry_cost || editingProduct?.semijewelry_cost) ? {semijewelry_cost:formState.semijewelry_cost} : {}),
+      ...((formState.niche_cost || editingProduct?.niche_cost) ? {niche_cost:formState.niche_cost} : {}),
       ...((formState.paid_traffic_cost > 0 || (editingProduct?.paid_traffic_cost ?? 0)>0) ? {paid_traffic_cost:Math.max(0,formState.paid_traffic_cost)} : {}),
       packaging_cost: Math.max(0, Number(formState.packaging_cost) || 0),
       labor_cost: Math.max(0, Number(formState.labor_cost) || 0),
@@ -561,12 +580,13 @@ function ProdutosContent() {
   };
 
   const handleDownloadCsvTemplate = () => {
+    const quoteFicha=(n:NicheCost)=>'"'+JSON.stringify(n).replace(/"/g,'""')+'"';
     const sample = [
-      'Produto;CMV;Embalagem;Preco Venda;Vendas Mes;Canal;Trafego pago por unidade;Comissao;Bruto;Banho;Pedras;Montagem;Perdas',
-      'X-Bacon Artesanal;14,50;2,40;39,90;95;iFood Entrega;0;;;;;;',
-      'Combo Executivo;19,00;3,20;49,90;60;Balcao;2,00;;;;;;',
-      'Kit Tempero Gourmet;12,00;3,50;54,90;45;Mercado Livre;0;;;;;;',
-      'Peça de semijoia (exemplo);;2,00;65,00;10;Revendedora;0;30;4;16;0;3;4',
+      'Produto;CMV;Embalagem;Preco Venda;Vendas Mes;Canal;Trafego pago por unidade;Comissao;Bruto;Banho;Pedras;Montagem;Perdas;Ficha especializada',
+      'Filtro de óleo (exemplo);20,00;1,50;49,90;30;Balcao;0;;;;;;;',
+      'Camiseta básica (exemplo);;2,00;95,00;60;Balcao;2,00;;;;;12;;'+quoteFicha(EXAMPLE_CLOTHING),
+      'Perfume 50 ml (exemplo);;4,00;35,00;45;Balcao;0;;;;;2;;'+quoteFicha(EXAMPLE_PERFUME),
+      'Peça de semijoia (exemplo);;2,00;65,00;10;Revendedora;0;30;4;16;0;3;4;',
     ].join('\n');
     const blob = new Blob(['\uFEFF' + sample], {
       type: 'text/csv;charset=utf-8;',
@@ -613,6 +633,7 @@ function ProdutosContent() {
       stones:findIdx(['pedras']),
       assembly:findIdx(['montagem','mao de obra','mão de obra']),
       loss:findIdx(['perda']),
+      niche:findIdx(['ficha especializada','ficha_especializada']),
     });
   };
 
@@ -627,6 +648,8 @@ function ProdutosContent() {
       const cmvParsed =
         csvMapping.cmv >= 0 ? parseStrictNumber(row[csvMapping.cmv]) : null;
       const detailMode = csvMapping.rawPiece>=0 && !!row[csvMapping.rawPiece]?.trim();
+      const rawNiche=csvMapping.niche>=0?(row[csvMapping.niche]||'').trim():'';
+      const nicheCost=rawNiche?parseNicheCostCsv(rawNiche):null;
       const rawPiece = csvMapping.rawPiece>=0?parseStrictNumber(row[csvMapping.rawPiece]):null;
       const plating = csvMapping.plating>=0?parseStrictNumber(row[csvMapping.plating]):null;
       const stones = csvMapping.stones>=0?parseStrictNumber(row[csvMapping.stones]):null;
@@ -651,7 +674,10 @@ function ProdutosContent() {
       if (csvMapping.traffic>=0 && row[csvMapping.traffic]?.trim() && trafficParsed===null) errors.push('Tráfego inválido');
       if (commissionParsed!==null && (commissionParsed<0||commissionParsed>=100)) errors.push('Comissão inválida');
       if (csvMapping.commission>=0 && row[csvMapping.commission]?.trim() && commissionParsed===null) errors.push('Comissão inválida');
-      if (!detailMode && (cmvParsed === null || cmvParsed < 0)) errors.push('CMV inválido');
+      if(rawNiche&&!nicheCost)errors.push('Ficha especializada inválida');
+      if(rawNiche&&detailMode)errors.push('Use apenas um tipo de ficha por produto');
+      if (!detailMode && !rawNiche && (cmvParsed === null || cmvParsed < 0)) errors.push('CMV inválido');
+      if (rawNiche&&csvMapping.assembly>=0&&row[csvMapping.assembly]?.trim()&&(assembly===null||assembly<0))errors.push('Mão de obra inválida');
       if(detailMode){
         if(rawPiece===null||rawPiece<0||plating===null||plating<0) errors.push('Bruto e banho precisam ser informados');
         for(const [idx,value,label] of [[csvMapping.stones,stones,'Pedras'],[csvMapping.assembly,assembly,'Montagem'],[csvMapping.loss,loss,'Perdas']] as const){
@@ -660,7 +686,7 @@ function ProdutosContent() {
         if(loss!==null&&loss>100)errors.push('Perdas acima de 100%');
       }
       const semijewelryCost:SemijewelryCost|null=detailMode?{...EMPTY_SEMIJEWELRY,rawPiece:rawPiece??0,quotedPlatingCost:plating??0,stonesCost:stones??0,lossRate:loss??0}:null;
-      const effectiveCmv=semijewelryCost?calculateSemijewelryCosts(semijewelryCost,packagingParsed??0,assembly??0).cmv:cmvParsed??0;
+      const effectiveCmv=semijewelryCost?calculateSemijewelryCosts(semijewelryCost,packagingParsed??0,assembly??0).cmv:nicheCost?calculateNicheCosts(nicheCost,packagingParsed??0,assembly??0).cmv:cmvParsed??0;
       if (priceParsed === null || priceParsed <= 0)
         errors.push('Preço deve ser > R$ 0');
       if (packagingParsed !== null && packagingParsed < 0)
@@ -687,11 +713,12 @@ function ProdutosContent() {
           ? {
               name,
               sku: `IMP-${Math.floor(100 + Math.random() * 900)}`,
-              category: detailMode?'Semijoias':'Importado CSV',
+              category: detailMode?'Semijoias':nicheCost?.kind==='perfumaria'?'Perfumaria':nicheCost?.kind==='confeccao'?'Confecção':'Importado CSV',
               cmv: effectiveCmv,
               ...(semijewelryCost?{semijewelry_cost:semijewelryCost}:{}),
+              ...(nicheCost?{niche_cost:nicheCost}:{}),
               packaging_cost: Math.max(0, packagingParsed ?? 0),
-              labor_cost: detailMode?Math.max(0,assembly??0):0,
+              labor_cost: detailMode||nicheCost?Math.max(0,assembly??0):0,
               channel_id: channels.some(c=>c.id===matchedChannel?.id)?matchedChannel?.id??null:null,
               channel_name: matchedChannel?.name ?? 'Balcão / WhatsApp',
               commission_rate: commissionParsed ?? matchedChannel?.commission_rate ?? 0,
@@ -1368,10 +1395,13 @@ function ProdutosContent() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={!formState.semijewelry_cost?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'} onClick={()=>setFormState(s=>({...s,cmv:s.semijewelry_cost?calculateSemijewelryCosts(s.semijewelry_cost,s.packaging_cost,s.labor_cost).cmv:s.cmv,semijewelry_cost:null}))}>Custo geral</button>
-                <button type="button" className={formState.semijewelry_cost?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'} onClick={()=>setFormState(s=>({...s,category:'Semijoias',semijewelry_cost:s.semijewelry_cost??{...EMPTY_SEMIJEWELRY}}))}>Semijoias</button>
+                <button type="button" className={!formState.semijewelry_cost&&!formState.niche_cost?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'} onClick={()=>setFormState(s=>({...s,cmv:s.semijewelry_cost?calculateSemijewelryCosts(s.semijewelry_cost,s.packaging_cost,s.labor_cost).cmv:s.niche_cost?calculateNicheCosts(s.niche_cost,s.packaging_cost,s.labor_cost).cmv:s.cmv,semijewelry_cost:null,niche_cost:null}))}>Custo geral</button>
+                <button type="button" className={formState.semijewelry_cost?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'} onClick={()=>setFormState(s=>({...s,category:'Semijoias',semijewelry_cost:s.semijewelry_cost??{...EMPTY_SEMIJEWELRY},niche_cost:null}))}>Semijoias</button>
+                <button type="button" className={formState.niche_cost?.kind==='perfumaria'?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'} onClick={()=>setFormState(s=>({...s,category:'Perfumaria',semijewelry_cost:null,niche_cost:s.niche_cost?.kind==='perfumaria'?s.niche_cost:{...EMPTY_PERFUME}}))}>Perfumaria</button>
+                <button type="button" className={formState.niche_cost?.kind==='confeccao'?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'} onClick={()=>setFormState(s=>({...s,category:'Confecção',semijewelry_cost:null,niche_cost:s.niche_cost?.kind==='confeccao'?s.niche_cost:{...EMPTY_CLOTHING}}))}>Confecção</button>
               </div>
               {formState.semijewelry_cost && <SemijewelryEditor value={formState.semijewelry_cost} onChange={v=>setFormState(s=>({...s,semijewelry_cost:v}))} packaging={formState.packaging_cost} assembly={formState.labor_cost}/>}
+              {formState.niche_cost && <NicheCostEditor value={formState.niche_cost} onChange={v=>setFormState(s=>({...s,niche_cost:v}))} packaging={formState.packaging_cost} labor={formState.labor_cost}/>}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
@@ -1381,8 +1411,8 @@ function ProdutosContent() {
                     type="number"
                     step="0.01"
                     min="0"
-                    value={formState.semijewelry_cost?calculateSemijewelryCosts(formState.semijewelry_cost,formState.packaging_cost,formState.labor_cost).cmv:formState.cmv}
-                    readOnly={!!formState.semijewelry_cost}
+                    value={formState.semijewelry_cost?calculateSemijewelryCosts(formState.semijewelry_cost,formState.packaging_cost,formState.labor_cost).cmv:formState.niche_cost?calculateNicheCosts(formState.niche_cost,formState.packaging_cost,formState.labor_cost).cmv:formState.cmv}
+                    readOnly={!!formState.semijewelry_cost||!!formState.niche_cost}
                     onChange={(e) =>
                       setFormState((s) => ({
                         ...s,
@@ -1394,7 +1424,7 @@ function ProdutosContent() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                    Embalagem (R$)
+                    {formState.niche_cost?.kind==='perfumaria'?'Frasco e embalagem (R$)':'Embalagem (R$)'}
                   </label>
                   <input
                     type="number"
@@ -1412,7 +1442,7 @@ function ProdutosContent() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                    Mão de Obra (R$)
+                    {formState.niche_cost?.kind==='confeccao'?'Costura e mão de obra (R$)':formState.niche_cost?.kind==='perfumaria'?'Envase e mão de obra (R$)':'Mão de obra (R$)'}
                   </label>
                   <input
                     type="number"
@@ -1587,8 +1617,9 @@ function ProdutosContent() {
                       { key:'rawPiece',label:'Semijoias: bruto (R$)' },
                       { key:'plating',label:'Semijoias: banho pronto (R$)' },
                       { key:'stones',label:'Semijoias: pedras (R$)' },
-                      { key:'assembly',label:'Semijoias: montagem (R$)' },
+                      { key:'assembly',label:'Mão de obra / montagem (R$)' },
                       { key:'loss',label:'Semijoias: perdas (%)' },
+                      { key:'niche',label:'Ficha especializada (JSON opcional)' },
                     ] as const
                   ).map((field) => (
                     <div key={field.key}>

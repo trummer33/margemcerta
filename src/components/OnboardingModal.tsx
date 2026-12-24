@@ -20,22 +20,22 @@ const BUSINESS_OPTIONS: Array<{
   icon: React.ReactNode;
 }> = [
   {
-    value: 'delivery',
-    label: 'Delivery / Restaurante',
-    desc: 'iFood, Rappi, 99Food, balcão e WhatsApp com ficha técnica.',
-    icon: <UtensilsCrossed className="h-5 w-5" />,
-  },
-  {
     value: 'loja_fisica',
-    label: 'Loja Física / Varejo',
-    desc: 'Taxas de maquininha, Pix, antecipação e ponto fixo.',
+    label: 'Comércio / Produção',
+    desc: 'Varejo, semijoias, perfumaria, confecção e fabricação própria.',
     icon: <Store className="h-5 w-5" />,
   },
   {
     value: 'ecommerce',
     label: 'E-commerce / Marketplace',
-    desc: 'Mercado Livre, Shopee, Amazon, Magalu, Shein e Nuvemshop.',
+    desc: 'Loja online, marketplaces, comissões e taxas de pagamento.',
     icon: <ShoppingBag className="h-5 w-5" />,
+  },
+  {
+    value: 'delivery',
+    label: 'Alimentação / Delivery',
+    desc: 'Restaurantes, confeitarias, venda direta e aplicativos de entrega.',
+    icon: <UtensilsCrossed className="h-5 w-5" />,
   },
   {
     value: 'servicos',
@@ -78,7 +78,7 @@ export function OnboardingModal() {
     organization?.name || 'Minha Empresa'
   );
   const [businessType, setBusinessType] = useState<BusinessType>(
-    organization?.business_type || 'delivery'
+    'loja_fisica'
   );
   const [taxRegime, setTaxRegime] = useState<TaxRegime>(
     organization?.tax_regime || 'simples_nacional'
@@ -134,8 +134,8 @@ export function OnboardingModal() {
             </h2>
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
               {step === 1
-                ? 'Personalizamos os presets de taxas e simulações para a sua operação.'
-                : 'Usaremos essa alíquota como padrão no Simulador.'}
+                ? 'Escolha o perfil que mais se aproxima de sua operação. As fichas de custo ficam disponíveis no simulador.'
+                : 'Usaremos essa alíquota como padrão no Simulador. Os valores sugeridos são ilustrativos; confirme sua alíquota efetiva.'}
             </p>
           </div>
         </div>
@@ -150,7 +150,7 @@ export function OnboardingModal() {
                 type="text"
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
-                placeholder="Ex: Burger House ou Loja Prime"
+                placeholder="Ex: Minha Empresa"
                 className="glass-input w-full px-3.5 py-2.5 text-sm"
               />
             </div>

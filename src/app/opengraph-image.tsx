@@ -85,20 +85,18 @@ export default function OpenGraphImage() {
             Descubra sua margem real antes de vender.
           </div>
           <div style={{ fontSize: '25px', color: '#A1A1AA', lineHeight: 1.35 }}>
-            Simule taxas reais, elimine prejuízos e compare todos os seus canais
-            em segundos.
+            Calcule custos e taxas, compare canais de venda e identifique margens em risco.
           </div>
         </div>
 
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
           {[
-            'iFood',
-            'Mercado Livre',
-            'Shopee',
-            'Amazon',
-            'Magalu',
-            'Shein',
-            'Balcão / Pix',
+            'Semijoias',
+            'Perfumaria',
+            'Confecção',
+            'Varejo',
+            'Marketplaces',
+            'Alimentação',
           ].map((ch) => (
             <div
               key={ch}

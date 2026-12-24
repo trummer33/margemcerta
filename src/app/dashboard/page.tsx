@@ -40,6 +40,8 @@ import {
 type ChannelGroupFilter =
   | 'all'
   | 'balcao'
+  | 'revenda'
+  | 'loja_propria'
   | 'ifood'
   | 'mercado_livre'
   | 'shopee';
@@ -49,9 +51,11 @@ type PeriodKey = '7d' | '30d' | '90d' | '12m';
 const CHANNEL_FILTERS: Array<{ key: ChannelGroupFilter; label: string }> = [
   { key: 'all', label: 'Todos' },
   { key: 'balcao', label: 'Balcão / WhatsApp' },
-  { key: 'ifood', label: 'iFood' },
+  { key: 'revenda', label: 'Revenda / consignado' },
+  { key: 'loja_propria', label: 'Loja própria / online' },
   { key: 'mercado_livre', label: 'Mercado Livre' },
   { key: 'shopee', label: 'Shopee' },
+  { key: 'ifood', label: 'iFood' },
 ];
 
 const PERIOD_OPTIONS: Array<{
@@ -78,6 +82,8 @@ function matchesChannelGroup(
       lower.includes('whatsapp')
     );
   }
+  if (filter === 'revenda') return lower.includes('revend') || lower.includes('consign') || lower.includes('atacado');
+  if (filter === 'loja_propria') return lower.includes('nuvemshop') || lower.includes('loja própria') || lower.includes('loja propria') || lower.includes('online');
   if (filter === 'ifood') return lower.includes('ifood');
   if (filter === 'mercado_livre')
     return lower.includes('mercado livre') || lower.includes('ml');
@@ -433,8 +439,7 @@ export default function DashboardPage() {
               Comece adicionando seu catálogo
             </h2>
             <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-              Cadastre seu 1.º produto ou carregue 5 exemplos realistas para
-              ver o gráfico de lucro e os alertas em ação.
+              Cadastre seu 1.º produto ou adicione 5 exemplos fictícios de nichos variados para conhecer o gráfico e os alertas. Os exemplos serão salvos somente ao clicar no botão e podem ser removidos no catálogo.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -449,34 +454,51 @@ export default function DashboardPage() {
               disabled={seedingSamples}
               onClick={async () => {
                 setSeedingSamples(true);
-                const samples = DEMO_PRODUCTS.slice(0, 5).map((item) => ({
+                if (products.length > 0) {
+                  setSeedingSamples(false);
+                  return;
+                }
+                const samples = DEMO_PRODUCTS.map((item) => ({
                   name: item.name,
                   sku: item.sku,
                   category: item.category,
                   cmv: item.cmv,
                   packaging_cost: item.packaging_cost,
                   labor_cost: item.labor_cost,
+                  semijewelry_cost: item.semijewelry_cost ?? null,
+                  ...(item.niche_cost ? { niche_cost: item.niche_cost } : {}),
+                  paid_traffic_cost: item.paid_traffic_cost ?? 0,
                   channel_id: null,
                   channel_name: item.channel_name,
                   commission_rate: item.commission_rate,
                   payment_fee_rate: item.payment_fee_rate,
                   anticipation_fee_rate: item.anticipation_fee_rate,
                   fixed_fee: item.fixed_fee,
-                  tax_rate: organization?.default_tax_rate ?? item.tax_rate,
+                  tax_rate: item.tax_rate,
                   selling_price: item.selling_price,
                   desired_margin: item.desired_margin,
                   monthly_units_sold: item.monthly_units_sold,
                 }));
-                await bulkImportProducts(samples);
-                setSeedingSamples(false);
+                try {
+                  await bulkImportProducts(samples);
+                } finally {
+                  setSeedingSamples(false);
+                }
               }}
               className="btn-apple-secondary rounded-full px-4 py-2 text-xs disabled:opacity-50"
             >
               <Sparkles className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF]" />
-              {seedingSamples ? 'Carregando...' : 'Carregar 5 exemplos'}
+              {seedingSamples ? 'Carregando...' : 'Adicionar 5 exemplos fictícios'}
             </button>
           </div>
         </motion.div>
+      )}
+
+      {products.some((p) => p.sku?.startsWith('DEMO-')) && (
+        <div role="status" className="glass-card-ios mb-6 flex flex-col gap-2 border-[#D97706]/30 p-4 text-xs sm:flex-row sm:items-center sm:justify-between dark:border-[#FFD60A]/30">
+          <p className="text-zinc-700 dark:text-zinc-300"><strong>Exemplos fictícios no catálogo.</strong> As projeções incluem os itens com código DEMO-. Remova esses exemplos pelo catálogo antes de usar seus indicadores reais.</p>
+          <Link href="/produtos" className="shrink-0 font-semibold text-[#0071E3] hover:underline dark:text-[#0A84FF]">Revisar produtos →</Link>
+        </div>
       )}
 
       {/* Clean Single-Line Header */}

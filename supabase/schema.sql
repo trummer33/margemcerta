@@ -73,6 +73,7 @@ create table if not exists public.products (
   packaging_cost numeric(12,2) not null default 0 check (packaging_cost >= 0),
   labor_cost numeric(12,2) not null default 0 check (labor_cost >= 0),
   semijewelry_cost jsonb check (semijewelry_cost is null or jsonb_typeof(semijewelry_cost) = 'object'),
+  niche_cost jsonb check (niche_cost is null or (semijewelry_cost is null and jsonb_typeof(niche_cost) = 'object' and coalesce(niche_cost->>'kind' in ('perfumaria','confeccao'), false))),
   paid_traffic_cost numeric(14,4) not null default 0 check (paid_traffic_cost >= 0),
   channel_id uuid references public.sales_channels(id) on delete set null,
   channel_name text not null default 'Balcão / WhatsApp',

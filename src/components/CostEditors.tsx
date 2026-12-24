@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { calculatePaidTrafficCost, calculateSemijewelryCosts, nonnegative, type SemijewelryCost } from '@/lib/semijewelry';
+import { calculateNicheCosts, type NicheCost } from '@/lib/niche-cost';
 import { formatBRL, formatPercent } from '@/lib/pricing';
 
 function NumericField({label,value,onChange,step='0.01',max}: {label:string;value:number;onChange:(n:number)=>void;step?:string;max?:number}) {
@@ -44,6 +45,51 @@ export function SemijewelryEditor({value,onChange,packaging,assembly,onExample}:
       <div>Banho<strong className="block text-sm">{formatBRL(costs.plating)}</strong></div><div>Perdas<strong className="block text-sm">{formatBRL(costs.loss)}</strong></div>
       <div>Custo de materiais + perdas (CMV)<strong className="block text-sm">{formatBRL(costs.cmv)}</strong></div><div>Custo direto por peça<strong className="block text-lg text-emerald-600 dark:text-emerald-400">{formatBRL(costs.total)}</strong></div>
     </div>
+  </div>;
+}
+
+export function NicheCostEditor({value,onChange,packaging,labor,onExample}: {value:NicheCost;onChange:(v:NicheCost)=>void;packaging:number;labor:number;onExample?:()=>void}) {
+  const result=calculateNicheCosts(value,packaging,labor);
+  const edit=(key:string,n:number)=>onChange({...value,[key]:n});
+  const isPerfume=value.kind==='perfumaria';
+  return <div className="glass-subpanel space-y-4 p-4">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div><h3 className="text-sm font-semibold">{isPerfume?'Ficha de perfumaria':'Ficha de confecção'}</h3><p className="text-xs text-zinc-500 dark:text-zinc-400">Custo de insumos por unidade, mais embalagem e mão de obra informadas abaixo.</p></div>
+      {onExample&&<button type="button" onClick={onExample} className="btn-apple-secondary px-3 py-2 text-xs">Carregar exemplo fictício</button>}
+    </div>
+    {value.kind==='perfumaria'?<>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <NumericField label="Volume comprado (ml)" value={value.sourceVolumeMl} step="0.1" onChange={n=>edit('sourceVolumeMl',n)}/>
+        <NumericField label="Custo do líquido ou essência (R$)" value={value.sourceCost} onChange={n=>edit('sourceCost',n)}/>
+        <NumericField label="Volume de diluente adicionado (ml)" value={value.dilutionMl} step="0.1" onChange={n=>edit('dilutionMl',n)}/>
+        <NumericField label="Custo do diluente (R$)" value={value.dilutionCost} onChange={n=>edit('dilutionCost',n)}/>
+        <NumericField label="Volume vendido por frasco (ml)" value={value.bottleVolumeMl} step="0.1" onChange={n=>edit('bottleVolumeMl',n)}/>
+        <NumericField label="Perda de volume no processo (%)" value={value.lossRate} max={99.9} step="0.1" onChange={n=>edit('lossRate',n)}/>
+      </div>
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">Estimativa do custo: (custo do líquido + diluente) ÷ volume útil × ml por frasco. O volume útil é a soma dos volumes menos as perdas; pressupõe mistura de volumes aditiva e aproveitamento do restante. Se comprar perfume já pronto, deixe o diluente zerado. Não é uma instrução de formulação.</p>
+      {!result.valid&&<p role="alert" className="text-xs text-red-600 dark:text-red-400">Informe volumes positivos, com volume útil suficiente para um frasco; diluente sem volume não pode ter custo.</p>}
+      <div className="grid grid-cols-2 gap-3 rounded-xl border border-black/10 p-3 text-xs dark:border-white/10">
+        <div>Volume útil<strong className="block text-sm">{result.usableVolume.toLocaleString('pt-BR',{maximumFractionDigits:2})} ml</strong></div>
+        <div>Custo por ml<strong className="block text-sm">{result.valid?result.perMl.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:4}):'—'}</strong></div>
+        <div>Líquido por frasco (CMV)<strong className="block text-sm">{result.valid?formatBRL(result.cmv):'—'}</strong></div>
+        <div>Custo total por frasco<strong className="block text-lg text-emerald-600 dark:text-emerald-400">{result.valid?formatBRL(result.total):'—'}</strong></div>
+      </div>
+    </>:<>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <NumericField label="Tecido por peça (m)" value={value.fabricMeters} step="0.001" onChange={n=>edit('fabricMeters',n)}/>
+        <NumericField label="Preço do tecido (R$/m)" value={value.fabricPricePerMeter} onChange={n=>edit('fabricPricePerMeter',n)}/>
+        <NumericField label="Aviamentos por peça (R$)" value={value.accessoriesCost} onChange={n=>edit('accessoriesCost',n)}/>
+        <NumericField label="Acréscimo por perdas de corte (%)" value={value.cutLossRate} max={100} step="0.1" onChange={n=>edit('cutLossRate',n)}/>
+      </div>
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">Estimativa: metros necessários × preço por metro × (1 + acréscimo por perdas de corte) + aviamentos. Use o consumo líquido de tecido; o acréscimo não é uma perda percentual de rendimento. Some a costura e a embalagem nos campos abaixo.</p>
+      {!result.valid&&<p role="alert" className="text-xs text-red-600 dark:text-red-400">Informe a metragem de tecido por peça para calcular a ficha.</p>}
+      <div className="grid grid-cols-2 gap-3 rounded-xl border border-black/10 p-3 text-xs dark:border-white/10">
+        <div>Tecido sem perda<strong className="block text-sm">{result.valid?formatBRL(result.base):'—'}</strong></div>
+        <div>Perda de corte<strong className="block text-sm">{result.valid?formatBRL(result.loss):'—'}</strong></div>
+        <div>Materiais (CMV)<strong className="block text-sm">{result.valid?formatBRL(result.cmv):'—'}</strong></div>
+        <div>Custo total por peça<strong className="block text-lg text-emerald-600 dark:text-emerald-400">{result.valid?formatBRL(result.total):'—'}</strong></div>
+      </div>
+    </>}
   </div>;
 }
 

@@ -10,6 +10,7 @@ process.env.MARGEM_ADMIN_TRAINEE_USER_ID=trainee;
 delete process.env.MARGEM_ADMIN_TRAINEE_FULL_ACCESS;
 process.env.SUPABASE_SERVICE_ROLE_KEY='local-mock-only';
 afterAll(()=>{for(const name of vars){if(prior[name]===undefined)delete process.env[name];else process.env[name]=prior[name];}});
+const capturedFilters = [];
 let identity=trainee, aal='aal2', reads=0, writes=0, allowRead=false, allowCommercialWrite=false, lastRpc=null;
 mock.module('../src/lib/supabase/server',()=>({createSupabaseServerClient:async()=>({auth:{
  getClaims:async()=>({data:{claims:{sub:identity,aal}},error:null}),
@@ -21,7 +22,7 @@ mock.module('../src/lib/server/supabase-admin',()=>({createSupabaseAdminClient:(
    if(!allowRead)throw Error('Sensitive database query must not run');
    const data=table==='commercial_leads_admin'?[{id:'x',name:'Contact',email:'contact@example.test',whatsapp:'67999991234',company_name:'Example',plan_interest:'pro',created_at:'2026-12-23T00:00:00Z',response_status:'pending'}]:[];
    const builder={then(resolve){return Promise.resolve({data,count:data.length,error:null}).then(resolve);}};
-   for(const method of ['select','eq','neq','or','not','is','gt','lte','ilike','order','range','limit'])builder[method]=()=>builder;
+   for(const method of ['select','eq','neq','or','not','is','gt','lte','ilike','order','range','limit'])builder[method]=(...args)=>{if(method==='eq')capturedFilters.push([table,...args]);return builder;};
    return builder;
  },
  rpc(name,args){writes++;lastRpc={name,args};if(allowCommercialWrite&&name==='set_commercial_lead_admin_state')return Promise.resolve({data:true,error:null});throw Error('Mutation must not run');},
@@ -78,6 +79,7 @@ test('commercial operator sees action UI only in Comercial and never the owner u
      if(section==='comercial'){
        const read=nodes.find(n=>n.type?.name==='CommercialDesk');
        expect(read.props.leads[0].email).toBe('contact@example.test');
+       expect(read.props.defaultSender).toBe('pedro');
        expect(nodes.some(n=>n.type?.name==='CommercialReadOnly')).toBe(false);
      }
    }
@@ -91,6 +93,7 @@ test('owner view retains commercial mutation component and unread indicator',asy
    const view=await AdminPage({searchParams:Promise.resolve({section:'comercial'})});
    const nodes=walk(view);
    expect(nodes.some(n=>n.type?.name==='CommercialDesk')).toBe(true);
+   expect(nodes.find(n=>n.type?.name==='CommercialDesk').props.defaultSender).toBe('joao');
    expect(nodes.some(n=>n.type?.name==='CommercialUnread')).toBe(true);
  }finally{allowRead=false;reads=0;}
 });
@@ -162,4 +165,24 @@ test('explicit promotion preserves MFA, João, outsiders and support identity',a
    identity=outsider;expect(await (await accessRoute()).json()).toEqual({adminUserId:null,role:null});
    expect((await unreadRoute(unreadRequest())).status).toBe(404);
  } finally {if(previous===undefined)delete process.env.MARGEM_ADMIN_TRAINEE_FULL_ACCESS;else process.env.MARGEM_ADMIN_TRAINEE_FULL_ACCESS=previous;allowRead=false;reads=0;writes=0;}
+});
+
+
+test('commercial listing hides internal and identified test data; filters are reversible',async()=>{
+ identity=owner;aal='aal2';allowRead=true;
+ try {
+   capturedFilters.length=0;
+   await AdminPage({searchParams:Promise.resolve({section:'empresas'})});
+   expect(capturedFilters).toContainEqual(['organizations','internal_license',false]);
+   expect(capturedFilters).toContainEqual(['organizations','admin_test_record',false]);
+   capturedFilters.length=0;
+   await AdminPage({searchParams:Promise.resolve({section:'empresas',license:'internal',records:'all'})});
+   expect(capturedFilters).toContainEqual(['organizations','internal_license',true]);
+   expect(capturedFilters.some(f=>f[1]==='admin_test_record')).toBe(false);
+   capturedFilters.length=0;
+   await AdminPage({searchParams:Promise.resolve({section:'pagamentos',records:'test'})});
+   expect(capturedFilters).toContainEqual(['billing_orders','test_mode',false]);
+   expect(capturedFilters).toContainEqual(['billing_orders','admin_test_record',true]);
+   expect(writes).toBe(0);
+ } finally {allowRead=false;reads=0;capturedFilters.length=0;}
 });

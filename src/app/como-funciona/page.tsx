@@ -22,11 +22,11 @@ const PILLARS = [
     id: 'markup',
     step: '01',
     title: 'Markup Divisor real',
-    subtitle: 'Zero erro de porcentagem sobre o preço de venda.',
+    subtitle: 'A margem desejada é calculada sobre o preço de venda.',
     desc: 'Em vez de multiplicar o custo por uma taxa aproximada, dividimos pelo complemento real das taxas, impostos e margem desejada.',
     formula: 'Preço Ideal = Custo Total ÷ (1 − (Taxas% + Imposto% + Margem%))',
     bullets: [
-      'Considera CMV, embalagem, mão de obra e rateio fixo',
+      'Considera CMV, embalagem, mão de obra, tráfego pago e rateio fixo quando informado.',
       'Inclui comissão, pagamento, antecipação e taxa fixa por pedido',
       'Bloqueia automaticamente combinações matemáticas inviáveis (≥ 100%)',
     ],
@@ -41,10 +41,10 @@ const PILLARS = [
     step: '02',
     title: 'Reconciliação de canais',
     subtitle: 'Compare a taxa contratada com a taxa efetiva do extrato.',
-    desc: 'Importe extratos de iFood, Mercado Livre ou Shopee em segundos. O MargemCerta aponta divergências invisíveis e calcula o impacto mensal no caixa.',
+    desc: 'Importe extratos compatíveis de iFood, Mercado Livre ou Shopee. O MargemCerta aponta diferenças entre as taxas cadastradas e as observadas, estimando o impacto mensal no caixa.',
     formula: 'Divergência = Taxa Efetiva do Extrato − Taxa Cadastrada',
     bullets: [
-      'Presets prontos para iFood, Mercado Livre e Shopee',
+      'Presets de taxas de iFood, Mercado Livre e Shopee (ajustáveis conforme contrato)',
       'Alerta imediato no Dashboard quando a divergência ≥ 0,5%',
       'Histórico de reajustes com data, preço anterior e novo',
     ],
@@ -62,7 +62,7 @@ const PILLARS = [
     desc: 'Descubra os 3 itens mais críticos do catálogo, o prejuízo mensal estimado e o canal vencedor por SKU em um relatório limpo e compartilhável.',
     formula: 'Link público somente leitura (72h) + Resumo WhatsApp + PDF A4',
     bullets: [
-      'Identifica itens em zona de prejuízo (< 10% de margem)',
+      'Identifica itens em prejuízo ou risco (margem abaixo de 10%)',
       'Copia resumo formatado em pt-BR para enviar no WhatsApp',
       'Aplica preço sugerido em lote com 1 clique no catálogo',
     ],
@@ -101,11 +101,10 @@ export default function ComoFuncionaPage() {
             Como funciona
           </span>
           <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">
-            Três pilares para nunca mais vender no prejuízo.
+            Três ferramentas para precificar com mais clareza.
           </h1>
           <p className="mt-3 text-sm text-zinc-600 sm:text-base dark:text-zinc-400">
-            Matemática exata de precificação, auditoria automática de taxas e
-            diagnóstico pronto para ação.
+            Precificação baseada nas informações do negócio, comparação com extratos compatíveis e diagnóstico para orientar decisões.
           </p>
         </div>
 

@@ -1,4 +1,5 @@
 import type { SemijewelryCost } from './semijewelry';
+import type { NicheCost } from './niche-cost';
 import type { PlanTier, SubscriptionStatus } from './plans';
 
 export type BusinessType = 'delivery' | 'loja_fisica' | 'ecommerce' | 'servicos';
@@ -56,6 +57,7 @@ export interface Product {
   packaging_cost: number;
   labor_cost: number;
   semijewelry_cost?: SemijewelryCost | null;
+  niche_cost?: NicheCost | null;
   paid_traffic_cost?: number;
   channel_id: string | null;
   channel_name: string;

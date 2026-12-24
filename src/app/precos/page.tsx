@@ -47,7 +47,7 @@ const PLANS: PlanTierCard[] = [
       'Até 50 SKUs ativos com auditoria contínua',
       'Até 50 exportações/mês (CSV, JSON e PDF)',
       'Simulador com Markup Divisor exato',
-      'Presets de iFood, Mercado Livre, Shopee e Balcão',
+      'Presets de venda direta e marketplaces',
       '1 organização com isolamento de dados',
     ],
   },
@@ -72,7 +72,7 @@ const PLANS: PlanTierCard[] = [
   {
     id: 'multi_loja',
     name: 'Multi-Loja',
-    tagline: 'Para redes, dark kitchens e múltiplos CNPJs.',
+    tagline: 'Para redes, grupos e múltiplos CNPJs.',
     monthlyPrice: 349,
     cta: 'Assinar Multi-Loja',
     features: [

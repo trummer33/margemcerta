@@ -108,9 +108,9 @@ export function MiniSimulatorSheet({
   const { isAuthenticated } = useApp();
   const [mounted, setMounted] = useState(false);
   const [channelId, setChannelId] =
-    useState<(typeof SHEET_CHANNELS)[number]['id']>('ifood-entrega');
-  const [costText, setCostText] = useState('18,50');
-  const [priceText, setPriceText] = useState('34,90');
+    useState<(typeof SHEET_CHANNELS)[number]['id']>('balcao');
+  const [costText, setCostText] = useState('50,00');
+  const [priceText, setPriceText] = useState('100,00');
 
   useEffect(() => {
     setMounted(true);
@@ -131,7 +131,7 @@ export function MiniSimulatorSheet({
   }, [open, onClose]);
 
   const selected =
-    SHEET_CHANNELS.find((c) => c.id === channelId) ?? SHEET_CHANNELS[1];
+    SHEET_CHANNELS.find((c) => c.id === channelId) ?? SHEET_CHANNELS[0];
   const cmv = Math.max(0, Number(costText.replace(',', '.')) || 0);
   const sellingPrice = Math.max(0, Number(priceText.replace(',', '.')) || 0);
 
@@ -218,7 +218,7 @@ export function MiniSimulatorSheet({
               {/* macOS Segmented Control with sliding layoutId pill */}
               <div>
                 <span className="mb-2 block text-xs font-medium text-zinc-700 dark:text-zinc-200">
-                  Canal de venda ({selected.rateLabel})
+                  Canal de venda (taxa ilustrativa: {selected.rateLabel})
                 </span>
                 <div className="relative grid grid-cols-4 rounded-xl border border-black/[0.08] bg-black/[0.05] p-1 dark:border-white/[0.1] dark:bg-white/[0.08]">
                   {SHEET_CHANNELS.map((ch) => {
@@ -251,6 +251,8 @@ export function MiniSimulatorSheet({
                   })}
                 </div>
               </div>
+
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Prévia ilustrativa. Ajuste suas taxas, impostos e demais custos no simulador completo.</p>
 
               {/* Inputs */}
               <div className="grid grid-cols-2 gap-4">
@@ -303,7 +305,7 @@ export function MiniSimulatorSheet({
                 <div className="flex items-baseline justify-between gap-2">
                   <div>
                     <span className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                      Lucro líquido real
+                      Lucro estimado
                     </span>
                     <p
                       className={`mt-1 font-mono text-3xl font-semibold tracking-tight tabular-nums ${
@@ -342,7 +344,7 @@ export function MiniSimulatorSheet({
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-zinc-700 dark:text-zinc-300">
-                  <span>Taxas + Imposto (6%)</span>
+                  <span>Taxas + imposto ilustrativo (6%)</span>
                   <span className="font-mono font-medium tabular-nums">
                     -{formatBRL(result.totalDeductions)}
                   </span>

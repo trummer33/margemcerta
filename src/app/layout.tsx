@@ -24,21 +24,21 @@ export const metadata: Metadata = {
     template: '%s | MargemCerta',
   },
   description:
-    'Plataforma de precificação inteligente com Markup Divisor, simulação de taxas e controle de margem líquida para restaurantes (iFood), lojas físicas e sellers (Mercado Livre e Shopee).',
+    'Precificação com Markup Divisor e análise de margem para negócios de diferentes segmentos. Calcule custos, comissões, impostos e tráfego pago em um só lugar.',
   openGraph: {
     type: 'website',
     locale: 'pt_BR',
     siteName: 'MargemCerta',
     title: 'MargemCerta — Precificação Inteligente e Controle de Margem Líquida',
     description:
-      'Calcule o preço ideal com Markup Divisor, elimine itens em prejuízo e compare taxas de iFood, Mercado Livre, Shopee e Balcão.',
+      'Simule preços, identifique produtos em risco e compare vendas diretas, revenda e marketplaces.',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'MargemCerta — Precificação Inteligente',
     description:
-      'Controle sua margem líquida real no iFood, Mercado Livre, Shopee e Balcão.',
+      'Calcule custos e taxas, compare canais de venda e acompanhe suas margens.',
     images: ['/opengraph-image'],
   },
 };

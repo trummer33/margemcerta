@@ -1742,8 +1742,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!supabase) return 0;
 
       try {
+        // PostgREST bulk inserts expect the same keys on every row. Keep mixed
+        // general, semijoias and specialized worksheets compatible.
+        const includeNiche=items.some(item=>item.niche_cost!==undefined);
         const payload = items.map((item) => ({
           ...item,
+          semijewelry_cost:item.semijewelry_cost??null,
+          paid_traffic_cost:item.paid_traffic_cost??0,
+          ...(includeNiche?{niche_cost:item.niche_cost??null}:{}),
           organization_id: organization.id,
         }));
 

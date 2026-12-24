@@ -20,7 +20,8 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from 'recharts';
-import { SemijewelryEditor, PaidTrafficEditor } from '@/components/CostEditors';
+import { SemijewelryEditor, PaidTrafficEditor, NicheCostEditor } from '@/components/CostEditors';
+import { EMPTY_PERFUME, EMPTY_CLOTHING, EXAMPLE_PERFUME, EXAMPLE_CLOTHING, calculateNicheCosts, normalizeNicheCost, type NicheCost } from '@/lib/niche-cost';
 import { EMPTY_SEMIJEWELRY, EXAMPLE_SEMIJEWELRY, JEWELRY_CHANNEL_PRESETS, calculateSemijewelryCosts, normalizeSemijewelry, type SemijewelryCost } from '@/lib/semijewelry';
 import { AppShell } from '@/components/AppShell';
 import { DemoLimitBanner } from '@/components/DemoLimitBanner';
@@ -153,28 +154,31 @@ export default function SimuladorPage() {
     theme,
   } = useApp();
 
-  const [productName, setProductName] = useState('Smash Burger Duplo Especial');
-  const [category, setCategory] = useState('Hambúrgueres');
-  const [monthlyUnits, setMonthlyUnits] = useState(120);
+  const [productName, setProductName] = useState('');
+  const [category, setCategory] = useState('Geral');
+  const [monthlyUnits, setMonthlyUnits] = useState(0);
 
-  const [cmv, setCmv] = useState(13.5);
-  const [packagingCost, setPackagingCost] = useState(2.5);
-  const [laborCost, setLaborCost] = useState(3.0);
+  const [cmv, setCmv] = useState(0);
+  const [packagingCost, setPackagingCost] = useState(0);
+  const [laborCost, setLaborCost] = useState(0);
   const [jewelry, setJewelry] = useState<SemijewelryCost | null>(null);
+  const [niche, setNiche] = useState<NicheCost | null>(null);
   const [paidTrafficCost, setPaidTrafficCost] = useState(0);
   const [quoteShock, setQuoteShock] = useState(10);
-  const effectiveCmv = jewelry ? calculateSemijewelryCosts(jewelry, packagingCost, laborCost).cmv : cmv;
+  const nicheResult = niche ? calculateNicheCosts(niche, packagingCost, laborCost) : null;
+  const incompleteFicha=!!nicheResult&&!nicheResult.valid;
+  const effectiveCmv = jewelry ? calculateSemijewelryCosts(jewelry, packagingCost, laborCost).cmv : nicheResult?.cmv ?? cmv;
 
   const [selectedChannelId, setSelectedChannelId] = useState<string>('');
-  const [channelName, setChannelName] = useState('iFood Entrega');
-  const [commissionRate, setCommissionRate] = useState(23.0);
+  const [channelName, setChannelName] = useState('Balcão / WhatsApp');
+  const [commissionRate, setCommissionRate] = useState(0);
   const [paymentFeeRate, setPaymentFeeRate] = useState(3.5);
-  const [anticipationFeeRate, setAnticipationFeeRate] = useState(1.5);
+  const [anticipationFeeRate, setAnticipationFeeRate] = useState(0);
   const [fixedFee, setFixedFee] = useState(0);
   const [taxRate, setTaxRate] = useState(6.0);
 
   const [pricingMode, setPricingMode] = useState<'price' | 'reverse'>('price');
-  const [sellingPrice, setSellingPrice] = useState(44.9);
+  const [sellingPrice, setSellingPrice] = useState(0);
   const [desiredMargin, setDesiredMargin] = useState(25.0);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -211,6 +215,7 @@ export default function SimuladorPage() {
             packagingCost?: number;
             laborCost?: number;
             jewelry?: SemijewelryCost | null;
+            niche?: NicheCost | null;
             paidTrafficCost?: number;
             category?: string;
             monthlyUnits?: number;
@@ -225,7 +230,9 @@ export default function SimuladorPage() {
           if (parsed.productName) setProductName(parsed.productName);
           if (typeof parsed.category === 'string') setCategory(parsed.category);
           if (typeof parsed.monthlyUnits === 'number') setMonthlyUnits(parsed.monthlyUnits);
-          setJewelry(normalizeSemijewelry(parsed.jewelry));
+          const restoredJewelry=normalizeSemijewelry(parsed.jewelry);
+          setJewelry(restoredJewelry);
+          setNiche(restoredJewelry?null:normalizeNicheCost(parsed.niche));
           setPaidTrafficCost(typeof parsed.paidTrafficCost === 'number' ? Math.max(0, parsed.paidTrafficCost) : 0);
           if (typeof parsed.cmv === 'number') setCmv(parsed.cmv);
           if (typeof parsed.packagingCost === 'number')
@@ -266,7 +273,7 @@ export default function SimuladorPage() {
 
     if (!selectedChannelId) {
       const preferred =
-        channels.find((c) => c.slug === 'ifood-entrega') ?? channels[0];
+        channels.find((c) => c.slug === 'balcao') ?? channels[0];
       setSelectedChannelId(preferred.id);
       setChannelName(preferred.name);
       setCommissionRate(preferred.commission_rate);
@@ -338,6 +345,7 @@ export default function SimuladorPage() {
           laborCost,
           paidTrafficCost,
           jewelry,
+          niche,
           category,
           taxRate,
           sellingPrice: activeSellingPrice,
@@ -354,6 +362,7 @@ export default function SimuladorPage() {
     laborCost,
     paidTrafficCost,
     jewelry,
+    niche,
     category,
     taxRate,
     activeSellingPrice,
@@ -461,6 +470,11 @@ export default function SimuladorPage() {
       addToast({ type: 'warning', title: 'Informe o nome do produto' });
       return;
     }
+    if (activeSellingPrice<=0) {addToast({type:'warning',title:'Informe um preço de venda acima de zero'});return;}
+    if (nicheResult&&!nicheResult.valid) {
+      addToast({type:'warning',title:'Complete a ficha técnica',description:'Preencha os campos necessários para calcular os custos antes de salvar.'});
+      return;
+    }
     if (result.isRateImpossible) {
       addToast({
         type: 'error',
@@ -477,6 +491,7 @@ export default function SimuladorPage() {
       category: category.trim() || 'Geral',
       cmv: effectiveCmv,
       ...(jewelry ? {semijewelry_cost: jewelry} : {}),
+      ...(niche ? {niche_cost: niche} : {}),
       ...(paidTrafficCost > 0 ? {paid_traffic_cost: paidTrafficCost} : {}),
       packaging_cost: packagingCost,
       labor_cost: laborCost,
@@ -505,6 +520,7 @@ export default function SimuladorPage() {
       custo_unitario: Number(result.totalUnitCost.toFixed(2)),
       trafego_pago_por_unidade: paidTrafficCost,
       ficha_semijoias: jewelry,
+      ficha_especializada: niche,
       preco_avaliado: Number(activeSellingPrice.toFixed(2)),
       preco_ideal:
         result.idealPrice !== null ? Number(result.idealPrice.toFixed(2)) : null,
@@ -559,6 +575,8 @@ export default function SimuladorPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/simulador/canais"
+            aria-disabled={incompleteFicha}
+            onClick={e=>{if(incompleteFicha){e.preventDefault();addToast({type:'warning',title:'Complete a ficha técnica'});}}}
             className="btn-apple-secondary px-3.5 py-2 text-xs"
           >
             <ArrowRightLeft className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF]" />
@@ -569,6 +587,7 @@ export default function SimuladorPage() {
             <button
               type="button"
               onClick={() => setExportOpen((o) => !o)}
+              disabled={incompleteFicha}
               className="btn-apple-secondary px-3 py-2 text-xs"
             >
               <Download className="h-3.5 w-3.5" />
@@ -599,7 +618,7 @@ export default function SimuladorPage() {
 
           <button
             type="button"
-            disabled={saving || result.isRateImpossible}
+            disabled={saving || result.isRateImpossible || incompleteFicha}
             onClick={handleSaveToCatalog}
             className="btn-apple-primary px-4 py-2 text-xs"
           >
@@ -622,6 +641,7 @@ export default function SimuladorPage() {
                 <input
                   type="text"
                   value={productName}
+                  placeholder="Ex.: nome do produto ou serviço"
                   onChange={(e) => setProductName(e.target.value)}
                   className="glass-input w-full px-3.5 py-2 text-sm"
                 />
@@ -659,25 +679,34 @@ export default function SimuladorPage() {
                   Quanto custa fazer 1 unidade
                 </span>
                 <span className="font-mono text-xs font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">
-                  Total {formatBRL(result.totalUnitCost)}
+                  Total {incompleteFicha?'—':formatBRL(result.totalUnitCost)}
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={()=>{if(jewelry){setCmv(effectiveCmv);setJewelry(null);}}} className={jewelry===null?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'}>Custo geral</button>
-                <button type="button" onClick={()=>{if(!jewelry){setJewelry({...EMPTY_SEMIJEWELRY});setCategory('Semijoias');}}} className={jewelry?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'}>Semijoias</button>
+                <button type="button" onClick={()=>{if(jewelry||niche){setCmv(effectiveCmv);setJewelry(null);setNiche(null);}}} className={!jewelry&&!niche?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'}>Custo geral</button>
+                <button type="button" onClick={()=>{if(!jewelry){setNiche(null);setJewelry({...EMPTY_SEMIJEWELRY});setCategory('Semijoias');}}} className={jewelry?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'}>Semijoias</button>
+                <button type="button" onClick={()=>{if(niche?.kind!=='perfumaria'){setJewelry(null);setNiche({...EMPTY_PERFUME});setCategory('Perfumaria');}}} className={niche?.kind==='perfumaria'?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'}>Perfumaria</button>
+                <button type="button" onClick={()=>{if(niche?.kind!=='confeccao'){setJewelry(null);setNiche({...EMPTY_CLOTHING});setCategory('Confecção');}}} className={niche?.kind==='confeccao'?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'}>Confecção</button>
               </div>
               {jewelry && <SemijewelryEditor value={jewelry} onChange={setJewelry} packaging={packagingCost} assembly={laborCost} onExample={()=>{
-                setJewelry({...EXAMPLE_SEMIJEWELRY}); setProductName('Peça de semijoia (exemplo)');setCategory('Semijoias');setPackagingCost(2);setLaborCost(3);
+                setJewelry({...EXAMPLE_SEMIJEWELRY}); setProductName('Peça de semijoia (exemplo)');setCategory('Semijoias');setMonthlyUnits(50);setPackagingCost(2);setLaborCost(3);
                 setTaxRate(6);setDesiredMargin(20);setSellingPrice(65);setPaidTrafficCost(0);setPricingMode('price');handleSelectChannel('preset:revendedora');setShowAdvanced(true);
+              }}/>}
+              {niche && <NicheCostEditor value={niche} onChange={setNiche} packaging={packagingCost} labor={laborCost} onExample={()=>{
+                const perfume=niche.kind==='perfumaria';
+                setNiche(perfume?{...EXAMPLE_PERFUME}:{...EXAMPLE_CLOTHING});
+                setProductName(perfume?'Perfume 50 ml (exemplo)':'Camiseta (exemplo)');setCategory(perfume?'Perfumaria':'Confecção');setMonthlyUnits(50);
+                setPackagingCost(perfume?4:2);setLaborCost(perfume?2:12);setSellingPrice(perfume?35:95);
+                setTaxRate(6);setDesiredMargin(25);setPaidTrafficCost(0);setPricingMode('price');handleSelectChannel('preset:varejo');setShowAdvanced(true);
               }}/>}
               {projectedMetal && <div className="glass-subpanel space-y-2 p-3 text-xs">
                 <label className="block font-semibold">Variação da cotação do metal (%)<input type="number" aria-label="Variação da cotação do metal (%)" min="-100" step="0.1" value={quoteShock} onChange={e=>setQuoteShock(Math.max(-100,Number(e.target.value)||0))} className="glass-input mt-1 w-full px-3 py-2 text-sm"/></label>
                 <p>Se o preço de venda ficar igual: <strong>{formatBRL(projectedMetal.netProfit)}</strong> de lucro/un · <strong>{formatPercent(projectedMetal.netMarginPct)}</strong> de margem.</p><p>Preço ideal após reajuste: <strong>{projectedMetal.idealPrice===null?'Inviável':formatBRL(projectedMetal.idealPrice)}</strong>.</p>
                 <p className="text-zinc-500">Simulação somente, sem alterar o custo salvo.</p>
               </div>}
-              {!jewelry && <SliderNumberInput
+              {!jewelry && !niche && <SliderNumberInput
                 label="Custo do produto"
-                hint="Ingredientes ou valor que você paga na compra"
+                hint="Matérias-primas, mercadoria para revenda ou insumos"
                 value={cmv}
                 onChange={setCmv}
                 min={0}
@@ -686,8 +715,8 @@ export default function SimuladorPage() {
                 prefix="R$"
               />}
               <SliderNumberInput
-                label="Embalagem"
-                hint="Caixa, sacola, copo ou etiqueta"
+                label={niche?.kind==='perfumaria'?'Frasco e embalagem':'Embalagem'}
+                hint="Frasco, caixa, sacola, etiqueta ou material de envio"
                 value={packagingCost}
                 onChange={setPackagingCost}
                 min={0}
@@ -696,8 +725,8 @@ export default function SimuladorPage() {
                 prefix="R$"
               />
               <SliderNumberInput
-                label="Mão de obra"
-                hint="Tempo/preparo ou montagem por unidade"
+                label={niche?.kind==='confeccao'?'Costura e mão de obra':niche?.kind==='perfumaria'?'Envase e mão de obra':'Mão de obra'}
+                hint="Mão de obra por unidade, sem contar novamente os insumos"
                 value={laborCost}
                 onChange={setLaborCost}
                 min={0}
@@ -723,6 +752,8 @@ export default function SimuladorPage() {
                 </div>
                 <Link
                   href="/simulador/canais"
+                  aria-disabled={incompleteFicha}
+                  onClick={e=>{if(incompleteFicha){e.preventDefault();addToast({type:'warning',title:'Complete a ficha técnica'});}}}
                   className="text-xs font-medium text-[#0071E3] transition hover:opacity-80 dark:text-[#0A84FF]"
                 >
                   Comparar canais →
@@ -838,7 +869,7 @@ export default function SimuladorPage() {
               </div>
             </div>
 
-            <PaidTrafficEditor value={paidTrafficCost} onChange={setPaidTrafficCost} sellingPrice={activeSellingPrice} netProfit={result.netProfit} monthlyUnits={monthlyUnits}/>
+            <PaidTrafficEditor value={paidTrafficCost} onChange={setPaidTrafficCost} sellingPrice={activeSellingPrice} netProfit={incompleteFicha?undefined:result.netProfit} monthlyUnits={monthlyUnits}/>
             {/* Pricing Mode with Sliding Pill */}
             <div className="space-y-4 border-t border-black/[0.06] pt-5 dark:border-white/[0.08]">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -883,7 +914,7 @@ export default function SimuladorPage() {
                     label="Preço de venda atual"
                     value={sellingPrice}
                     onChange={setSellingPrice}
-                    min={1}
+                    min={0}
                     max={300}
                     step={0.5}
                     prefix="R$"
@@ -947,7 +978,10 @@ export default function SimuladorPage() {
               </div>
             )}
 
-            <div className="glass-panel p-6">
+            {incompleteFicha?<div className="glass-panel p-6" role="status">
+              <h2 className="text-sm font-semibold">Complete a ficha para calcular os resultados</h2>
+              <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">Informe os volumes ou a metragem de tecido para estimar a margem e o preço ideal.</p>
+            </div>:<div className="glass-panel p-6">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <span className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
@@ -1100,7 +1134,7 @@ export default function SimuladorPage() {
                   )}
                 </div>
               </div>
-            </div>
+            </div>}
           </div>
         </div>
       </div>

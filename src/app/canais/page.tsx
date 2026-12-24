@@ -22,6 +22,7 @@ interface PublicChannel {
   shortLabel: string;
   name: string;
   slug: string;
+  presetId?: string;
   commission: number;
   payment: number;
   anticipation: number;
@@ -39,7 +40,31 @@ const CHANNELS: PublicChannel[] = [
     payment: 3.5,
     anticipation: 0,
     fixedFee: 0,
-    notes: 'Venda direta com taxa média de maquininha/Pix.',
+    notes: 'Cenário ilustrativo de venda direta com taxa de pagamento.',
+  },
+  {
+    key: 'revenda',
+    shortLabel: 'Revenda',
+    name: 'Revendedora / consignado',
+    slug: 'revendedora',
+    presetId: 'preset:revendedora',
+    commission: 30,
+    payment: 4,
+    anticipation: 0,
+    fixedFee: 0,
+    notes: 'Exemplo de comissão e taxa de pagamento de revenda.',
+  },
+  {
+    key: 'atacado',
+    shortLabel: 'Atacado',
+    name: 'Atacado',
+    slug: 'atacado',
+    presetId: 'preset:atacado',
+    commission: 0,
+    payment: 0,
+    anticipation: 0,
+    fixedFee: 0,
+    notes: 'Exemplo de venda direta em lote, sem comissão ou taxa de pagamento.',
   },
   {
     key: 'ifood',
@@ -50,7 +75,7 @@ const CHANNELS: PublicChannel[] = [
     payment: 3.2,
     anticipation: 0,
     fixedFee: 0,
-    notes: 'Plano Entrega (23%) + pagamento online oficial (3,2%).',
+    notes: 'Exemplo de comissão e pagamento online no plano Entrega.',
   },
   {
     key: 'ml',
@@ -61,7 +86,7 @@ const CHANNELS: PublicChannel[] = [
     payment: 0,
     anticipation: 0,
     fixedFee: 6,
-    notes: 'Anúncio Premium (15%–19%) com parcelamento sem juros + tarifa fixa.',
+    notes: 'Exemplo de comissão e tarifa fixa em anúncio Premium.',
   },
   {
     key: 'shopee',
@@ -72,7 +97,7 @@ const CHANNELS: PublicChannel[] = [
     payment: 0,
     anticipation: 0,
     fixedFee: 4.5,
-    notes: 'Faixa até R$ 79,99 (regra 2026): 20% com frete grátis + R$ 4,50/item.',
+    notes: 'Exemplo de comissão e tarifa por item em marketplace.',
   },
   {
     key: 'amazon',
@@ -83,7 +108,7 @@ const CHANNELS: PublicChannel[] = [
     payment: 0,
     anticipation: 0,
     fixedFee: 5.5,
-    notes: 'Comissão média por categoria (10%–15%) + tarifa de serviço por unidade.',
+    notes: 'Exemplo de comissão e tarifa unitária, que variam por categoria.',
   },
   {
     key: 'magalu',
@@ -94,7 +119,7 @@ const CHANNELS: PublicChannel[] = [
     payment: 0,
     anticipation: 0,
     fixedFee: 5,
-    notes: 'Comissão padrão (16%–19,9%) + taxa fixa de R$ 5,00 (R$ 5,50 em Moda).',
+    notes: 'Exemplo de comissão e taxa fixa; consulte seu contrato.',
   },
   {
     key: 'shein',
@@ -105,7 +130,7 @@ const CHANNELS: PublicChannel[] = [
     payment: 0,
     anticipation: 0,
     fixedFee: 0,
-    notes: 'Comissão atualizada para sellers nacionais (18% a 20% em moda feminina).',
+    notes: 'Exemplo de comissão em marketplace de moda.',
   },
   {
     key: 'rappi',
@@ -116,7 +141,7 @@ const CHANNELS: PublicChannel[] = [
     payment: 3.5,
     anticipation: 0,
     fixedFee: 0,
-    notes: 'Referência de mercado (contratos novos podem ter isenção promocional).',
+    notes: 'Exemplo de comissão e pagamento em aplicativo de entrega.',
   },
   {
     key: '99food',
@@ -127,7 +152,7 @@ const CHANNELS: PublicChannel[] = [
     payment: 3.2,
     anticipation: 0,
     fixedFee: 0,
-    notes: 'Referência 2026: 8,9% (entrega 99) ou 10,9% (própria) + 3,2% pagamento.',
+    notes: 'Exemplo de comissão e taxa de pagamento.',
   },
   {
     key: 'nuvemshop',
@@ -138,7 +163,7 @@ const CHANNELS: PublicChannel[] = [
     payment: 3.99,
     anticipation: 0,
     fixedFee: 0,
-    notes: 'Com Nuvem Pago não há comissão por venda — apenas taxa média do cartão.',
+    notes: 'Exemplo de venda em loja própria com taxa de pagamento.',
   },
 ];
 
@@ -146,9 +171,9 @@ export default function CanaisPage() {
   const router = useRouter();
   const { isAuthenticated } = useApp();
 
-  const [selectedKey, setSelectedKey] = useState<string>('ifood');
-  const [costDraft, setCostDraft] = useState('16');
-  const [priceDraft, setPriceDraft] = useState('44,90');
+  const [selectedKey, setSelectedKey] = useState<string>('balcao');
+  const [costDraft, setCostDraft] = useState('50');
+  const [priceDraft, setPriceDraft] = useState('100');
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const unitCost = Math.max(0, Number(costDraft.replace(',', '.')) || 0);
@@ -196,6 +221,7 @@ export default function CanaisPage() {
           packagingCost: 0,
           laborCost: 0,
           channelSlug: ch.slug,
+          ...(ch.presetId ? { channelId: ch.presetId } : {}),
           sellingPrice,
           desiredMargin: 25,
           taxRate: 6,
@@ -221,10 +247,11 @@ export default function CanaisPage() {
             Veja onde seu produto deixa mais lucro líquido.
           </h1>
           <p className="mt-3 text-sm text-zinc-600 sm:text-base dark:text-zinc-400">
-            Alterne entre Balcão/WhatsApp, iFood, Mercado Livre e Shopee com
-            cálculo instantâneo por Markup Divisor.
+            Compare venda direta, revenda, atacado, loja própria, marketplaces e aplicativos de entrega com cálculo instantâneo por Markup Divisor.
           </p>
         </div>
+
+        <p className="mx-auto mt-4 max-w-2xl rounded-xl border border-zinc-200 bg-white/60 p-3 text-center text-xs leading-relaxed text-zinc-600 dark:border-zinc-700 dark:bg-white/[0.05] dark:text-zinc-300">Valores e taxas ilustrativos, não são tabelas oficiais. A simulação usa imposto de 6%, sem custos fixos ou anúncios. Confirme suas taxas e ajuste-as no simulador completo.</p>
 
         {/* Interactive iOS Segmented Control + Quick Inputs */}
         <div className="glass-card-ios mt-10 p-6 sm:p-8">
@@ -310,7 +337,7 @@ export default function CanaisPage() {
                 />
               </div>
               <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                {activeRow.ch.notes} Taxa efetiva:{' '}
+                {activeRow.ch.notes} Taxa do cenário:{' '}
                 <span className="font-mono font-medium tabular-nums">
                   {formatPercent(activeRow.calc.totalFeeRatePct)}
                   {activeRow.ch.fixedFee > 0
@@ -324,7 +351,7 @@ export default function CanaisPage() {
             <div className="flex flex-wrap items-center gap-6">
               <div>
                 <span className="block text-[11px] text-zinc-500">
-                  Lucro líquido
+                  Lucro estimado
                 </span>
                 <motion.span
                   key={`${activeRow.ch.key}-${activeRow.calc.netProfit.toFixed(2)}`}
@@ -391,7 +418,7 @@ export default function CanaisPage() {
                     </div>
                     {isWinner && (
                       <span className="shrink-0 rounded-full bg-[#0071E3]/15 px-2 py-0.5 text-[10px] font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
-                        Melhor
+                        Melhor no cenário
                       </span>
                     )}
                   </div>
@@ -402,7 +429,7 @@ export default function CanaisPage() {
 
                   <div className="mt-5">
                     <span className="block text-[11px] text-zinc-500">
-                      Lucro líquido
+                      Lucro estimado
                     </span>
                     <p
                       className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${

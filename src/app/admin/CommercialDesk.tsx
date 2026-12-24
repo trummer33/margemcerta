@@ -2,27 +2,35 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { commercialEmail, brazilianWhatsApp, DEFAULT_COMMERCIAL_TEMPLATE, renderCommercialTemplate, type CommercialAction } from '@/lib/commercial-admin';
+import { commercialEmail, brazilianWhatsApp, COMMERCIAL_TEMPLATES, renderCommercialTemplate, type CommercialAction, type CommercialSender } from '@/lib/commercial-admin';
 
 type Lead = {
   id: string; name: string; email: string; whatsapp: string; company_name: string;
   plan: string; received: string; response_status: string; responded: string; archived: string;
 };
-const TEMPLATE_KEY = 'margemcerta_commercial_template_v1';
+const LEGACY_TEMPLATE_KEY = 'margemcerta_commercial_template_v1';
+const templateKey = (sender: CommercialSender) => `margemcerta_commercial_template_v2_${sender}`;
 const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-700 px-4 py-2 text-sm font-semibold hover:bg-slate-800 disabled:opacity-50';
 const input = 'w-full min-h-28 rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm leading-relaxed text-slate-100';
 
-export function CommercialDesk({ leads }: { leads: Lead[] }) {
+export function CommercialDesk({ leads, defaultSender = 'joao' }: { leads: Lead[]; defaultSender?: CommercialSender }) {
   const router = useRouter();
-  const [template, setTemplate] = useState(DEFAULT_COMMERCIAL_TEMPLATE);
+  const [sender, setSender] = useState<CommercialSender>(defaultSender);
+  const [templates, setTemplates] = useState(COMMERCIAL_TEMPLATES);
+  const template = templates[sender];
+  const setTemplate = (value: string) => setTemplates(previous => ({...previous, [sender]: value}));
   const [drafts, setDrafts] = useState<Record<string,string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [feedback, setFeedback] = useState('');
   useEffect(() => {
-    try { const saved = localStorage.getItem(TEMPLATE_KEY); if (saved) setTemplate(saved.slice(0, 2000)); } catch { /* Browser storage unavailable. */ }
+    try {
+      const joao = localStorage.getItem(templateKey('joao')) ?? localStorage.getItem(LEGACY_TEMPLATE_KEY);
+      const pedro = localStorage.getItem(templateKey('pedro'));
+      setTemplates({joao: joao?.slice(0, 2000) ?? COMMERCIAL_TEMPLATES.joao, pedro: pedro?.slice(0, 2000) ?? COMMERCIAL_TEMPLATES.pedro});
+    } catch { /* Browser storage unavailable. */ }
   }, []);
   function saveTemplate() {
-    try { localStorage.setItem(TEMPLATE_KEY, template); setFeedback('Modelo salvo neste navegador.'); }
+    try { localStorage.setItem(templateKey(sender), template); setFeedback('Modelo salvo neste navegador, separado por atendente.'); }
     catch { setFeedback('Não foi possível salvar neste navegador. Você pode usar o modelo nesta página.'); }
   }
   async function copy(text: string) {
@@ -47,17 +55,19 @@ export function CommercialDesk({ leads }: { leads: Lead[] }) {
     <div className="border-b border-slate-800 p-5">
       <details>
         <summary className="min-h-11 cursor-pointer font-semibold text-emerald-300">Modelo de resposta</summary>
+        <label className="mb-3 block space-y-2 text-sm text-slate-300"><span>Assinatura do atendimento</span><select aria-label="Atendente do modelo comercial" value={sender} onChange={event => {setSender(event.target.value === 'pedro' ? 'pedro' : 'joao');setFeedback('');}} className="w-full max-w-xs rounded-xl border border-slate-700 bg-slate-950 p-3 text-slate-100"><option value="joao">João Vitor</option><option value="pedro">Pedro</option></select></label>
         <label className="block space-y-2 text-sm text-slate-300">
           <span>Edite o texto padrão. Use {'{nome}'}, {'{empresa}'} e {'{plano}'} para personalizar.</span>
           <textarea className={input} value={template} maxLength={2000} onChange={event => setTemplate(event.target.value)} />
         </label>
-        <div className="mt-3 flex flex-wrap gap-2"><button type="button" className={button} onClick={saveTemplate}>Salvar neste navegador</button><button type="button" className={button} onClick={() => setTemplate(DEFAULT_COMMERCIAL_TEMPLATE)}>Restaurar modelo padrão</button></div>
+        <div className="mt-3 flex flex-wrap gap-2"><button type="button" className={button} onClick={saveTemplate}>Salvar neste navegador</button><button type="button" className={button} onClick={() => setTemplate(COMMERCIAL_TEMPLATES[sender])}>Restaurar modelo padrão</button></div>
       </details>
       <p className="mt-2 text-xs text-slate-400">Abrir um rascunho não envia mensagem nem altera a situação. Marque como respondido somente depois que você realmente responder.</p>
       <p className="mt-2 min-h-5 text-sm text-emerald-200" role="status">{feedback}</p>
     </div>
     {leads.length ? <div className="divide-y divide-slate-800">{leads.map(lead => {
-      const text = drafts[lead.id] ?? renderCommercialTemplate(template, lead.name, lead.company_name, lead.plan);
+      const draftKey = `${sender}:${lead.id}`;
+      const text = drafts[draftKey] ?? renderCommercialTemplate(template, lead.name, lead.company_name, lead.plan);
       const phone = brazilianWhatsApp(lead.whatsapp);
       const email = commercialEmail(lead.email);
       const archived = !!lead.archived;
@@ -72,7 +82,7 @@ export function CommercialDesk({ leads }: { leads: Lead[] }) {
         </div>
         {!archived && <details>
           <summary className="min-h-11 cursor-pointer font-semibold text-emerald-300">Preparar resposta</summary>
-          <label className="block space-y-2 text-sm text-slate-300"><span>Rascunho personalizado (edite antes de abrir ou copiar)</span><textarea className={input} value={text} maxLength={4000} onChange={event => setDrafts(previous => ({...previous, [lead.id]: event.target.value}))}/></label>
+          <label className="block space-y-2 text-sm text-slate-300"><span>Rascunho de {sender === 'pedro' ? 'Pedro' : 'João Vitor'} (edite antes de abrir ou copiar)</span><textarea className={input} value={text} maxLength={4000} onChange={event => setDrafts(previous => ({...previous, [draftKey]: event.target.value}))}/></label>
           <div className="mt-3 flex flex-wrap gap-2">
             {email && text.trim() && <a className={button} href={'mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent('Demonstração MargemCerta') + '&body=' + encodeURIComponent(text)}>Abrir e-mail</a>}
             {phone && text.trim() && <a className={button} href={'https://wa.me/' + phone + '?text=' + encodeURIComponent(text)} target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>}

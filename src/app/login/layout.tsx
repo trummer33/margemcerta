@@ -3,11 +3,11 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Entrar ou Testar Grátis',
   description:
-    'Simule seu preço ideal ao vivo no iFood, Mercado Livre, Shopee e Balcão. Crie sua conta grátis.',
+    'Simule o preço sugerido para a sua margem em diferentes canais de venda. Crie sua conta grátis.',
   openGraph: {
     title: 'MargemCerta — Simule sua Margem Líquida ao Vivo',
     description:
-      'Pare de perder dinheiro nas taxas de delivery e marketplaces. Teste agora sem cadastro.',
+      'Entenda o efeito dos custos, taxas e impostos sobre cada venda. Experimente o simulador.',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
 };

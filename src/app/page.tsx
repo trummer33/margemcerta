@@ -11,6 +11,10 @@ import {
   FileBarChart2,
   Layers,
   Scale,
+  Gem,
+  Shirt,
+  Droplets,
+  ShoppingBag,
 } from 'lucide-react';
 import { PublicHeader } from '@/components/PublicHeader';
 import { PublicFooter } from '@/components/PublicFooter';
@@ -24,7 +28,7 @@ const SHORTCUT_CARDS = [
   {
     href: '/como-funciona',
     title: 'Markup Divisor exato',
-    desc: 'Calcule o preço ideal sem erro de porcentagem e proteja o caixa em cada pedido.',
+    desc: 'Calcule o preço sugerido a partir dos custos, taxas e margem que você informar.',
     icon: Calculator,
     iconColor: 'text-[#0071E3] dark:text-[#0A84FF]',
     haloLight: 'rgba(0, 113, 227, 0.22)',
@@ -34,7 +38,7 @@ const SHORTCUT_CARDS = [
   {
     href: '/canais',
     title: 'Canais lado a lado',
-    desc: 'Compare Balcão, iFood, Mercado Livre e Shopee para descobrir onde sobra mais lucro.',
+    desc: 'Compare venda direta, revenda, marketplaces e outros canais para avaliar o que sobra em cada venda.',
     icon: Layers,
     iconColor: 'text-[#6366F1] dark:text-[#818CF8]',
     haloLight: 'rgba(99, 102, 241, 0.20)',
@@ -44,7 +48,7 @@ const SHORTCUT_CARDS = [
   {
     href: '/como-funciona#auditoria',
     title: 'Auditoria e reconciliação',
-    desc: 'Detecte divergência de taxas nos extratos e gere diagnóstico em PDF ou WhatsApp.',
+    desc: 'Identifique diferenças de taxas nos extratos compatíveis e gere um diagnóstico compartilhável.',
     icon: FileBarChart2,
     iconColor: 'text-[#0EA5E9] dark:text-[#38BDF8]',
     haloLight: 'rgba(14, 165, 233, 0.20)',
@@ -62,7 +66,7 @@ const HOME_PLANS = [
     bullets: [
       'Até 50 SKUs ativos',
       'Simulador com Markup Divisor',
-      'Presets de iFood, ML, Shopee e Balcão',
+      'Presets de venda direta e marketplaces',
     ],
     cta: 'Começar Essencial',
     popular: false,
@@ -85,7 +89,7 @@ const HOME_PLANS = [
     id: 'multi_loja',
     name: 'Multi-Loja',
     monthly: 349,
-    summary: 'Para redes, dark kitchens e grupos.',
+    summary: 'Para redes, grupos e múltiplas empresas.',
     bullets: [
       'Painel Multi-Loja: compare margens e resultados das suas empresas',
       'Inclui o Laboratório Pro',
@@ -151,7 +155,7 @@ export default function HomePage() {
             <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/70 bg-white/55 px-3.5 py-1 text-[11px] font-medium text-[#0071E3] backdrop-blur-xl sm:text-xs dark:border-white/15 dark:bg-white/[0.08] dark:text-[#0A84FF]">
               <Scale className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">
-                Precificação real para varejo, semijoias e marketplaces
+                Precificação para negócios de todos os portes
               </span>
             </span>
 
@@ -160,7 +164,7 @@ export default function HomePage() {
             </h1>
 
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-zinc-600 sm:text-lg dark:text-zinc-400">
-              Calcule custos, comissões de revenda, taxas e tráfego pago. Simule o preço de venda com Markup Divisor, inclusive para semijoias, delivery e marketplaces.
+              Calcule custos, comissões, impostos e tráfego pago. Compare cenários de venda e encontre o preço sugerido para a margem que você deseja.
             </p>
 
             <motion.div
@@ -275,19 +279,43 @@ export default function HomePage() {
           </div>
         </section>
 
+        <section aria-labelledby="nichos-titulo" className="py-8 sm:py-12">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 id="nichos-titulo" className="text-2xl font-bold tracking-tight sm:text-3xl">Custos diferentes, uma visão de margem</h2>
+            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">Escolha a ficha de custo adequada ao seu negócio no simulador completo.</p>
+          </div>
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
+            {[
+              { icon: Gem, title: 'Semijoias', desc: 'Peça bruta, banho, pedras e perdas.' },
+              { icon: Droplets, title: 'Perfumaria', desc: 'Volume, custo de insumos, frasco e perdas.' },
+              { icon: Shirt, title: 'Confecção', desc: 'Tecido, aviamentos, mão de obra e desperdício.' },
+              { icon: ShoppingBag, title: 'Custo geral', desc: 'Varejo, alimentação, serviços e revenda.' },
+            ].map(({ icon: Icon, title, desc }) => (
+              <div key={title} className="glass-card-ios flex items-start gap-3 p-4 sm:flex-col">
+                <span className="rounded-xl bg-[#0071E3]/10 p-2.5 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                <div>
+                  <h3 className="text-sm font-semibold">{title}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* Demonstração antes da comparação de planos */}
         <section aria-labelledby="exemplo-titulo" className="py-10 sm:py-14">
           <div className="glass-panel grid items-center gap-8 p-6 sm:p-10 md:grid-cols-2 md:gap-12">
             <div className="text-center md:text-left">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Na prática</p>
               <h2 id="exemplo-titulo" className="text-2xl font-bold tracking-tight sm:text-4xl">Entenda quanto sobra em cada venda</h2>
-              <p className="mt-3 text-base leading-relaxed text-zinc-600 dark:text-zinc-400">Veja como o custo do produto, as taxas e os impostos afetam a margem. Experimente com os números da sua empresa.</p>
+              <p className="mt-3 text-base leading-relaxed text-zinc-600 dark:text-zinc-400">Veja como o custo do produto, as taxas e os impostos afetam a margem. Experimente com os números da sua empresa. O resultado considera apenas os custos que você informou.</p>
             </div>
             <aside aria-label="Exemplo de precificação" className="mx-auto w-full max-w-md rounded-2xl border border-zinc-200 bg-white/85 p-5 text-left shadow-sm dark:border-zinc-700 dark:bg-[#18181B]">
               <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Exemplo ilustrativo</span><Calculator className="h-5 w-5 text-emerald-600 dark:text-emerald-400"/></div>
               <h3 className="mt-3 text-lg font-bold">Uma venda de R$ 100</h3>
               <dl className="mt-4 space-y-2.5 text-sm"><div className="flex justify-between gap-2"><dt className="text-zinc-600 dark:text-zinc-400">Produto e embalagem</dt><dd className="font-semibold">{formatBRL(EXAMPLE_PRICING.totalUnitCost)}</dd></div><div className="flex justify-between gap-2"><dt className="text-zinc-600 dark:text-zinc-400">Taxas e impostos</dt><dd className="font-semibold">{formatBRL(EXAMPLE_PRICING.totalDeductions)}</dd></div></dl>
               <div className="mt-4 rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/50"><p className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">Quanto sobra no cenário</p><div className="mt-1 flex flex-wrap gap-2 items-baseline justify-between"><strong className="text-2xl font-bold text-emerald-800 dark:text-emerald-200">{formatBRL(EXAMPLE_PRICING.netProfit)}</strong><span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{formatPercent(EXAMPLE_PRICING.netMarginPct)}</span></div></div>
+              <p className="mt-3 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">Valores fictícios, sem gastos fixos ou anúncios neste cenário.</p>
               <button type="button" onClick={()=>setSheetOpen(true)} className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-zinc-300 px-3 py-2.5 text-sm font-semibold hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">Simular meus números <ArrowRight className="h-4 w-4"/></button>
             </aside>
           </div>

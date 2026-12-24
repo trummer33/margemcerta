@@ -27,6 +27,7 @@ interface ActiveSimSnapshot {
   laborCost: number;
   paidTrafficCost?: number;
   jewelry?: import('@/lib/semijewelry').SemijewelryCost | null;
+  niche?: import('@/lib/niche-cost').NicheCost | null;
   category?: string;
   taxRate: number;
   sellingPrice: number;
@@ -36,14 +37,14 @@ interface ActiveSimSnapshot {
 }
 
 const DEFAULT_SNAPSHOT: ActiveSimSnapshot = {
-  productName: 'Smash Burger Duplo Especial',
-  cmv: 13.5,
-  packagingCost: 2.5,
-  laborCost: 3.0,
+  productName: 'Novo produto',
+  cmv: 0,
+  packagingCost: 0,
+  laborCost: 0,
   taxRate: 6.0,
-  sellingPrice: 44.9,
+  sellingPrice: 0,
   desiredMargin: 25.0,
-  monthlyUnits: 120,
+  monthlyUnits: 0,
 };
 
 const CORE_CHANNEL_GROUPS = [
@@ -106,7 +107,7 @@ export default function SimuladorCanaisPage() {
 
   const primaryChannels = useMemo(() => {
     const standard = channels.length > 0 ? channels : DEMO_CHANNELS;
-    const source:SalesChannel[] = snapshot.jewelry ? [...standard,...JEWELRY_CHANNEL_PRESETS.map(c=>({...c,organization_id:'',slug:c.id,color:'#64748b',is_default:false}))] : standard;
+    const source:SalesChannel[] = (snapshot.jewelry||snapshot.niche) ? [...standard,...JEWELRY_CHANNEL_PRESETS.map(c=>({...c,organization_id:'',slug:c.id,color:'#64748b',is_default:false}))] : standard;
     const picked: SalesChannel[] = [];
     const usedIds = new Set<string>();
 
@@ -126,7 +127,7 @@ export default function SimuladorCanaisPage() {
     });
 
     return picked;
-  }, [channels,snapshot.jewelry]);
+  }, [channels,snapshot.jewelry,snapshot.niche]);
 
   const evaluated = useMemo(() => {
     const rows = primaryChannels.map((channel) => {

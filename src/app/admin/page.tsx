@@ -11,6 +11,7 @@ import { AdminMfa } from './AdminMfa';
 import { CommercialReadOnly } from './CommercialReadOnly';
 import { CommercialUnread } from './CommercialUnread';
 import { CommercialDesk } from './CommercialDesk';
+import { commercialSender } from '@/lib/commercial-admin';
 import { SupportProductCatalog } from './SupportProductCatalog';
 
 export const dynamic = 'force-dynamic';
@@ -31,7 +32,7 @@ const nav = [
 ] as const;
 type Section = typeof nav[number][0];
 type Params = Record<string, string | string[] | undefined>;
-type Filters = { section: Section; q: string; plan: string; state: string; due: string; license: string; archive: string; page: number };
+type Filters = { section: Section; q: string; plan: string; state: string; due: string; license: string; archive: string; records: string; page: number };
 const one = (v: string | string[] | undefined) => typeof v === 'string' ? v : '';
 const allowed = (v: string, values: readonly string[]) => values.includes(v) ? v : '';
 const sectionClass = 'rounded-2xl border border-slate-800 bg-slate-900/80 shadow-sm overflow-hidden';
@@ -47,6 +48,7 @@ const adminUrl = (section: Section, filters: Partial<Filters> = {}) => {
   if (filters.due) query.set('due', filters.due);
   if (filters.license) query.set('license', filters.license);
   if (filters.archive) query.set('archive', filters.archive);
+  if (filters.records) query.set('records', filters.records);
   if (filters.page && filters.page > 1) query.set('page', String(filters.page));
   return '/admin' + (query.size ? '?' + query.toString() : '');
 };
@@ -74,8 +76,9 @@ function FilterForm({ filters }: { filters: Filters }) {
     {filters.section === 'empresas' && <>
       <label className="space-y-2 text-sm text-slate-300"><span>Situação</span><select name="state" defaultValue={filters.state} className={fieldClass}>{options(filters.state, [['','Todas'],['active','Ativa (inclui tolerância)'],['expired','Vencida'],['inactive','Inativa'],['trialing','Teste'],['past_due','Em atraso'],['canceled','Cancelada']])}</select></label>
       <label className="space-y-2 text-sm text-slate-300"><span>Vencimento</span><select name="due" defaultValue={filters.due} className={fieldClass}>{options(filters.due, [['','Todos'],['soon','Próximos 7 dias'],['past','Data já passou'],['none','Sem data definida']])}</select></label>
-      <label className="space-y-2 text-sm text-slate-300"><span>Licença</span><select name="license" defaultValue={filters.license} className={fieldClass}>{options(filters.license, [['','Todas'],['internal','Interna vitalícia'],['commercial','Comercial / demonstração']])}</select></label>
+      <label className="space-y-2 text-sm text-slate-300"><span>Licença</span><select name="license" defaultValue={filters.license} className={fieldClass}>{options(filters.license, [['commercial','Comercial (padrão)'],['internal','Interna vitalícia'],['all','Todas']])}</select></label>
     </>}
+    {(filters.section === 'empresas' || filters.section === 'pagamentos') && <label className="space-y-2 text-sm text-slate-300"><span>Registros de teste</span><select name="records" defaultValue={filters.records} className={fieldClass}>{options(filters.records,[['normal','Ocultar testes (padrão)'],['test','Somente testes'],['all','Todos os registros']])}</select></label>}
     {filters.section === 'pagamentos' && <label className="space-y-2 text-sm text-slate-300"><span>Situação Pix</span><select name="state" defaultValue={filters.state} className={fieldClass}>{options(filters.state, [['','Todos'],['confirmed','Confirmado'],['pending','Pendente'],['expired','Prazo expirado']])}</select></label>}
     {filters.section === 'comercial' && <>
       <label className="space-y-2 text-sm text-slate-300"><span>Situação</span><select name="state" defaultValue={filters.state} className={fieldClass}>{options(filters.state, [['','Todas'],['pending','Pendente'],['responded','Respondido']])}</select></label>
@@ -119,7 +122,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     plan: allowed(one(params.plan), section === 'empresas' ? Object.keys(plans) : ['essencial','pro','multi_loja']),
     state: allowed(one(params.state), section === 'empresas' ? ['active','expired','inactive','trialing','past_due','canceled'] : section === 'pagamentos' ? ['confirmed','pending','expired'] : section === 'comercial' ? ['pending','responded'] : []),
     due: section === 'empresas' ? allowed(one(params.due), ['soon','past','none']) : '',
-    license: section === 'empresas' ? allowed(one(params.license), ['internal','commercial']) : '',
+    license: section === 'empresas' ? (allowed(one(params.license), ['internal','commercial','all']) || 'commercial') : '',
+    records: (section === 'empresas' || section === 'pagamentos') ? (allowed(one(params.records), ['normal','test','all']) || 'normal') : '',
     archive: section === 'comercial' ? allowed(one(params.archive), ['archived','all']) : '',
     page: Math.min(10000, Math.max(1, Number.isSafeInteger(pageParam) ? pageParam : 1)),
   };
@@ -135,17 +139,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   if (section === 'visao-geral') {
     const [organizations, active, internal, confirmed, pending, leads, recent] = await Promise.all([
-      db.from('organizations').select('id',{count:'exact',head:true}),
-      db.from('organizations').select('id',{count:'exact',head:true}).eq('subscription_status','active').eq('internal_license',false).neq('plan_tier','demo').or('current_period_end.is.null,current_period_end.gt.' + iso + ',and(billing_cycle.eq.monthly,current_period_end.gt.' + graceCutoff + ')'),
+      db.from('organizations').select('id',{count:'exact',head:true}).eq('internal_license',false).eq('admin_test_record',false),
+      db.from('organizations').select('id',{count:'exact',head:true}).eq('subscription_status','active').eq('internal_license',false).eq('admin_test_record',false).neq('plan_tier','demo').or('current_period_end.is.null,current_period_end.gt.' + iso + ',and(billing_cycle.eq.monthly,current_period_end.gt.' + graceCutoff + ')'),
       db.from('organizations').select('id',{count:'exact',head:true}).eq('internal_license',true),
-      db.from('billing_orders').select('id',{count:'exact',head:true}).eq('test_mode',false).not('paid_at','is',null),
-      db.from('billing_orders').select('id',{count:'exact',head:true}).eq('test_mode',false).is('paid_at',null).gt('created_at',cutoff),
+      db.from('billing_orders').select('id',{count:'exact',head:true}).eq('test_mode',false).eq('admin_test_record',false).not('paid_at','is',null),
+      db.from('billing_orders').select('id',{count:'exact',head:true}).eq('test_mode',false).eq('admin_test_record',false).is('paid_at',null).gt('created_at',cutoff),
       db.from('commercial_leads_admin').select('id',{count:'exact',head:true}).is('archived_at',null),
-      db.from('billing_orders').select('amount_cents').eq('test_mode',false).not('paid_at','is',null).order('paid_at',{ascending:false}).limit(30),
+      db.from('billing_orders').select('amount_cents').eq('test_mode',false).eq('admin_test_record',false).not('paid_at','is',null).order('paid_at',{ascending:false}).limit(30),
     ]);
     failed = [organizations,active,internal,confirmed,pending,leads,recent].some(r => !!r.error);
     const cards = [
-      { label:'Empresas cadastradas',value:organizations.count??0,icon:Building2,sub:'Todos os cadastros',href:adminUrl('empresas') },
+      { label:'Empresas cadastradas',value:organizations.count??0,icon:Building2,sub:'Sem contas internas e testes identificados',href:adminUrl('empresas') },
       { label:'Assinaturas ativas',value:active.count??0,icon:CreditCard,sub:'Inclui tolerância; sem licenças internas',href:adminUrl('empresas',{state:'active',license:'commercial'}) },
       { label:'Licenças internas',value:internal.count??0,icon:BadgeCheck,sub:'Sem cobrança comercial',href:adminUrl('empresas',{license:'internal'}) },
       { label:'Pedidos comerciais',value:leads.count??0,icon:Users,sub:'Solicitações não arquivadas',href:adminUrl('comercial') },
@@ -154,14 +158,15 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     ];
     content = <>
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">{cards.map(({label,value,icon:Icon,sub,href}) => <Link prefetch={false} key={label} href={href} className="group rounded-2xl border border-slate-800 bg-slate-900 p-4 hover:border-emerald-700 sm:p-5"><div className="flex items-center justify-between gap-2"><Icon className="h-5 w-5 text-emerald-400"/><ChevronRight className="h-4 w-4 text-slate-500 group-hover:text-emerald-400"/></div><p className="mt-4 text-xs text-slate-300 sm:text-sm">{label}</p><strong className="mt-1 block text-3xl font-bold">{value}</strong><p className="mt-2 text-xs text-slate-400">{sub}</p></Link>)}</div>
-      <div className="flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-emerald-800/70 bg-emerald-950/50 p-5 sm:p-7"><div><p className="text-sm font-medium text-emerald-200">Recebimentos Pix recentes</p><strong className="mt-2 block text-3xl font-extrabold sm:text-4xl">{brl(recent.data?.reduce((sum,p) => sum + p.amount_cents, 0) ?? 0)}</strong><p className="mt-2 text-xs text-emerald-200/70">Valor bruto de até 30 Pix confirmados, incluindo transações reais de teste. Não equivale à receita líquida.</p></div><Link prefetch={false} href={adminUrl('pagamentos',{state:'confirmed'})} className={linkClass}>Ver pagamentos <ChevronRight className="h-4 w-4"/></Link></div>
+      <div className="flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-emerald-800/70 bg-emerald-950/50 p-5 sm:p-7"><div><p className="text-sm font-medium text-emerald-200">Recebimentos Pix recentes</p><strong className="mt-2 block text-3xl font-extrabold sm:text-4xl">{brl(recent.data?.reduce((sum,p) => sum + p.amount_cents, 0) ?? 0)}</strong><p className="mt-2 text-xs text-emerald-200/70">Valor bruto de até 30 Pix confirmados, excluindo testes marcados. Não equivale à receita líquida.</p></div><Link prefetch={false} href={adminUrl('pagamentos',{state:'confirmed'})} className={linkClass}>Ver pagamentos <ChevronRight className="h-4 w-4"/></Link></div>
       <div className="grid gap-4 lg:grid-cols-3">{visibleNav.slice(1).map(([key,label,Icon,description]) => <Link prefetch={false} key={key} href={adminUrl(key)} className="rounded-2xl border border-slate-800 bg-slate-900 p-5 hover:border-emerald-700"><Icon className="mb-3 h-5 w-5 text-emerald-400"/><h2 className="text-lg font-semibold">{label}</h2><p className="mt-2 text-sm text-slate-400">{description}</p></Link>)}</div>
     </>;
   } else if (section === 'empresas') {
-    let query = db.from('organizations').select('id,name,plan_tier,subscription_status,created_at,internal_license,current_period_end,billing_cycle',{count:'exact'});
+    let query = db.from('organizations').select('id,name,plan_tier,subscription_status,created_at,internal_license,current_period_end,billing_cycle,admin_test_record',{count:'exact'});
     if (filters.q) query = query.ilike('name', pattern(filters.q));
     if (filters.plan) query = query.eq('plan_tier',filters.plan);
-    if (filters.license) query = query.eq('internal_license',filters.license === 'internal');
+    if (filters.license !== 'all') query = query.eq('internal_license',filters.license === 'internal');
+    if (filters.records !== 'all') query = query.eq('admin_test_record', filters.records === 'test');
     if (filters.state === 'active') query = query.eq('subscription_status','active').neq('plan_tier','demo').or('current_period_end.is.null,current_period_end.gt.' + iso + ',and(billing_cycle.eq.monthly,current_period_end.gt.' + graceCutoff + ')');
     else if (filters.state === 'expired') query = query.eq('subscription_status','active').lte('current_period_end',iso).or('billing_cycle.is.null,billing_cycle.neq.monthly,current_period_end.lte.' + graceCutoff);
     else if (filters.state) query = query.eq('subscription_status',filters.state);
@@ -170,9 +175,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     if (filters.due === 'none') query = query.is('current_period_end',null);
     const result = await query.order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+PAGE_SIZE-1);
     failed = !!result.error;
-    content = <><FilterForm filters={filters}/><section className={sectionClass}><div className="border-b border-slate-800 p-5"><h2 className="font-bold">Empresas</h2><p className="mt-1 text-sm text-slate-400">Data de vencimento e situação atual. A tolerância mensal de cinco dias é indicada separadamente.</p></div><div className="overflow-x-auto"><table className="table-cards admin-table w-full text-left text-sm sm:min-w-[820px]"><thead className="bg-slate-950/50 text-xs text-slate-400"><tr>{['Empresa','Plano','Situação','Vencimento','Cadastro','Licença'].map(label=><th className="p-4" key={label}>{label}</th>)}</tr></thead><tbody>{result.data?.map(o=><tr key={o.id} className="border-t border-slate-800/80"><td data-cell="main" className="break-words p-4 font-medium">{o.name}</td><td data-label="Plano" className="p-4">{plan(o.plan_tier)}</td><td data-label="Situação" className="p-4">{orgStatus(o,now)}</td><td data-label="Vencimento" className="p-4">{date(o.current_period_end)}</td><td data-label="Cadastro" className="p-4">{date(o.created_at)}</td><td data-label="Licença" className="p-4"><span className={'rounded-full px-2.5 py-1 text-xs ' + (o.internal_license?'bg-violet-500/15 text-violet-300':'bg-slate-800 text-slate-300')}>{o.internal_license?'Interna vitalícia':'Comercial / demonstração'}</span></td></tr>)}</tbody></table></div>{!result.data?.length && <Empty>Nenhuma empresa encontrada.</Empty>}<Pager filters={filters} total={result.count??0}/></section></>;
+    content = <><FilterForm filters={filters}/><section className={sectionClass}><div className="border-b border-slate-800 p-5"><h2 className="font-bold">Empresas</h2><p className="mt-1 text-sm text-slate-400">A lista padrão exclui contas internas e testes identificados. Use os filtros para consultar todos os cadastros; nenhum registro é apagado.</p></div><div className="overflow-x-auto"><table className="table-cards admin-table w-full text-left text-sm sm:min-w-[820px]"><thead className="bg-slate-950/50 text-xs text-slate-400"><tr>{['Empresa','Plano','Situação','Vencimento','Cadastro','Licença'].map(label=><th className="p-4" key={label}>{label}</th>)}</tr></thead><tbody>{result.data?.map(o=><tr key={o.id} className="border-t border-slate-800/80"><td data-cell="main" className="break-words p-4 font-medium">{o.name}{o.admin_test_record && <span className="ml-2 rounded-lg bg-amber-500/15 px-2 py-1 text-xs text-amber-300">Teste</span>}</td><td data-label="Plano" className="p-4">{plan(o.plan_tier)}</td><td data-label="Situação" className="p-4">{orgStatus(o,now)}</td><td data-label="Vencimento" className="p-4">{o.internal_license ? 'Vitalícia' : date(o.current_period_end)}</td><td data-label="Cadastro" className="p-4">{date(o.created_at)}</td><td data-label="Licença" className="p-4"><span className={'rounded-full px-2.5 py-1 text-xs ' + (o.internal_license?'bg-violet-500/15 text-violet-300':'bg-slate-800 text-slate-300')}>{o.internal_license?'Interna vitalícia':'Comercial / demonstração'}</span></td></tr>)}</tbody></table></div>{!result.data?.length && <Empty>Nenhuma empresa encontrada.</Empty>}<Pager filters={filters} total={result.count??0}/></section></>;
   } else if (section === 'pagamentos') {
-    let query = db.from('billing_orders').select('id,organization_id,plan_tier,cycle,amount_cents,paid_at,created_at,organizations(name,current_period_end,internal_license)',{count:'exact'}).eq('test_mode',false);
+    let query = db.from('billing_orders').select('id,organization_id,plan_tier,cycle,amount_cents,paid_at,created_at,admin_test_record,organizations(name,current_period_end,internal_license)',{count:'exact'}).eq('test_mode',false);
+    if (filters.records !== 'all') query = query.eq('admin_test_record',filters.records === 'test');
     if (filters.plan) query = query.eq('plan_tier',filters.plan);
     if (filters.state === 'confirmed') query = query.not('paid_at','is',null);
     if (filters.state === 'pending') query = query.is('paid_at',null).gt('created_at',cutoff);
@@ -183,7 +189,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       const related = p.organizations as unknown as {name:string;current_period_end:string|null;internal_license:boolean} | {name:string;current_period_end:string|null;internal_license:boolean}[] | null;
       const org = Array.isArray(related) ? related[0] : related; const company = org?.name;
       const state = p.paid_at ? 'Confirmado' : Date.parse(p.created_at) > now-45*60000 ? 'Pendente' : 'Prazo expirado';
-      return <tr key={p.id} className="border-t border-slate-800/80"><td data-cell="main" className="break-words p-4 font-medium">{company || 'Empresa não identificada'}</td><td data-label="Plano" className="p-4">{plan(p.plan_tier)} · {p.cycle==='annual'?'Anual':'Mensal'}</td><td data-label="Valor" className={'p-4 font-semibold ' + (p.paid_at?'text-emerald-400':'text-slate-200')}>{brl(p.amount_cents)}</td><td data-label="Situação" className="p-4"><span className={'rounded-full px-2.5 py-1 text-xs ' + (p.paid_at?'bg-emerald-500/15 text-emerald-300':state==='Pendente'?'bg-amber-500/15 text-amber-300':'bg-slate-800 text-slate-300')}>{state}</span></td><td data-label="Criado em" className="p-4">{date(p.created_at)}</td><td data-label="Pago em" className="p-4">{date(p.paid_at)}</td><td data-label="Vencimento da assinatura atual" className="p-4">{!org ? 'Empresa indisponível' : org.internal_license ? 'Vitalícia' : org.current_period_end ? date(org.current_period_end) : 'Sem data definida'}</td></tr>;
+      return <tr key={p.id} className="border-t border-slate-800/80"><td data-cell="main" className="break-words p-4 font-medium">{company || 'Empresa não identificada'}{p.admin_test_record && <span className="ml-2 rounded-lg bg-amber-500/15 px-2 py-1 text-xs text-amber-300">Pix de teste real</span>}</td><td data-label="Plano" className="p-4">{plan(p.plan_tier)} · {p.cycle==='annual'?'Anual':'Mensal'}</td><td data-label="Valor" className={'p-4 font-semibold ' + (p.paid_at?'text-emerald-400':'text-slate-200')}>{brl(p.amount_cents)}</td><td data-label="Situação" className="p-4"><span className={'rounded-full px-2.5 py-1 text-xs ' + (p.paid_at?'bg-emerald-500/15 text-emerald-300':state==='Pendente'?'bg-amber-500/15 text-amber-300':'bg-slate-800 text-slate-300')}>{state}</span></td><td data-label="Criado em" className="p-4">{date(p.created_at)}</td><td data-label="Pago em" className="p-4">{date(p.paid_at)}</td><td data-label="Vencimento da assinatura atual" className="p-4">{!org ? 'Empresa indisponível' : org.internal_license ? 'Vitalícia' : org.current_period_end ? date(org.current_period_end) : 'Sem data definida'}</td></tr>;
     })}</tbody></table></div>{!result.data?.length && <Empty>Nenhum pedido encontrado.</Empty>}<Pager filters={filters} total={result.count??0}/></section></>;
   } else if(section==='suporte') {
     if(!isOwner || !user.user?.id) notFound();
@@ -199,7 +205,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     failed = !!result.error;
     if (isOwner && !failed && filters.page === 1 && !filters.q && !filters.plan && !filters.state && !filters.archive) renderedWatermark = result.data?.[0]?.created_at ?? null;
     const leads=(result.data ?? []).map(l => ({ id:l.id, name:l.name, email:l.email, whatsapp:l.whatsapp, company_name:l.company_name, plan:plan(l.plan_interest), received:date(l.created_at), response_status:l.response_status, responded:l.responded_at ? date(l.responded_at) : '', archived:l.archived_at ? date(l.archived_at) : '' }));
-    content = <><FilterForm filters={filters}/><section className={sectionClass}><div className="border-b border-slate-800 p-5"><h2 className="font-bold">Central comercial</h2><p className="mt-1 text-sm text-slate-400">{canOperateCommercial?'Prepare um rascunho, registre respostas manualmente e arquive solicitações sem apagar o histórico.':'Consulte os pedidos, contatos e a situação das respostas. Este perfil não pode enviar mensagens ou alterar registros.'}</p></div>{canOperateCommercial?<CommercialDesk leads={leads}/>:<CommercialReadOnly leads={leads}/>}<Pager filters={filters} total={result.count??0}/></section></>;
+    content = <><FilterForm filters={filters}/><section className={sectionClass}><div className="border-b border-slate-800 p-5"><h2 className="font-bold">Central comercial</h2><p className="mt-1 text-sm text-slate-400">{canOperateCommercial?'Prepare um rascunho, registre respostas manualmente e arquive solicitações sem apagar o histórico.':'Consulte os pedidos, contatos e a situação das respostas. Este perfil não pode enviar mensagens ou alterar registros.'}</p></div>{canOperateCommercial?<CommercialDesk leads={leads} defaultSender={commercialSender(user.user?.id,id,traineeId)}/>:<CommercialReadOnly leads={leads}/>}<Pager filters={filters} total={result.count??0}/></section></>;
   }
 
   console.info('platform_admin_dashboard_view');
