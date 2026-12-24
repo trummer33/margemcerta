@@ -49,6 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     activePlanTier,
     canAccessAdmin,
     adminCommercialOperator,
+    adminIdentity,
     organization,
     organizations,
     switchOrganization,
@@ -60,6 +61,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const activePlanLabel = activePlanTier === 'demo' ? 'Gratuito' : getPlanEntitlements(activePlanTier).label;
+  const adminLabel = !canAccessAdmin ? null : adminIdentity === 'primary' ? 'João Vitor · Proprietário' : adminIdentity === 'secondary' ? `Pedro · ${adminCommercialOperator?'Comercial':'Proprietário'}` : 'Administrador';
+  const internalWorkspace = canAccessAdmin && organization?.internal_license === true;
   const premiumItems = !isDemoMode && activePlanTier === 'multi_loja'
     ? [{href:'/pro',label:'Laboratório Pro',icon:ChartNoAxesCombined},{href:'/multiloja',label:'Multi-Loja',icon:Building2}]
     : !isDemoMode && activePlanTier === 'pro' ? [{href:'/pro',label:'Laboratório Pro',icon:ChartNoAxesCombined}] : [];
@@ -156,7 +159,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {!collapsed && organization?.name && (
           <div className="mx-2.5 mb-2 rounded-xl border border-black/[0.09] bg-white/65 px-3 py-2.5 dark:border-white/[0.12] dark:bg-white/[0.07]">
-            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-400">Empresa ativa</p>
+            {adminLabel && <p className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 dark:text-violet-300"><ShieldCheck className="h-3.5 w-3.5 shrink-0"/>{adminLabel}</p>}
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-400">{internalWorkspace?'Ambiente interno':'Empresa ativa'}</p>
             {organizations.length > 1 ? (
               <select
                 aria-label="Selecionar unidade"
@@ -172,10 +176,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </select>
             ) : (
               <p title={organization.name} className="break-words text-sm font-bold leading-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
-                {displayCompanyName(organization.name)}
+                {internalWorkspace?'Área de trabalho e testes':displayCompanyName(organization.name)}
               </p>
             )}
-            <p className="mt-2 inline-flex rounded-full border border-blue-500/20 bg-blue-500/10 px-2 py-0.5 text-xs font-semibold text-[#0061C2] dark:text-[#69ACFF]">Plano {activePlanLabel}</p>
+            <p className="mt-2 inline-flex rounded-full border border-blue-500/20 bg-blue-500/10 px-2 py-0.5 text-xs font-semibold text-[#0061C2] dark:text-[#69ACFF]">{internalWorkspace?'Licença interna vitalícia':`Plano ${activePlanLabel}`}</p>
           </div>
         )}
 
@@ -304,15 +308,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
               {organization?.name && (
                 <div className="mx-3 mt-3 rounded-xl border border-black/[0.09] bg-white/65 px-3 py-3 dark:border-white/[0.12] dark:bg-white/[0.07]">
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-400">Empresa ativa</p>
+                  {adminLabel && <p className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 dark:text-violet-300"><ShieldCheck className="h-3.5 w-3.5 shrink-0"/>{adminLabel}</p>}
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-400">{internalWorkspace?'Ambiente interno':'Empresa ativa'}</p>
                   {organizations.length > 1 ? (
                     <select aria-label="Selecionar unidade" value={organization.id} onChange={(e) => switchOrganization(e.target.value)} className="glass-input min-h-11 w-full px-2 py-1 text-base font-semibold">
                       {organizations.map((org) => <option key={org.id} value={org.id}>{displayCompanyName(org.name)}</option>)}
                     </select>
                   ) : (
-                    <p className="break-words text-base font-bold leading-tight">{displayCompanyName(organization.name)}</p>
+                    <p title={organization.name} className="break-words text-base font-bold leading-tight">{internalWorkspace?'Área de trabalho e testes':displayCompanyName(organization.name)}</p>
                   )}
-                  <p className="mt-2 inline-flex rounded-full border border-blue-500/20 bg-blue-500/10 px-2 py-0.5 text-xs font-semibold text-[#0061C2] dark:text-[#69ACFF]">Plano {activePlanLabel}</p>
+                  <p className="mt-2 inline-flex rounded-full border border-blue-500/20 bg-blue-500/10 px-2 py-0.5 text-xs font-semibold text-[#0061C2] dark:text-[#69ACFF]">{internalWorkspace?'Licença interna vitalícia':`Plano ${activePlanLabel}`}</p>
                 </div>
               )}
 

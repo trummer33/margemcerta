@@ -64,6 +64,7 @@ interface AppContextValue {
   user: AuthUser | null;
   canAccessAdmin: boolean;
   adminCommercialOperator: boolean;
+  adminIdentity: 'primary'|'secondary'|null;
   isDemoMode: boolean;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -177,15 +178,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [verifiedAdminId, setVerifiedAdminId] = useState<string | null>(null);
   const [adminRole,setAdminRole] = useState<'owner'|'trainee'|null>(null);
+  const [adminIdentity,setAdminIdentity] = useState<'primary'|'secondary'|null>(null);
   const currentUserId = user?.id;
   useEffect(() => {
     setVerifiedAdminId(null);
     setAdminRole(null);
+    setAdminIdentity(null);
     if (!currentUserId || isDemoMode || currentUserId === 'demo-user') return;
     const abort = new AbortController();
     fetch('/api/admin/access', {cache:'no-store', signal:abort.signal})
       .then(r => r.ok ? r.json() : null)
-      .then(data => { if (!abort.signal.aborted && data?.adminUserId === currentUserId) { setVerifiedAdminId(currentUserId); setAdminRole(data.role === 'trainee' ? 'trainee' : 'owner'); } })
+      .then(data => { if (!abort.signal.aborted && data?.adminUserId === currentUserId) { setVerifiedAdminId(currentUserId); setAdminRole(data.role === 'trainee' ? 'trainee' : 'owner'); setAdminIdentity(data.identity==='primary'||data.identity==='secondary'?data.identity:null); } })
       .catch(() => {});
     return () => abort.abort();
   }, [currentUserId,isDemoMode]);
@@ -2090,6 +2093,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     user,
     canAccessAdmin,
     adminCommercialOperator: canAccessAdmin && adminRole==='trainee',
+    adminIdentity: canAccessAdmin?adminIdentity:null,
     isDemoMode,
     isAuthenticated: Boolean(user || isDemoMode),
     isLoading,

@@ -36,7 +36,7 @@ const unreadRequest=()=>new Request('https://example.test/api/admin/commercial-u
 const stateRequest=(action='responded',origin='https://example.test',id='00000000-0000-4000-8000-000000000001')=>new Request('https://example.test/api/admin/commercial-state',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({id,action,plan:'multi_loja',amount:0})});
 test('trainee commercial actions require AAL2; unread remains owner-only',async()=>{
  identity=trainee;aal='aal1';
- expect(await (await accessRoute()).json()).toEqual({adminUserId:trainee,role:'trainee'});
+ expect(await (await accessRoute()).json()).toEqual({adminUserId:trainee,role:'trainee',identity:'secondary'});
  expect((await unreadRoute(unreadRequest())).status).toBe(404);
  expect((await stateRoute(stateRequest())).status).toBe(404);
  expect(reads).toBe(0);expect(writes).toBe(0);
@@ -55,7 +55,7 @@ test('trainee commercial actions require AAL2; unread remains owner-only',async(
 });
 test('outsider gets no navigation or privileged endpoints',async()=>{
  identity=outsider;aal='aal2';
- expect(await (await accessRoute()).json()).toEqual({adminUserId:null,role:null});
+ expect(await (await accessRoute()).json()).toEqual({adminUserId:null,role:null,identity:null});
  expect((await unreadRoute(unreadRequest())).status).toBe(404);
  expect((await stateRoute(stateRequest())).status).toBe(404);
  expect(reads).toBe(0);expect(writes).toBe(0);
@@ -107,7 +107,7 @@ test('apprentice AAL1 receives MFA guard before any owner query',async()=>{
 });
 test('owner API guards preserve AAL2 privilege and reject owner AAL1',async()=>{
  identity=owner;aal='aal1';
- expect(await (await accessRoute()).json()).toEqual({adminUserId:owner,role:'owner'});
+ expect(await (await accessRoute()).json()).toEqual({adminUserId:owner,role:'owner',identity:'primary'});
  expect((await unreadRoute(unreadRequest())).status).toBe(404);
  expect((await stateRoute(stateRequest())).status).toBe(404);
  expect(reads).toBe(0);expect(writes).toBe(0);
@@ -147,7 +147,7 @@ test('explicit promotion preserves MFA, João, outsiders and support identity',a
  reads=0;writes=0;
  try {
    identity=trainee;aal='aal1';
-   expect(await (await accessRoute()).json()).toEqual({adminUserId:trainee,role:'owner'});
+   expect(await (await accessRoute()).json()).toEqual({adminUserId:trainee,role:'owner',identity:'secondary'});
    expect((await unreadRoute(unreadRequest())).status).toBe(404);
    expect((await stateRoute(stateRequest())).status).toBe(404);
    expect((await AdminPage({searchParams:Promise.resolve({section:'suporte'})})).type).toBe('main');
@@ -161,8 +161,8 @@ test('explicit promotion preserves MFA, João, outsiders and support identity',a
    }}});
    expect(walk(denied).some(n=>n.props?.role==='alert')).toBe(true);
    allowRead=true;expect((await unreadRoute(unreadRequest())).status).toBe(200);allowRead=false;
-   identity=owner;expect(await (await accessRoute()).json()).toEqual({adminUserId:owner,role:'owner'});
-   identity=outsider;expect(await (await accessRoute()).json()).toEqual({adminUserId:null,role:null});
+   identity=owner;expect(await (await accessRoute()).json()).toEqual({adminUserId:owner,role:'owner',identity:'primary'});
+   identity=outsider;expect(await (await accessRoute()).json()).toEqual({adminUserId:null,role:null,identity:null});
    expect((await unreadRoute(unreadRequest())).status).toBe(404);
  } finally {if(previous===undefined)delete process.env.MARGEM_ADMIN_TRAINEE_FULL_ACCESS;else process.env.MARGEM_ADMIN_TRAINEE_FULL_ACCESS=previous;allowRead=false;reads=0;writes=0;}
 });

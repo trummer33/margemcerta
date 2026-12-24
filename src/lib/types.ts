@@ -23,6 +23,7 @@ export interface Organization {
   billing_cycle?: 'monthly' | 'annual' | null;
   stripe_customer_id?: string | null;
   exports_used_this_month?: number;
+  internal_license?: boolean;
 }
 
 export interface SalesChannel {

@@ -5,7 +5,7 @@ import { getConfiguredAdminAccess } from '@/lib/server/admin-gate';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const respond = (adminUserId: string | null, role: 'owner'|'trainee'|null=null) => NextResponse.json({adminUserId,role}, {headers: {'Cache-Control':'private, no-store'}});
+  const respond = (adminUserId: string | null, role: 'owner'|'trainee'|null=null, identity: 'primary'|'secondary'|null=null) => NextResponse.json({adminUserId,role,identity}, {headers: {'Cache-Control':'private, no-store'}});
   try {
     const id = process.env.MARGEM_ADMIN_USER_ID;
     const traineeId = process.env.MARGEM_ADMIN_TRAINEE_USER_ID;
@@ -18,7 +18,7 @@ export async function GET() {
     const access=getConfiguredAdminAccess(user.user?.id,claims?.claims);
     if (access.gate==='denied') return respond(null);
     // This is navigation visibility only; /admin independently requires AAL2.
-    return respond(user.user?.id ?? null,access.role);
+    return respond(user.user?.id ?? null,access.role,user.user?.id===id?'primary':'secondary');
   } catch {
     return respond(null);
   }

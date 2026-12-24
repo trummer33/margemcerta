@@ -95,6 +95,7 @@ export default function DashboardPage() {
   const {
     products,
     organization,
+    canAccessAdmin,
     reconciliations,
     totalMonthlyFixedCosts,
     allocatedFixedCostPerUnit,
@@ -508,7 +509,7 @@ export default function DashboardPage() {
             Dashboard
           </h1>
           <p className="mt-0.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            {organization?.name || 'Visão executiva'} · {activePeriod.label}
+            {canAccessAdmin && organization?.internal_license ? 'Área interna de trabalho e testes' : organization?.name || 'Visão executiva'} · {activePeriod.label}
           </p>
         </div>
 
