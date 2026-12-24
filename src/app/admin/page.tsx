@@ -210,8 +210,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
 
   console.info('platform_admin_dashboard_view');
-  return <div className="relative min-h-screen bg-[#0a1020] text-slate-100" style={{colorScheme:'dark'}}>
-    <aside className="flex flex-col border-r border-slate-800 bg-[#0d1526] lg:fixed lg:inset-y-0 lg:w-64 lg:overflow-y-auto">
+  return <div className="relative min-h-screen bg-[#0B0B0D] text-slate-100" style={{colorScheme:'dark'}}>
+    <aside className="flex flex-col border-r border-slate-800 bg-[#111113] lg:fixed lg:inset-y-0 lg:w-64 lg:overflow-y-auto">
       <div className="flex items-center gap-3 p-5 lg:p-7"><span className="rounded-xl bg-[#0B1F38] p-2 ring-1 ring-white/10 dark"><BrandLogo size="lg"/></span><div className="font-bold tracking-tight">Margenvo<span className="block text-xs font-normal text-emerald-400">{commercialSender(user.user?.id,id,traineeId)==='joao'?'João Vitor · Proprietário':isOwner?'Pedro · Proprietário':'Pedro · Comercial'}</span></div></div>
       <div className="px-3 pb-3 lg:px-4"><Link href="/dashboard" className="flex min-h-11 items-center gap-3 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800"><ArrowLeft className="h-5 w-5 text-emerald-400"/>Voltar ao dashboard</Link></div>
       <nav className="flex flex-wrap gap-1 px-3 pb-3 lg:flex-col lg:px-4 lg:py-5" aria-label="Seções administrativas">

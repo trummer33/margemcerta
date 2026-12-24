@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import type { BusinessType, TaxRegime } from '@/lib/types';
+import { validateCompanyName } from '@/lib/company-name';
 
 const BUSINESS_OPTIONS: Array<{
   value: BusinessType;
@@ -75,7 +76,7 @@ export function OnboardingModal() {
   const { organization, completeOnboarding } = useApp();
   const [step, setStep] = useState<1 | 2>(1);
   const [companyName, setCompanyName] = useState(
-    organization?.name || 'Minha Empresa'
+    organization?.name?.trim().toLowerCase() === 'minha empresa' ? '' : organization?.name || ''
   );
   const [businessType, setBusinessType] = useState<BusinessType>(
     'loja_fisica'
@@ -87,10 +88,12 @@ export function OnboardingModal() {
     String(organization?.default_tax_rate ?? 6.0)
   );
   const [saving, setSaving] = useState(false);
+  const [nameError,setNameError]=useState<string|null>(null);
+  const companyNameRef=useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (organization?.name) {
-      setCompanyName(organization.name);
+      setCompanyName(organization.name.trim().toLowerCase()==='minha empresa'?'':organization.name);
     }
   }, [organization?.name]);
 
@@ -101,17 +104,29 @@ export function OnboardingModal() {
     setTaxRate(String(suggested));
   };
 
+  const handleContinue=()=>{
+    const error=validateCompanyName(companyName);
+    setNameError(error);
+    if(error){companyNameRef.current?.focus();return;}
+    setStep(2);
+  };
+
   const handleFinish = async () => {
+    const error=validateCompanyName(companyName);
+    if(error){setNameError(error);setStep(1);return;}
     setSaving(true);
-    const normalized = taxRate.trim().replace(',', '.');
-    const parsedRate = Math.min(99, Math.max(0, Number(normalized) || 0));
-    await completeOnboarding({
-      name: companyName.trim() || 'Minha Empresa',
-      business_type: businessType,
-      tax_regime: taxRegime,
-      default_tax_rate: parsedRate,
-    });
-    setSaving(false);
+    try {
+      const normalized = taxRate.trim().replace(',', '.');
+      const parsedRate = Math.min(99, Math.max(0, Number(normalized) || 0));
+      await completeOnboarding({
+        name: companyName.trim(),
+        business_type: businessType,
+        tax_regime: taxRegime,
+        default_tax_rate: parsedRate,
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -143,16 +158,25 @@ export function OnboardingModal() {
         {step === 1 ? (
           <div className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Nome da empresa ou loja
+              <label htmlFor="onboarding-company-name" className="mb-1.5 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                Nome da empresa ou loja <span className="text-zinc-500">(obrigatório)</span>
               </label>
               <input
+                id="onboarding-company-name"
+                ref={companyNameRef}
                 type="text"
+                required
+                minLength={2}
+                maxLength={100}
+                autoComplete="organization"
+                aria-invalid={!!nameError}
+                aria-describedby={nameError?'onboarding-company-error':undefined}
                 value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
-                placeholder="Ex: Minha Empresa"
-                className="glass-input w-full px-3.5 py-2.5 text-sm"
+                onChange={(e) => {setCompanyName(e.target.value);if(nameError)setNameError(validateCompanyName(e.target.value));}}
+                placeholder="Ex: Loja da Ana"
+                className={`glass-input w-full px-3.5 py-2.5 text-base ${nameError?'border-red-500 dark:border-red-400':''}`}
               />
+              {nameError&&<p id="onboarding-company-error" role="alert" className="mt-1.5 text-sm font-medium text-red-700 dark:text-red-300">{nameError}</p>}
             </div>
 
             <div className="grid gap-3">
@@ -197,7 +221,7 @@ export function OnboardingModal() {
             <div className="flex justify-end pt-2">
               <button
                 type="button"
-                onClick={() => setStep(2)}
+                onClick={handleContinue}
                 className="btn-apple-primary px-5 py-2.5 text-sm"
               >
                 Continuar

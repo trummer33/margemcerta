@@ -46,7 +46,7 @@ export function PublicHeader({
   return (
     <>
       <header className="no-print sticky top-3 z-40 mx-auto w-full max-w-6xl px-3 sm:top-4 sm:px-6">
-        <div className="flex h-12 items-center justify-between gap-2 rounded-2xl border border-[#DCE3E0] bg-white px-2.5 py-1.5 shadow-sm sm:h-14 sm:px-5 dark:border-[#2B3B42] dark:bg-[#101D24]">
+        <div className="flex h-12 items-center justify-between gap-2 rounded-2xl border border-[#DCE3E0] bg-white px-2.5 py-1.5 shadow-sm sm:h-14 sm:px-5 dark:border-[#303034] dark:bg-[#111113]">
           {/* Logo */}
           <Link
             href="/"
@@ -108,7 +108,7 @@ export function PublicHeader({
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-700 transition hover:bg-black/[0.06] md:hidden dark:text-zinc-200 dark:hover:bg-white/10"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-zinc-700 transition hover:bg-black/[0.06] md:hidden dark:text-zinc-200 dark:hover:bg-white/10"
             >
               {mobileMenuOpen ? (
                 <X className="h-4 w-4" />
@@ -127,7 +127,7 @@ export function PublicHeader({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.97 }}
               transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-              className="mt-2.5 rounded-2xl border border-[#DCE3E0] bg-white p-3.5 shadow-lg md:hidden dark:border-[#2B3B42] dark:bg-[#132128]"
+              className="mt-2.5 rounded-2xl border border-[#DCE3E0] bg-white p-3.5 shadow-lg md:hidden dark:border-[#303034] dark:bg-[#171719]"
             >
               <nav className="flex flex-col gap-1">
                 {PUBLIC_NAV.map((item) => {
