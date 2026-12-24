@@ -764,7 +764,7 @@ export default function ConfiguracoesPage() {
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement('a');
                   a.href = url;
-                  a.download = `margemcerta-dados-${new Date().toISOString().slice(0, 10)}.json`;
+                  a.download = `margenvo-dados-${new Date().toISOString().slice(0, 10)}.json`;
                   a.click();
                   URL.revokeObjectURL(url);
                   addToast({

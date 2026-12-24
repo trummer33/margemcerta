@@ -218,7 +218,7 @@ export function HeroGrowthAnimation() {
         <h2 className="text-xl font-bold leading-snug tracking-tight text-[#1D1D1F] sm:text-2xl md:text-[1.75rem] dark:text-[#F5F5F7]">
           Com a{' '}
           <span className="font-brand inline-block bg-gradient-to-br from-[#10B981] to-[#059669] bg-clip-text font-extrabold uppercase tracking-wider text-transparent drop-shadow-[0_2px_10px_rgba(16,185,129,0.22)] dark:from-[#34D399] dark:to-[#10B981]">
-            MARGEM CERTA
+            MARGENVO
           </span>,{' '}
           acompanhe a evolução da sua margem
         </h2>

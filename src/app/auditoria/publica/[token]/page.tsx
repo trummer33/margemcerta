@@ -81,7 +81,7 @@ export default function PublicAuditPage() {
             href="/login"
             className="btn-apple-primary mt-6 px-5 py-2.5 text-xs"
           >
-            Conhecer o MargemCerta
+            Conhecer o Margenvo
           </Link>
         </div>
       </div>
@@ -101,7 +101,7 @@ export default function PublicAuditPage() {
             </div>
             <div>
               <span className="block text-sm font-semibold tracking-tight">
-                MargemCerta
+                Margenvo
               </span>
               <span className="block text-[10px] text-zinc-600 dark:text-zinc-400">
                 Relatório Executivo (Somente Leitura)
@@ -293,7 +293,7 @@ export default function PublicAuditPage() {
               href="/login"
               className="font-medium text-[#0071E3] hover:underline dark:text-[#0A84FF]"
             >
-              Simular seus próprios produtos no MargemCerta →
+              Simular seus próprios produtos no Margenvo →
             </Link>
           </div>
         </div>

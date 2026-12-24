@@ -9,7 +9,7 @@ import { ToastContainer } from '@/components/ToastContainer';
 
 const APP_URL =
   process.env.NEXT_PUBLIC_APP_URL ||
-  'https://margemcerta-657518661246.us-east1.run.app';
+  'https://margenvo.com.br';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -20,23 +20,23 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(APP_URL),
   title: {
-    default: 'MargemCerta — Precificação Inteligente e Controle de Margem Líquida',
-    template: '%s | MargemCerta',
+    default: 'Margenvo — Precificação Inteligente e Controle de Margem Líquida',
+    template: '%s | Margenvo',
   },
   description:
     'Precificação com Markup Divisor e análise de margem para negócios de diferentes segmentos. Calcule custos, comissões, impostos e tráfego pago em um só lugar.',
   openGraph: {
     type: 'website',
     locale: 'pt_BR',
-    siteName: 'MargemCerta',
-    title: 'MargemCerta — Precificação Inteligente e Controle de Margem Líquida',
+    siteName: 'Margenvo',
+    title: 'Margenvo — Precificação Inteligente e Controle de Margem Líquida',
     description:
       'Simule preços, identifique produtos em risco e compare vendas diretas, revenda e marketplaces.',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'MargemCerta — Precificação Inteligente',
+    title: 'Margenvo — Precificação Inteligente',
     description:
       'Calcule custos e taxas, compare canais de venda e acompanhe suas margens.',
     images: ['/opengraph-image'],

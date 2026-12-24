@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 const BASE_URL =
-  process.env.NEXT_PUBLIC_APP_URL || 'https://margemcerta-six.vercel.app';
+  process.env.NEXT_PUBLIC_APP_URL || 'https://margenvo.com.br';
 
 export default function robots(): MetadataRoute.Robots {
   return {

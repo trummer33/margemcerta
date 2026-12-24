@@ -8,14 +8,14 @@ import { PublicFooter } from '@/components/PublicFooter';
  * `contactEmail`: e-mail de atendimento (vazio = texto genérico).
  */
 export const LEGAL_INFO = {
-  company: 'MargemCerta',
+  company: 'Margenvo',
   document: process.env.NEXT_PUBLIC_COMPANY_DOCUMENT || '',
   contactEmail:
     process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'gmarixiss@gmail.com',
-  updatedAt: '20 de dezembro de 2026',
+  updatedAt: '24 de dezembro de 2026',
 };
 
-/** "MargemCerta" ou "MargemCerta (CNPJ ...)" */
+/** "Margenvo" ou "Margenvo (CNPJ ...)" */
 export const legalEntity = LEGAL_INFO.document
   ? `${LEGAL_INFO.company} (${LEGAL_INFO.document})`
   : LEGAL_INFO.company;

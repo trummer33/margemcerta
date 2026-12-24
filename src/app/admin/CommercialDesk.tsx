@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { commercialEmail, brazilianWhatsApp, COMMERCIAL_TEMPLATES, renderCommercialTemplate, type CommercialAction, type CommercialSender } from '@/lib/commercial-admin';
+import { commercialEmail, brazilianWhatsApp, COMMERCIAL_TEMPLATES, renderCommercialTemplate, updateCommercialBrand, type CommercialAction, type CommercialSender } from '@/lib/commercial-admin';
 
 type Lead = {
   id: string; name: string; email: string; whatsapp: string; company_name: string;
@@ -26,7 +26,7 @@ export function CommercialDesk({ leads, defaultSender = 'joao' }: { leads: Lead[
     try {
       const joao = localStorage.getItem(templateKey('joao')) ?? localStorage.getItem(LEGACY_TEMPLATE_KEY);
       const pedro = localStorage.getItem(templateKey('pedro'));
-      setTemplates({joao: joao?.slice(0, 2000) ?? COMMERCIAL_TEMPLATES.joao, pedro: pedro?.slice(0, 2000) ?? COMMERCIAL_TEMPLATES.pedro});
+      setTemplates({joao: joao === null ? COMMERCIAL_TEMPLATES.joao : updateCommercialBrand(joao.slice(0, 2000)), pedro: pedro === null ? COMMERCIAL_TEMPLATES.pedro : updateCommercialBrand(pedro.slice(0, 2000))});
     } catch { /* Browser storage unavailable. */ }
   }, []);
   function saveTemplate() {
@@ -84,7 +84,7 @@ export function CommercialDesk({ leads, defaultSender = 'joao' }: { leads: Lead[
           <summary className="min-h-11 cursor-pointer font-semibold text-emerald-300">Preparar resposta</summary>
           <label className="block space-y-2 text-sm text-slate-300"><span>Rascunho de {sender === 'pedro' ? 'Pedro' : 'João Vitor'} (edite antes de abrir ou copiar)</span><textarea className={input} value={text} maxLength={4000} onChange={event => setDrafts(previous => ({...previous, [draftKey]: event.target.value}))}/></label>
           <div className="mt-3 flex flex-wrap gap-2">
-            {email && text.trim() && <a className={button} href={'mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent('Demonstração MargemCerta') + '&body=' + encodeURIComponent(text)}>Abrir e-mail</a>}
+            {email && text.trim() && <a className={button} href={'mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent('Demonstração Margenvo') + '&body=' + encodeURIComponent(text)}>Abrir e-mail</a>}
             {phone && text.trim() && <a className={button} href={'https://wa.me/' + phone + '?text=' + encodeURIComponent(text)} target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>}
             <button type="button" className={button} disabled={!text.trim()} onClick={() => copy(text)}>Copiar texto</button>
           </div>

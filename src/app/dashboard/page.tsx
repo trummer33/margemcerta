@@ -316,7 +316,7 @@ export default function DashboardPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `margemcerta-relatorio-executivo-${period}.json`;
+      a.download = `margenvo-relatorio-executivo-${period}.json`;
       a.click();
       URL.revokeObjectURL(url);
     } else {
@@ -353,7 +353,7 @@ export default function DashboardPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `margemcerta-relatorio-executivo-${period}.csv`;
+      a.download = `margenvo-relatorio-executivo-${period}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }

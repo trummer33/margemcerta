@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   const entitlement = getPlanEntitlements(plan);
   const origin =
     process.env.NEXT_PUBLIC_APP_URL ||
-    'https://margemcerta-657518661246.us-east1.run.app';
+    'https://margenvo.com.br';
 
   const unitAmountCents = Math.round(
     (cycle === 'annual'
@@ -73,7 +73,7 @@ export async function POST(request: Request) {
       );
       form.set(
         'line_items[0][price_data][product_data][name]',
-        `MargemCerta — Plano ${entitlement.label}`
+        `Margenvo — Plano ${entitlement.label}`
       );
       if (body.organizationId) {
         form.set('client_reference_id', body.organizationId);

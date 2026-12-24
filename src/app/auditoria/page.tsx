@@ -112,7 +112,7 @@ export default function AuditoriaPage() {
 
     const text = [
       `📊 *Diagnóstico de Margem — ${orgLabel}*`,
-      `Gerado via MargemCerta em ${new Date().toLocaleDateString('pt-BR')}`,
+      `Gerado via Margenvo em ${new Date().toLocaleDateString('pt-BR')}`,
       '',
       `• SKUs auditados: *${auditData.items.length}*`,
       `• Produtos em zona de risco/prejuízo: *${auditData.dangerCount}*`,

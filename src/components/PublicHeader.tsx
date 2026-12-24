@@ -54,7 +54,7 @@ export function PublicHeader({
           >
             <BrandLogo size="md" />
             <span className="truncate text-[14px] font-bold tracking-tight text-[#1D1D1F] sm:text-[15px] dark:text-[#F5F5F7]">
-              MargemCerta
+              Margenvo
             </span>
           </Link>
 

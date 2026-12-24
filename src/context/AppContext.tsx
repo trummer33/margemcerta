@@ -350,7 +350,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     setIsDemoMode(true);
-    setUser({ id: 'demo-user', email: 'demo@margemcerta.com.br' });
+    setUser({ id: 'demo-user', email: 'demo@margenvo.com.br' });
     setOrganization(state.organization);
     setChannels(state.channels);
     setFixedCosts(state.fixedCosts);

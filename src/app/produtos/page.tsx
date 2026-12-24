@@ -568,7 +568,7 @@ function ProdutosContent() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'margemcerta-auditoria-produtos.csv';
+    a.download = 'margenvo-auditoria-produtos.csv';
     a.click();
     URL.revokeObjectURL(url);
 
@@ -594,7 +594,7 @@ function ProdutosContent() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'modelo-importacao-margemcerta.csv';
+    a.download = 'modelo-importacao-margenvo.csv';
     a.click();
     URL.revokeObjectURL(url);
   };

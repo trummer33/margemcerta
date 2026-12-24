@@ -129,15 +129,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className={`flex shrink-0 items-center ${collapsed ? 'flex-col gap-1 py-3' : 'h-16 justify-between gap-2 px-3'}`}>
           <Link
             href="/dashboard"
-            aria-label="MargemCerta — Dashboard"
-            title={collapsed ? 'MargemCerta' : undefined}
+            aria-label="Margenvo — Dashboard"
+            title={collapsed ? 'Margenvo' : undefined}
             className={`flex items-center gap-2.5 ${collapsed ? 'shrink-0 justify-center' : 'min-w-0'}`}
           >
             <BrandLogo size="md" />
             {!collapsed && (
               <div className="min-w-0">
                 <span className="block truncate text-sm font-bold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
-                  MargemCerta
+                  Margenvo
                 </span>
               </div>
             )}
@@ -265,7 +265,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link href="/dashboard" className="flex min-w-0 items-center gap-2">
             <BrandLogo size="sm" />
             <span className="truncate text-sm font-bold tracking-tight">
-              MargemCerta
+              Margenvo
             </span>
           </Link>
         </div>
@@ -295,7 +295,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="flex h-14 items-center justify-between border-b border-black/[0.06] px-4 dark:border-white/[0.08]">
                 <div className="flex items-center gap-2">
                   <BrandLogo size="sm" />
-                  <span className="text-sm font-semibold">MargemCerta</span>
+                  <span className="text-sm font-semibold">Margenvo</span>
                 </div>
                 <button
                   onClick={() => setMobileOpen(false)}

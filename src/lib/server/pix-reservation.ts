@@ -12,7 +12,7 @@ export function pixProviderRequest(order: ReservedPixOrder, token: string, appUr
   return ['https://api.mercadopago.com/v1/payments', {
     method: 'POST', headers, signal: AbortSignal.timeout(10000),
     body: JSON.stringify({
-      transaction_amount: amountBRL, description: 'MargemCerta - ' + getPlanEntitlements(plan).label + ' (' + cycle + ')',
+      transaction_amount: amountBRL, description: 'Margenvo - ' + getPlanEntitlements(plan).label + ' (' + cycle + ')',
       payment_method_id: 'pix', payer: {email},
       notification_url: new URL('/api/billing/pix/webhook', appUrl).toString(),
       external_reference: order.id, date_of_expiration: new Date(order.expires_at).toISOString(),

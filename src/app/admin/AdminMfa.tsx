@@ -25,7 +25,7 @@ export function AdminMfa() {
     if (!client || busy || !canEnroll) return;
     setBusy(true);
     try {
-      const {data,error}=await client.auth.mfa.enroll({factorType:'totp',friendlyName:'MargemCerta Admin'});
+      const {data,error}=await client.auth.mfa.enroll({factorType:'totp',friendlyName:'Margenvo Admin'});
       if(error||!data){setMessage('Não foi possível configurar o autenticador.');return;}
       setFactorId(data.id);setQr(data.totp.qr_code);setCanEnroll(false);
       setMessage('Escaneie o QR no seu aplicativo autenticador e digite o código de seis dígitos. Não compartilhe esse QR.');

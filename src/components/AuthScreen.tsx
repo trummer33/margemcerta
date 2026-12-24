@@ -121,7 +121,7 @@ function AuthContent() {
           <div className="mb-6 text-center">
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
               {mode === 'login'
-                ? 'Entrar no MargemCerta'
+                ? 'Entrar no Margenvo'
                 : mode === 'signup'
                   ? 'Criar sua conta'
                   : 'Recuperar senha'}

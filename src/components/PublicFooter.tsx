@@ -12,7 +12,7 @@ export function PublicFooter() {
           <div className="flex items-center gap-2">
             <BrandLogo size="sm" />
             <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-              MargemCerta
+              Margenvo
             </span>
           </div>
           <span className="hidden text-zinc-400 sm:inline">·</span>

@@ -4,7 +4,7 @@ import { LegalPage, legalContact, legalEntity } from '@/components/LegalPage';
 export const metadata: Metadata = {
   title: 'Política de Privacidade',
   description:
-    'Como a MargemCerta coleta, usa e protege seus dados pessoais (LGPD).',
+    'Como a Margenvo coleta, usa e protege seus dados pessoais (LGPD).',
 };
 
 export default function PrivacidadePage() {
@@ -12,7 +12,7 @@ export default function PrivacidadePage() {
     <LegalPage
       badge="Privacidade"
       title="Política de Privacidade"
-      intro="Como a MargemCerta coleta, usa e protege seus dados, de acordo com a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018)."
+      intro="Como a Margenvo coleta, usa e protege seus dados, de acordo com a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018)."
       sections={[
         {
           title: 'Controlador dos dados',

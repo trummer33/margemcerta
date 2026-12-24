@@ -41,7 +41,7 @@ const PILLARS = [
     step: '02',
     title: 'Reconciliação de canais',
     subtitle: 'Compare a taxa contratada com a taxa efetiva do extrato.',
-    desc: 'Importe extratos compatíveis de iFood, Mercado Livre ou Shopee. O MargemCerta aponta diferenças entre as taxas cadastradas e as observadas, estimando o impacto mensal no caixa.',
+    desc: 'Importe extratos compatíveis de iFood, Mercado Livre ou Shopee. O Margenvo aponta diferenças entre as taxas cadastradas e as observadas, estimando o impacto mensal no caixa.',
     formula: 'Divergência = Taxa Efetiva do Extrato − Taxa Cadastrada',
     bullets: [
       'Presets de taxas de iFood, Mercado Livre e Shopee (ajustáveis conforme contrato)',

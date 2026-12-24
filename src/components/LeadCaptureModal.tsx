@@ -101,7 +101,7 @@ export function LeadCaptureModal() {
               Contato registrado com sucesso!
             </h3>
             <p className="mt-1.5 text-xs text-zinc-600 dark:text-zinc-400">
-              Um especialista da equipe MargemCerta entrará em contato para
+              Um especialista da equipe Margenvo entrará em contato para
               liberar seu plano e importar seu catálogo.
             </p>
             <button

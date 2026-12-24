@@ -11,7 +11,7 @@ export async function POST(request: Request) {
 
   const origin =
     process.env.NEXT_PUBLIC_APP_URL ||
-    'https://margemcerta-657518661246.us-east1.run.app';
+    'https://margenvo.com.br';
 
   const stripeSecretKey = process.env.BILLING_ENABLE_STRIPE === 'true' ? process.env.STRIPE_SECRET_KEY : undefined;
   const tenant = await resolveTenant(request,body.organizationId,true);

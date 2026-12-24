@@ -12,7 +12,7 @@ const SIZE_MAP = {
 } as const;
 
 /**
- * Logo MargemCerta v4 — Monograma geométrico "M" de alta nitidez.
+ * Logo Margenvo v4 — Monograma geométrico "M" de alta nitidez.
  * Projetado especificamente para leitura cristalina em 24px–32px (sidebar/favicon)
  * e 180px (Apple Touch Icon): base dark-navy de alto contraste, haste esquerda
  * em branco puro e lâmina direita ascendente em esmeralda vibrante simbolizando lucro líquido.

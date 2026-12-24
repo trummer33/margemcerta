@@ -4,7 +4,7 @@ import { LegalPage, legalContact, legalEntity } from '@/components/LegalPage';
 
 export const metadata: Metadata = {
   title: 'Termos de Uso',
-  description: 'Termos de Uso da plataforma MargemCerta.',
+  description: 'Termos de Uso da plataforma Margenvo.',
 };
 
 export default function TermosPage() {
@@ -12,19 +12,19 @@ export default function TermosPage() {
     <LegalPage
       badge="Termos de Uso"
       title="Termos de Uso"
-      intro="Regras para usar a plataforma MargemCerta. Ao criar uma conta, você concorda com estes termos."
+      intro="Regras para usar a plataforma Margenvo. Ao criar uma conta, você concorda com estes termos."
       sections={[
         {
           title: 'Quem somos',
           paragraphs: [
-            `A MargemCerta é uma plataforma on-line de precificação e controle de margem, operada por ${legalEntity}. Dúvidas sobre estes termos: fale com a gente ${legalContact}.`,
+            `A Margenvo é uma plataforma on-line de precificação e controle de margem, operada por ${legalEntity}. Dúvidas sobre estes termos: fale com a gente ${legalContact}.`,
           ],
         },
         {
           title: 'O serviço',
           paragraphs: [
             'A plataforma calcula preços de venda, margens e lucro estimado a partir dos custos, taxas de canais (como iFood, Mercado Livre, Shopee e maquininhas) e impostos informados por você, além de oferecer simulações, auditorias e relatórios.',
-            'Os resultados são estimativas baseadas nos dados que você cadastra. Taxas de marketplaces e alíquotas mudam com frequência: confira-as no seu contrato e com seu contador. A MargemCerta não presta consultoria contábil, fiscal ou jurídica.',
+            'Os resultados são estimativas baseadas nos dados que você cadastra. Taxas de marketplaces e alíquotas mudam com frequência: confira-as no seu contrato e com seu contador. A Margenvo não presta consultoria contábil, fiscal ou jurídica.',
           ],
         },
         {

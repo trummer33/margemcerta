@@ -1,10 +1,10 @@
 export const commercialActions = ['pending', 'responded', 'archive', 'restore'] as const;
 export type CommercialAction = typeof commercialActions[number];
-export const DEFAULT_COMMERCIAL_TEMPLATE = 'Olá, {nome}! Tudo bem? Sou João Vitor, do MargemCerta. Vi o interesse da {empresa} no plano {plano}. Gostaria de entender sua operação e apresentar como a ferramenta pode ajudar na precificação e na margem de lucro. Podemos combinar uma demonstração?';
+export const DEFAULT_COMMERCIAL_TEMPLATE = 'Olá, {nome}! Tudo bem? Sou João Vitor, do Margenvo. Vi o interesse da {empresa} no plano {plano}. Gostaria de entender sua operação e apresentar como a ferramenta pode ajudar na precificação e na margem de lucro. Podemos combinar uma demonstração?';
 export type CommercialSender = 'joao' | 'pedro';
 export const COMMERCIAL_TEMPLATES: Record<CommercialSender, string> = {
   joao: DEFAULT_COMMERCIAL_TEMPLATE,
-  pedro: 'Olá, {nome}! Tudo bem? Sou o Pedro, do MargemCerta. Vi que a {empresa} demonstrou interesse no plano {plano}. Queria entender melhor como vocês calculam os preços e mostrar como podemos ajudar. Podemos combinar uma demonstração rápida?',
+  pedro: 'Olá, {nome}! Tudo bem? Sou o Pedro, do Margenvo. Vi que a {empresa} demonstrou interesse no plano {plano}. Queria entender melhor como vocês calculam os preços e mostrar como podemos ajudar. Podemos combinar uma demonstração rápida?',
 };
 
 // The signed-in second administrator has a separate default even when promoted to owner.
@@ -12,9 +12,14 @@ export function commercialSender(verifiedId: string | undefined, primaryId: stri
   return verifiedId && verifiedId === secondaryId && verifiedId !== primaryId ? 'pedro' : 'joao';
 }
 
+// Preserve each saved custom template, updating only the old public brand name.
+export function updateCommercialBrand(template: string) {
+  return template.replace(/\bMargem[ -]?Certa\b/gi, 'Margenvo');
+}
+
 export function renderCommercialTemplate(template: string, name: string, company: string, plan: string) {
   const fields: Record<string,string> = { nome: name, empresa: company || 'sua empresa', plano: plan };
-  return template.replace(/\{(nome|empresa|plano)\}/g, (_, key) => fields[key]);
+  return updateCommercialBrand(template).replace(/\{(nome|empresa|plano)\}/g, (_, key) => fields[key]);
 }
 
 export function brazilianWhatsApp(phone: string): string | null {

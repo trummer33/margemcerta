@@ -16,7 +16,7 @@ export function CommercialUnread({ renderedWatermark }: { renderedWatermark: str
     let request: AbortController | null = null;
     let lastPoll = 0;
     let ownedTitle: string | null = null;
-    const baseTitle = 'Administração | MargemCerta';
+    const baseTitle = 'Administração | Margenvo';
 
     function readWatermark() {
       try {
@@ -36,7 +36,7 @@ export function CommercialUnread({ renderedWatermark }: { renderedWatermark: str
     function show(next: number) {
       setCount(next);
       const badge = commercialBadge(next);
-      ownedTitle = badge ? '(' + badge + ') Admin | MargemCerta' : baseTitle;
+      ownedTitle = badge ? '(' + badge + ') Admin | Margenvo' : baseTitle;
       document.title = ownedTitle;
     }
     async function poll(force = false) {

@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description:
     'Planos Essencial, Pro e Multi-Loja com 20% OFF no anual, pagamento via Pix Nacional e ativação após confirmação.',
   openGraph: {
-    title: 'Planos MargemCerta — Recupere sua Margem na 1.ª Semana',
+    title: 'Planos Margenvo — Recupere sua Margem na 1.ª Semana',
     description:
       'Assine com Pix Nacional e libere SKUs ilimitados, reconciliação de canais e auditoria executiva em PDF.',
     images: [{ url: '/opengraph-image', width: 1200, height: 630 }],

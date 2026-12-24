@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Cobertura E2E básica do MargemCerta:
+ * Cobertura E2E básica do Margenvo:
  * - Rotas UI: /login, /dashboard, /simulador, /produtos, /auditoria, /precos
  * - Hardening /api/leads: validação server-side (400), criação (201) e rate limiting (429)
  * - Backend entitlements /api/entitlements/check: liberação (200) e bloqueio (403)
@@ -41,7 +41,7 @@ async function run() {
     const res = await fetch(`${BASE_URL}${path}`);
     const html = await res.text();
     assert(res.status === 200, `GET ${path} expected 200, got ${res.status}`);
-    assert(html.includes('MargemCerta'), `GET ${path} missing MargemCerta brand`);
+    assert(html.includes('Margenvo'), `GET ${path} missing Margenvo brand`);
     assert(
       !html.includes('NEXT_PUBLIC_SUPABASE_ANON_KEY'),
       `GET ${path} leaked internal env variable name`
@@ -157,7 +157,7 @@ async function run() {
   assert(hit429, 'Rate limiter on /api/leads did not trigger 429');
   results.push('OK POST /api/leads validation (400), creation (201), and rate-limit (429)');
 
-  console.log('\n=== MARGEMCERTA E2E SUITE PASSED ===');
+  console.log('\n=== MARGENVO E2E SUITE PASSED ===');
   results.forEach((line) => console.log(`  ✓ ${line}`));
 }
 
