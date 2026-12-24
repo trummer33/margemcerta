@@ -1,3 +1,4 @@
+import type { SemijewelryCost } from './semijewelry';
 import type { PlanTier, SubscriptionStatus } from './plans';
 
 export type BusinessType = 'delivery' | 'loja_fisica' | 'ecommerce' | 'servicos';
@@ -54,6 +55,8 @@ export interface Product {
   cmv: number;
   packaging_cost: number;
   labor_cost: number;
+  semijewelry_cost?: SemijewelryCost | null;
+  paid_traffic_cost?: number;
   channel_id: string | null;
   channel_name: string;
   commission_rate: number;
@@ -72,6 +75,7 @@ export interface PricingInput {
   cmv: number;
   packagingCost: number;
   laborCost: number;
+  paidTrafficCost?: number;
   allocatedFixedCost?: number;
   commissionRate: number;
   paymentFeeRate: number;
@@ -85,6 +89,7 @@ export interface PricingInput {
 
 export interface PricingResult {
   totalUnitCost: number;
+  paidTrafficCost: number;
   totalFeeRatePct: number;
   totalVariableRatePct: number;
   totalPercentageWithDesiredMargin: number;

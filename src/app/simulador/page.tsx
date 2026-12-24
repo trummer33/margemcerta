@@ -20,6 +20,8 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from 'recharts';
+import { SemijewelryEditor, PaidTrafficEditor } from '@/components/CostEditors';
+import { EMPTY_SEMIJEWELRY, EXAMPLE_SEMIJEWELRY, JEWELRY_CHANNEL_PRESETS, calculateSemijewelryCosts, normalizeSemijewelry, type SemijewelryCost } from '@/lib/semijewelry';
 import { AppShell } from '@/components/AppShell';
 import { DemoLimitBanner } from '@/components/DemoLimitBanner';
 import { MarginBadge } from '@/components/MarginBadge';
@@ -158,6 +160,10 @@ export default function SimuladorPage() {
   const [cmv, setCmv] = useState(13.5);
   const [packagingCost, setPackagingCost] = useState(2.5);
   const [laborCost, setLaborCost] = useState(3.0);
+  const [jewelry, setJewelry] = useState<SemijewelryCost | null>(null);
+  const [paidTrafficCost, setPaidTrafficCost] = useState(0);
+  const [quoteShock, setQuoteShock] = useState(10);
+  const effectiveCmv = jewelry ? calculateSemijewelryCosts(jewelry, packagingCost, laborCost).cmv : cmv;
 
   const [selectedChannelId, setSelectedChannelId] = useState<string>('');
   const [channelName, setChannelName] = useState('iFood Entrega');
@@ -204,6 +210,10 @@ export default function SimuladorPage() {
             cmv?: number;
             packagingCost?: number;
             laborCost?: number;
+            jewelry?: SemijewelryCost | null;
+            paidTrafficCost?: number;
+            category?: string;
+            monthlyUnits?: number;
             channelSlug?: string;
             channelId?: string;
             sellingPrice?: number;
@@ -213,6 +223,10 @@ export default function SimuladorPage() {
           localStorage.removeItem(PENDING_SIM_STORAGE_KEY);
 
           if (parsed.productName) setProductName(parsed.productName);
+          if (typeof parsed.category === 'string') setCategory(parsed.category);
+          if (typeof parsed.monthlyUnits === 'number') setMonthlyUnits(parsed.monthlyUnits);
+          setJewelry(normalizeSemijewelry(parsed.jewelry));
+          setPaidTrafficCost(typeof parsed.paidTrafficCost === 'number' ? Math.max(0, parsed.paidTrafficCost) : 0);
           if (typeof parsed.cmv === 'number') setCmv(parsed.cmv);
           if (typeof parsed.packagingCost === 'number')
             setPackagingCost(parsed.packagingCost);
@@ -229,7 +243,7 @@ export default function SimuladorPage() {
               (c) =>
                 (parsed.channelId && c.id === parsed.channelId) ||
                 (parsed.channelSlug && c.slug === parsed.channelSlug)
-            ) ?? channels[0];
+            ) ?? JEWELRY_CHANNEL_PRESETS.find(c=>c.id===parsed.channelId) ?? channels[0];
           if (matched) {
             setSelectedChannelId(matched.id);
             setChannelName(matched.name);
@@ -263,7 +277,7 @@ export default function SimuladorPage() {
   }, [channels, selectedChannelId, addToast]);
 
   const handleSelectChannel = (channelId: string) => {
-    const ch = channels.find((c) => c.id === channelId);
+    const ch = channels.find((c) => c.id === channelId) ?? JEWELRY_CHANNEL_PRESETS.find(c=>c.id===channelId);
     if (!ch) return;
     setSelectedChannelId(ch.id);
     setChannelName(ch.name);
@@ -276,9 +290,10 @@ export default function SimuladorPage() {
   const baseResult = useMemo(
     () =>
       calculatePricing({
-        cmv,
+        cmv: effectiveCmv,
         packagingCost,
         laborCost,
+        paidTrafficCost,
         allocatedFixedCost: allocatedFixedCostPerUnit,
         commissionRate,
         paymentFeeRate,
@@ -290,9 +305,10 @@ export default function SimuladorPage() {
         totalMonthlyFixedCosts,
       }),
     [
-      cmv,
+      effectiveCmv,
       packagingCost,
       laborCost,
+      paidTrafficCost,
       allocatedFixedCostPerUnit,
       commissionRate,
       paymentFeeRate,
@@ -317,9 +333,12 @@ export default function SimuladorPage() {
         ACTIVE_SIM_STORAGE_KEY,
         JSON.stringify({
           productName,
-          cmv,
+          cmv: effectiveCmv,
           packagingCost,
           laborCost,
+          paidTrafficCost,
+          jewelry,
+          category,
           taxRate,
           sellingPrice: activeSellingPrice,
           desiredMargin,
@@ -330,9 +349,12 @@ export default function SimuladorPage() {
     }
   }, [
     productName,
-    cmv,
+    effectiveCmv,
     packagingCost,
     laborCost,
+    paidTrafficCost,
+    jewelry,
+    category,
     taxRate,
     activeSellingPrice,
     desiredMargin,
@@ -344,9 +366,10 @@ export default function SimuladorPage() {
     () =>
       pricingMode === 'reverse' && baseResult.idealPrice !== null
         ? calculatePricing({
-            cmv,
+            cmv: effectiveCmv,
             packagingCost,
             laborCost,
+            paidTrafficCost,
             allocatedFixedCost: allocatedFixedCostPerUnit,
             commissionRate,
             paymentFeeRate,
@@ -361,9 +384,10 @@ export default function SimuladorPage() {
     [
       pricingMode,
       baseResult,
-      cmv,
+      effectiveCmv,
       packagingCost,
       laborCost,
+      paidTrafficCost,
       allocatedFixedCostPerUnit,
       commissionRate,
       paymentFeeRate,
@@ -376,6 +400,10 @@ export default function SimuladorPage() {
     ]
   );
 
+  const projectedMetal = jewelry?.platingMode==='formula' ? calculatePricing({
+    cmv: calculateSemijewelryCosts({...jewelry,metalPricePerGram:jewelry.metalPricePerGram*(1+Math.max(-100,quoteShock)/100)},packagingCost,laborCost).cmv,
+    packagingCost,laborCost,paidTrafficCost,allocatedFixedCost:allocatedFixedCostPerUnit,commissionRate,paymentFeeRate,anticipationFeeRate,fixedFee,taxRate,sellingPrice:activeSellingPrice,desiredMargin
+  }) : null;
   const feeImpact = useMemo(() => {
     const anticipationUnit = activeSellingPrice * (anticipationFeeRate / 100);
     const fixedUnit = fixedFee;
@@ -447,10 +475,12 @@ export default function SimuladorPage() {
       name: productName.trim(),
       sku: `PRD-${Math.floor(100 + Math.random() * 900)}`,
       category: category.trim() || 'Geral',
-      cmv,
+      cmv: effectiveCmv,
+      ...(jewelry ? {semijewelry_cost: jewelry} : {}),
+      ...(paidTrafficCost > 0 ? {paid_traffic_cost: paidTrafficCost} : {}),
       packaging_cost: packagingCost,
       labor_cost: laborCost,
-      channel_id: selectedChannelId || null,
+      channel_id: channels.some(c=>c.id===selectedChannelId) ? selectedChannelId : null,
       channel_name: channelName,
       commission_rate: commissionRate,
       payment_fee_rate: paymentFeeRate,
@@ -473,6 +503,8 @@ export default function SimuladorPage() {
       produto: productName,
       canal: channelName,
       custo_unitario: Number(result.totalUnitCost.toFixed(2)),
+      trafego_pago_por_unidade: paidTrafficCost,
+      ficha_semijoias: jewelry,
       preco_avaliado: Number(activeSellingPrice.toFixed(2)),
       preco_ideal:
         result.idealPrice !== null ? Number(result.idealPrice.toFixed(2)) : null,
@@ -494,8 +526,8 @@ export default function SimuladorPage() {
       const csv =
         '\uFEFF' +
         [
-          'Produto;Canal;Custo;Preco Atual;Preco Ideal;Lucro Liquido;Margem (%)',
-          `"${productName}";"${channelName}";${result.totalUnitCost.toFixed(2).replace('.', ',')};${activeSellingPrice.toFixed(2).replace('.', ',')};${result.idealPrice !== null ? result.idealPrice.toFixed(2).replace('.', ',') : 'Inviavel'};${result.netProfit.toFixed(2).replace('.', ',')};${result.netMarginPct.toFixed(2).replace('.', ',')}`,
+          'Produto;Canal;Custo;Preco Atual;Preco Ideal;Lucro Liquido;Margem (%);Trafego pago por unidade',
+          `"${productName}";"${channelName}";${result.totalUnitCost.toFixed(2).replace('.', ',')};${activeSellingPrice.toFixed(2).replace('.', ',')};${result.idealPrice !== null ? result.idealPrice.toFixed(2).replace('.', ',') : 'Inviavel'};${result.netProfit.toFixed(2).replace('.', ',')};${result.netMarginPct.toFixed(2).replace('.', ',')};${paidTrafficCost.toFixed(4).replace('.', ',')}`,
         ].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -630,7 +662,20 @@ export default function SimuladorPage() {
                   Total {formatBRL(result.totalUnitCost)}
                 </span>
               </div>
-              <SliderNumberInput
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={()=>{if(jewelry){setCmv(effectiveCmv);setJewelry(null);}}} className={jewelry===null?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'}>Custo geral</button>
+                <button type="button" onClick={()=>{if(!jewelry){setJewelry({...EMPTY_SEMIJEWELRY});setCategory('Semijoias');}}} className={jewelry?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'}>Semijoias</button>
+              </div>
+              {jewelry && <SemijewelryEditor value={jewelry} onChange={setJewelry} packaging={packagingCost} assembly={laborCost} onExample={()=>{
+                setJewelry({...EXAMPLE_SEMIJEWELRY}); setProductName('Peça de semijoia (exemplo)');setCategory('Semijoias');setPackagingCost(2);setLaborCost(3);
+                setTaxRate(6);setDesiredMargin(20);setSellingPrice(65);setPaidTrafficCost(0);setPricingMode('price');handleSelectChannel('preset:revendedora');setShowAdvanced(true);
+              }}/>}
+              {projectedMetal && <div className="glass-subpanel space-y-2 p-3 text-xs">
+                <label className="block font-semibold">Variação da cotação do metal (%)<input type="number" aria-label="Variação da cotação do metal (%)" min="-100" step="0.1" value={quoteShock} onChange={e=>setQuoteShock(Math.max(-100,Number(e.target.value)||0))} className="glass-input mt-1 w-full px-3 py-2 text-sm"/></label>
+                <p>Se o preço de venda ficar igual: <strong>{formatBRL(projectedMetal.netProfit)}</strong> de lucro/un · <strong>{formatPercent(projectedMetal.netMarginPct)}</strong> de margem.</p><p>Preço ideal após reajuste: <strong>{projectedMetal.idealPrice===null?'Inviável':formatBRL(projectedMetal.idealPrice)}</strong>.</p>
+                <p className="text-zinc-500">Simulação somente, sem alterar o custo salvo.</p>
+              </div>}
+              {!jewelry && <SliderNumberInput
                 label="Custo do produto"
                 hint="Ingredientes ou valor que você paga na compra"
                 value={cmv}
@@ -639,7 +684,7 @@ export default function SimuladorPage() {
                 max={200}
                 step={0.5}
                 prefix="R$"
-              />
+              />}
               <SliderNumberInput
                 label="Embalagem"
                 hint="Caixa, sacola, copo ou etiqueta"
@@ -690,7 +735,7 @@ export default function SimuladorPage() {
                 onChange={(e) => handleSelectChannel(e.target.value)}
                 className="glass-input w-full px-3.5 py-2.5 text-sm"
               >
-                {channels.map((ch) => (
+                <optgroup label="Canais cadastrados">{channels.map((ch) => (
                   <option key={ch.id} value={ch.id}>
                     {ch.name} (
                     {formatPercent(
@@ -700,12 +745,13 @@ export default function SimuladorPage() {
                     )}
                     {ch.fixed_fee > 0 ? ` + ${formatBRL(ch.fixed_fee)}` : ''})
                   </option>
-                ))}
+                ))}</optgroup>
+                <optgroup label="Presets editáveis (valores ilustrativos)">{JEWELRY_CHANNEL_PRESETS.map(ch=><option key={ch.id} value={ch.id}>{ch.name}</option>)}</optgroup>
               </select>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <SliderNumberInput
-                  label="Taxa do app / canal"
+                  label="Comissão do canal / revendedora"
                   hint="Comissão cobrada sobre a venda"
                   value={commissionRate}
                   onChange={setCommissionRate}
@@ -792,6 +838,7 @@ export default function SimuladorPage() {
               </div>
             </div>
 
+            <PaidTrafficEditor value={paidTrafficCost} onChange={setPaidTrafficCost} sellingPrice={activeSellingPrice} netProfit={result.netProfit} monthlyUnits={monthlyUnits}/>
             {/* Pricing Mode with Sliding Pill */}
             <div className="space-y-4 border-t border-black/[0.06] pt-5 dark:border-white/[0.08]">
               <div className="flex flex-wrap items-center justify-between gap-2">

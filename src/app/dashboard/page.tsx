@@ -165,6 +165,7 @@ export default function DashboardPage() {
       0
     );
     const totalUnits = enrichedProducts.reduce((acc, i) => acc + i.units, 0);
+    const totalPaidTraffic = enrichedProducts.reduce((acc,i)=>acc+i.metrics.paidTrafficCost*i.units,0);
     const totalNetRevenueAfterFees = enrichedProducts.reduce(
       (acc, i) => acc + i.metrics.netRevenueAfterFees * i.units,
       0
@@ -200,6 +201,7 @@ export default function DashboardPage() {
     return {
       totalGross,
       totalNetProfit,
+      totalPaidTraffic,
       avgMarginPct,
       realAvgTicket,
       dangerCount: dangerItems.length,
@@ -296,6 +298,7 @@ export default function DashboardPage() {
                 ? Number(metrics.idealPrice.toFixed(2))
                 : null,
             margem_atual_pct: Number(metrics.netMarginPct.toFixed(2)),
+            trafego_pago_unitario: metrics.paidTrafficCost,
           })
         ),
       };
@@ -319,6 +322,7 @@ export default function DashboardPage() {
         'Lucro Unit (R$)',
         'Margem Atual (%)',
         `Lucro Periodo (${activePeriod.label})`,
+        'Tráfego pago por unidade (R$)',
       ];
 
       const rows = enrichedProducts.map(({ product, metrics, periodNetProfit }) =>
@@ -333,6 +337,7 @@ export default function DashboardPage() {
           metrics.netProfit.toFixed(2).replace('.', ','),
           metrics.netMarginPct.toFixed(2).replace('.', ','),
           periodNetProfit.toFixed(2).replace('.', ','),
+          metrics.paidTrafficCost.toFixed(4).replace('.',','),
         ].join(';')
       );
 
@@ -612,7 +617,12 @@ export default function DashboardPage() {
             <p className="mt-4 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">Base: {enrichedProducts.length} {enrichedProducts.length === 1 ? 'produto' : 'produtos'} · vendas estimadas, não valores recebidos.</p>
           </motion.div>
           {/* Indicadores complementares */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="glass-card-ios p-5 sm:p-6">
+              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Tráfego pago estimado</p>
+              <p className="mt-2.5 break-words font-mono text-[2rem] font-bold leading-none tracking-tight tabular-nums">{formatBRL(kpis.totalPaidTraffic)}</p>
+              <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">Custo por unidade × volume estimado · já descontado do lucro.</p>
+            </div>
             <motion.div
               initial={{ opacity: 0, y: 12, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}

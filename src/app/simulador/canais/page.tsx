@@ -16,6 +16,7 @@ import {
   formatBRL,
   formatPercent,
 } from '@/lib/pricing';
+import { JEWELRY_CHANNEL_PRESETS } from '@/lib/semijewelry';
 import { DEMO_CHANNELS } from '@/lib/demo-data';
 import type { SalesChannel } from '@/lib/types';
 
@@ -24,6 +25,9 @@ interface ActiveSimSnapshot {
   cmv: number;
   packagingCost: number;
   laborCost: number;
+  paidTrafficCost?: number;
+  jewelry?: import('@/lib/semijewelry').SemijewelryCost | null;
+  category?: string;
   taxRate: number;
   sellingPrice: number;
   desiredMargin: number;
@@ -101,7 +105,8 @@ export default function SimuladorCanaisPage() {
   }, []);
 
   const primaryChannels = useMemo(() => {
-    const source = channels.length > 0 ? channels : DEMO_CHANNELS;
+    const standard = channels.length > 0 ? channels : DEMO_CHANNELS;
+    const source:SalesChannel[] = snapshot.jewelry ? [...standard,...JEWELRY_CHANNEL_PRESETS.map(c=>({...c,organization_id:'',slug:c.id,color:'#64748b',is_default:false}))] : standard;
     const picked: SalesChannel[] = [];
     const usedIds = new Set<string>();
 
@@ -121,7 +126,7 @@ export default function SimuladorCanaisPage() {
     });
 
     return picked;
-  }, [channels]);
+  }, [channels,snapshot.jewelry]);
 
   const evaluated = useMemo(() => {
     const rows = primaryChannels.map((channel) => {
@@ -129,6 +134,7 @@ export default function SimuladorCanaisPage() {
         cmv: snapshot.cmv,
         packagingCost: snapshot.packagingCost,
         laborCost: snapshot.laborCost,
+        paidTrafficCost: snapshot.paidTrafficCost ?? 0,
         allocatedFixedCost: allocatedFixedCostPerUnit,
         commissionRate: channel.commission_rate,
         paymentFeeRate: channel.payment_fee_rate,
@@ -181,6 +187,7 @@ export default function SimuladorCanaisPage() {
     snapshot.cmv +
     snapshot.packagingCost +
     snapshot.laborCost +
+    (snapshot.paidTrafficCost ?? 0) +
     allocatedFixedCostPerUnit;
 
   return (
@@ -206,6 +213,7 @@ export default function SimuladorCanaisPage() {
             <span className="font-mono tabular-nums">
               {formatBRL(totalUnitCost)}
             </span>{' '}
+            {snapshot.paidTrafficCost ? <span> · Tráfego pago {formatBRL(snapshot.paidTrafficCost)}/un (mesma hipótese em todos os canais)</span> : null}
             · Venda{' '}
             <span className="font-mono tabular-nums">
               {formatBRL(snapshot.sellingPrice)}

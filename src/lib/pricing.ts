@@ -15,6 +15,7 @@ export function calculatePricing(input: PricingInput): PricingResult {
   const cmv = Math.max(0, Number(input.cmv) || 0);
   const packagingCost = Math.max(0, Number(input.packagingCost) || 0);
   const laborCost = Math.max(0, Number(input.laborCost) || 0);
+  const paidTrafficCost = Math.max(0, Number(input.paidTrafficCost) || 0);
   const allocatedFixedCost = Math.max(0, Number(input.allocatedFixedCost) || 0);
 
   const commissionRate = Math.max(0, Number(input.commissionRate) || 0);
@@ -26,7 +27,7 @@ export function calculatePricing(input: PricingInput): PricingResult {
   const desiredMargin = Math.max(0, Number(input.desiredMargin) || 0);
   const totalMonthlyFixedCosts = Math.max(0, Number(input.totalMonthlyFixedCosts) || 0);
 
-  const totalUnitCost = cmv + packagingCost + laborCost + allocatedFixedCost;
+  const totalUnitCost = cmv + packagingCost + laborCost + allocatedFixedCost + paidTrafficCost;
   const totalFeeRatePct = commissionRate + paymentFeeRate + anticipationFeeRate;
   const totalVariableRatePct = totalFeeRatePct + taxRate;
   const totalPercentageWithDesiredMargin = totalVariableRatePct + desiredMargin;
@@ -73,6 +74,7 @@ export function calculatePricing(input: PricingInput): PricingResult {
 
   return {
     totalUnitCost,
+    paidTrafficCost,
     totalFeeRatePct,
     totalVariableRatePct,
     totalPercentageWithDesiredMargin,
@@ -107,6 +109,7 @@ export function calculateProductMetrics(
     cmv: product.cmv,
     packagingCost: product.packaging_cost,
     laborCost: product.labor_cost,
+    paidTrafficCost: product.paid_traffic_cost ?? 0,
     allocatedFixedCost: allocatedFixedCostPerUnit,
     commissionRate: product.commission_rate,
     paymentFeeRate: product.payment_fee_rate,

@@ -151,7 +151,7 @@ export default function HomePage() {
             <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/70 bg-white/55 px-3.5 py-1 text-[11px] font-medium text-[#0071E3] backdrop-blur-xl sm:text-xs dark:border-white/15 dark:bg-white/[0.08] dark:text-[#0A84FF]">
               <Scale className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">
-                Precificação real para delivery, varejo e marketplaces
+                Precificação real para varejo, semijoias e marketplaces
               </span>
             </span>
 
@@ -160,8 +160,7 @@ export default function HomePage() {
             </h1>
 
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-zinc-600 sm:text-lg dark:text-zinc-400">
-              Simule taxas de iFood, Mercado Livre, Shopee e Balcão em segundos
-              e defina o preço exato com Markup Divisor.
+              Calcule custos, comissões de revenda, taxas e tráfego pago. Simule o preço de venda com Markup Divisor, inclusive para semijoias, delivery e marketplaces.
             </p>
 
             <motion.div

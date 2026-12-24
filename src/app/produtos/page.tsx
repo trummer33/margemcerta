@@ -24,6 +24,8 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { PaidTrafficEditor, SemijewelryEditor } from '@/components/CostEditors';
+import { EMPTY_SEMIJEWELRY, JEWELRY_CHANNEL_PRESETS, calculateSemijewelryCosts, normalizeSemijewelry, type SemijewelryCost } from '@/lib/semijewelry';
 import { AppShell } from '@/components/AppShell';
 import { ChannelReconcileModal } from '@/components/ChannelReconcileModal';
 import { MarginBadge } from '@/components/MarginBadge';
@@ -99,6 +101,31 @@ function ProdutosContent() {
   const [statusFilter, setStatusFilter] = useState<'all' | MarginStatus>('all');
   const [sortBy, setSortBy] = useState<SortKey>('margin_asc');
   const [showHistory, setShowHistory] = useState(false);
+  const [showMetalQuote,setShowMetalQuote]=useState(false);
+  const [metalType,setMetalType]=useState<'ouro'|'prata'|'rodio'|'outro'>('ouro');
+  const [metalQuoteDraft,setMetalQuoteDraft]=useState('');
+  const [applyingMetalQuote,setApplyingMetalQuote]=useState(false);
+  useEffect(()=>{setShowMetalQuote(false);setMetalQuoteDraft('');},[organization?.id]);
+  const newMetalQuote=metalQuoteDraft.trim()===''?null:Number(metalQuoteDraft.replace(',','.'));
+  const metalQuoteRows=useMemo(()=>{
+    if(newMetalQuote===null||!Number.isFinite(newMetalQuote)||newMetalQuote<=0||!organization) return [];
+    return products.filter(p=>p.organization_id===organization.id).flatMap(p=>{
+      const detail=normalizeSemijewelry(p.semijewelry_cost);
+      if(!detail||detail.platingMode!=='formula'||detail.metal!==metalType) return [];
+      const next={...detail,metalPricePerGram:newMetalQuote};
+      const patch={cmv:calculateSemijewelryCosts(next,p.packaging_cost,p.labor_cost).cmv,semijewelry_cost:next};
+      return [{product:p,patch,current:calculateProductMetrics(p,allocatedFixedCostPerUnit,totalMonthlyFixedCosts),
+        projected:calculateProductMetrics({...p,...patch},allocatedFixedCostPerUnit,totalMonthlyFixedCosts)}];
+    });
+  },[newMetalQuote,metalType,organization,products,allocatedFixedCostPerUnit,totalMonthlyFixedCosts]);
+  const applyMetalQuote=async()=>{
+    if(!metalQuoteRows.length||applyingMetalQuote)return;
+    setApplyingMetalQuote(true);
+    try{
+      const count=await bulkUpdateProducts(metalQuoteRows.map(({product,patch})=>({id:product.id,patch})), 'Atualização manual da cotação de metal');
+      addToast({type:count===metalQuoteRows.length?'success':'warning',title:`Cotação atualizada em ${count} de ${metalQuoteRows.length} peças`,description:'Os preços de venda não foram alterados.'});
+    }finally {setApplyingMetalQuote(false);}
+  };
   const [reconcileModalOpen, setReconcileModalOpen] = useState(false);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [menuPosition, setMenuPosition] = useState<React.CSSProperties>({});
@@ -162,6 +189,13 @@ function ProdutosContent() {
     cmv: 10,
     packaging_cost: 2,
     labor_cost: 1.5,
+    paid_traffic_cost: 0,
+    semijewelry_cost: null as SemijewelryCost | null,
+    commission_rate: 0,
+    payment_fee_rate: 3.5,
+    anticipation_fee_rate: 0,
+    fixed_fee: 0,
+    channel_name: '',
     channel_id: '',
     tax_rate: 6,
     selling_price: 35,
@@ -180,6 +214,13 @@ function ProdutosContent() {
     price: 2,
     units: -1,
     channel: -1,
+    traffic: -1,
+    commission: -1,
+    rawPiece: -1,
+    plating: -1,
+    stones: -1,
+    assembly: -1,
+    loss: -1,
   });
 
   useEffect(() => {
@@ -325,6 +366,7 @@ function ProdutosContent() {
       cmv: product.cmv,
       packagingCost: product.packaging_cost,
       laborCost: product.labor_cost,
+      paidTrafficCost: product.paid_traffic_cost ?? 0,
       allocatedFixedCost: allocatedFixedCostPerUnit,
       commissionRate: product.commission_rate,
       paymentFeeRate: product.payment_fee_rate,
@@ -363,6 +405,13 @@ function ProdutosContent() {
       cmv: 12,
       packaging_cost: 2,
       labor_cost: 2,
+      paid_traffic_cost: 0,
+      semijewelry_cost: null,
+      commission_rate: defaultCh?.commission_rate ?? 0,
+      payment_fee_rate: defaultCh?.payment_fee_rate ?? 3.5,
+      anticipation_fee_rate: defaultCh?.anticipation_fee_rate ?? 0,
+      fixed_fee: defaultCh?.fixed_fee ?? 0,
+      channel_name: defaultCh?.name ?? 'Balcão / WhatsApp',
       channel_id: defaultCh?.id || '',
       tax_rate: organization?.default_tax_rate ?? 6,
       selling_price: 39.9,
@@ -381,7 +430,14 @@ function ProdutosContent() {
       cmv: product.cmv,
       packaging_cost: product.packaging_cost,
       labor_cost: product.labor_cost,
-      channel_id: product.channel_id || channels[0]?.id || '',
+      paid_traffic_cost: product.paid_traffic_cost ?? 0,
+      semijewelry_cost: normalizeSemijewelry(product.semijewelry_cost),
+      commission_rate: product.commission_rate,
+      payment_fee_rate: product.payment_fee_rate,
+      anticipation_fee_rate: product.anticipation_fee_rate,
+      fixed_fee: product.fixed_fee,
+      channel_name: product.channel_name,
+      channel_id: product.channel_id || JEWELRY_CHANNEL_PRESETS.find(c=>c.name===product.channel_name)?.id || '',
       tax_rate: product.tax_rate,
       selling_price: product.selling_price,
       desired_margin: product.desired_margin,
@@ -394,21 +450,26 @@ function ProdutosContent() {
     e.preventDefault();
     if (!formState.name.trim()) return;
 
-    const ch =
-      channels.find((c) => c.id === formState.channel_id) ?? channels[0];
+    const ch = channels.find((c) => c.id === formState.channel_id);
+    const effectiveCmv = formState.semijewelry_cost
+      ? calculateSemijewelryCosts(formState.semijewelry_cost,formState.packaging_cost,formState.labor_cost).cmv
+      : Math.max(0, Number(formState.cmv) || 0);
+    const boundedRate = (n:number)=>Math.min(99.99,Math.max(0,Number(n)||0));
     const payload = {
       name: formState.name.trim(),
       sku: formState.sku.trim(),
       category: formState.category.trim() || 'Geral',
-      cmv: Math.max(0, Number(formState.cmv) || 0),
+      cmv: effectiveCmv,
+      ...((formState.semijewelry_cost || editingProduct?.semijewelry_cost) ? {semijewelry_cost:formState.semijewelry_cost} : {}),
+      ...((formState.paid_traffic_cost > 0 || (editingProduct?.paid_traffic_cost ?? 0)>0) ? {paid_traffic_cost:Math.max(0,formState.paid_traffic_cost)} : {}),
       packaging_cost: Math.max(0, Number(formState.packaging_cost) || 0),
       labor_cost: Math.max(0, Number(formState.labor_cost) || 0),
       channel_id: ch?.id ?? null,
-      channel_name: ch?.name ?? 'Balcão / WhatsApp',
-      commission_rate: ch?.commission_rate ?? 0,
-      payment_fee_rate: ch?.payment_fee_rate ?? 3.5,
-      anticipation_fee_rate: ch?.anticipation_fee_rate ?? 0,
-      fixed_fee: ch?.fixed_fee ?? 0,
+      channel_name: formState.channel_name || 'Balcão / WhatsApp',
+      commission_rate: boundedRate(formState.commission_rate),
+      payment_fee_rate: boundedRate(formState.payment_fee_rate),
+      anticipation_fee_rate: boundedRate(formState.anticipation_fee_rate),
+      fixed_fee: Math.max(0,Number(formState.fixed_fee)||0),
       tax_rate: Math.min(99, Math.max(0, Number(formState.tax_rate) || 0)),
       selling_price: Math.max(0.01, Number(formState.selling_price) || 0.01),
       desired_margin: Math.min(
@@ -421,6 +482,9 @@ function ProdutosContent() {
       ),
     };
 
+    if (payload.commission_rate+payload.payment_fee_rate+payload.anticipation_fee_rate+payload.tax_rate>=100) {
+      addToast({type:'error',title:'Taxas inválidas',description:'Comissão, taxas e impostos precisam somar menos de 100%.'});return;
+    }
     if (editingProduct) {
       const saved = await updateProduct(
         editingProduct.id,
@@ -453,6 +517,8 @@ function ProdutosContent() {
       'Lucro Liquido (R$)',
       'Margem Liquida (%)',
       'Vendas/Mes',
+      'Trafego pago por unidade (R$)',
+      'Comissao (%)',
     ];
 
     const rows = filtered.map(({ product, metrics }) => [
@@ -473,6 +539,8 @@ function ProdutosContent() {
       metrics.netProfit.toFixed(2).replace('.', ','),
       metrics.netMarginPct.toFixed(2).replace('.', ','),
       String(product.monthly_units_sold),
+      (product.paid_traffic_cost??0).toFixed(4).replace('.',','),
+      product.commission_rate.toFixed(2).replace('.',','),
     ]);
 
     const csvContent =
@@ -494,10 +562,11 @@ function ProdutosContent() {
 
   const handleDownloadCsvTemplate = () => {
     const sample = [
-      'Produto;CMV;Embalagem;Preco Venda;Vendas Mes;Canal',
-      'X-Bacon Artesanal;14,50;2,40;39,90;95;iFood Entrega',
-      'Combo Executivo;19,00;3,20;49,90;60;Balcao',
-      'Kit Tempero Gourmet;12,00;3,50;54,90;45;Mercado Livre',
+      'Produto;CMV;Embalagem;Preco Venda;Vendas Mes;Canal;Trafego pago por unidade;Comissao;Bruto;Banho;Pedras;Montagem;Perdas',
+      'X-Bacon Artesanal;14,50;2,40;39,90;95;iFood Entrega;0;;;;;;',
+      'Combo Executivo;19,00;3,20;49,90;60;Balcao;2,00;;;;;;',
+      'Kit Tempero Gourmet;12,00;3,50;54,90;45;Mercado Livre;0;;;;;;',
+      'Peça de semijoia (exemplo);;2,00;65,00;10;Revendedora;0;30;4;16;0;3;4',
     ].join('\n');
     const blob = new Blob(['\uFEFF' + sample], {
       type: 'text/csv;charset=utf-8;',
@@ -532,11 +601,18 @@ function ProdutosContent() {
 
     setCsvMapping({
       name: Math.max(0, findIdx(['nome', 'produto', 'prato', 'item', 'descri'])),
-      cmv: Math.max(0, findIdx(['cmv', 'custo', 'insumo'])),
+      cmv: findIdx(['cmv', 'custo total', 'insumo', 'custo']),
       packaging: findIdx(['embalag', 'pack']),
       price: Math.max(0, findIdx(['preco', 'preço', 'venda', 'valor'])),
       units: findIdx(['qtd', 'unid', 'volume', 'mes', 'mês']),
       channel: findIdx(['canal', 'marketplace', 'plataforma']),
+      traffic:findIdx(['trafego','tráfego','cac','anuncio','anúncio']),
+      commission:findIdx(['comissao','comissão']),
+      rawPiece:findIdx(['bruto','bruta']),
+      plating:findIdx(['banho']),
+      stones:findIdx(['pedras']),
+      assembly:findIdx(['montagem','mao de obra','mão de obra']),
+      loss:findIdx(['perda']),
     });
   };
 
@@ -550,6 +626,12 @@ function ProdutosContent() {
       const name = csvMapping.name >= 0 ? (row[csvMapping.name] || '').trim() : '';
       const cmvParsed =
         csvMapping.cmv >= 0 ? parseStrictNumber(row[csvMapping.cmv]) : null;
+      const detailMode = csvMapping.rawPiece>=0 && !!row[csvMapping.rawPiece]?.trim();
+      const rawPiece = csvMapping.rawPiece>=0?parseStrictNumber(row[csvMapping.rawPiece]):null;
+      const plating = csvMapping.plating>=0?parseStrictNumber(row[csvMapping.plating]):null;
+      const stones = csvMapping.stones>=0?parseStrictNumber(row[csvMapping.stones]):null;
+      const assembly = csvMapping.assembly>=0?parseStrictNumber(row[csvMapping.assembly]):null;
+      const loss = csvMapping.loss>=0?parseStrictNumber(row[csvMapping.loss]):null;
       const priceParsed =
         csvMapping.price >= 0 ? parseStrictNumber(row[csvMapping.price]) : null;
       const packagingParsed =
@@ -558,12 +640,27 @@ function ProdutosContent() {
           : 0;
       const unitsParsed =
         csvMapping.units >= 0 ? parseStrictNumber(row[csvMapping.units]) : 30;
+      const trafficParsed = csvMapping.traffic >=0 ? parseStrictNumber(row[csvMapping.traffic]) : 0;
+      const commissionParsed = csvMapping.commission>=0 ? parseStrictNumber(row[csvMapping.commission]) : null;
       const rawChannel =
         csvMapping.channel >= 0 ? (row[csvMapping.channel] || '').trim() : '';
 
       const errors: string[] = [];
       if (!name) errors.push('Nome vazio');
-      if (cmvParsed === null || cmvParsed < 0) errors.push('CMV inválido');
+      if (trafficParsed!==null && trafficParsed<0) errors.push('Tráfego negativo');
+      if (csvMapping.traffic>=0 && row[csvMapping.traffic]?.trim() && trafficParsed===null) errors.push('Tráfego inválido');
+      if (commissionParsed!==null && (commissionParsed<0||commissionParsed>=100)) errors.push('Comissão inválida');
+      if (csvMapping.commission>=0 && row[csvMapping.commission]?.trim() && commissionParsed===null) errors.push('Comissão inválida');
+      if (!detailMode && (cmvParsed === null || cmvParsed < 0)) errors.push('CMV inválido');
+      if(detailMode){
+        if(rawPiece===null||rawPiece<0||plating===null||plating<0) errors.push('Bruto e banho precisam ser informados');
+        for(const [idx,value,label] of [[csvMapping.stones,stones,'Pedras'],[csvMapping.assembly,assembly,'Montagem'],[csvMapping.loss,loss,'Perdas']] as const){
+          if(idx>=0&&row[idx]?.trim()&&(value===null||value<0))errors.push(label+' inválida');
+        }
+        if(loss!==null&&loss>100)errors.push('Perdas acima de 100%');
+      }
+      const semijewelryCost:SemijewelryCost|null=detailMode?{...EMPTY_SEMIJEWELRY,rawPiece:rawPiece??0,quotedPlatingCost:plating??0,stonesCost:stones??0,lossRate:loss??0}:null;
+      const effectiveCmv=semijewelryCost?calculateSemijewelryCosts(semijewelryCost,packagingParsed??0,assembly??0).cmv:cmvParsed??0;
       if (priceParsed === null || priceParsed <= 0)
         errors.push('Preço deve ser > R$ 0');
       if (packagingParsed !== null && packagingParsed < 0)
@@ -574,28 +671,31 @@ function ProdutosContent() {
           (c) =>
             rawChannel &&
             c.name.toLowerCase().includes(rawChannel.toLowerCase())
-        ) ?? defaultCh;
+        ) ?? JEWELRY_CHANNEL_PRESETS.find(c=>rawChannel&&c.name.toLowerCase().includes(rawChannel.toLowerCase())) ?? defaultCh;
 
+      if ((commissionParsed??matchedChannel?.commission_rate??0)+(matchedChannel?.payment_fee_rate??3.5)+(matchedChannel?.anticipation_fee_rate??0)+defaultTax>=100) errors.push('Taxas e imposto somam 100% ou mais');
       const isValid = errors.length === 0;
       return {
         lineNumber,
         isValid,
         errors,
         name: name || '(sem nome)',
-        cmv: cmvParsed ?? 0,
+        cmv: effectiveCmv,
         price: priceParsed ?? 0,
         channelName: matchedChannel?.name ?? 'Balcão / WhatsApp',
         item: isValid
           ? {
               name,
               sku: `IMP-${Math.floor(100 + Math.random() * 900)}`,
-              category: 'Importado CSV',
-              cmv: cmvParsed!,
+              category: detailMode?'Semijoias':'Importado CSV',
+              cmv: effectiveCmv,
+              ...(semijewelryCost?{semijewelry_cost:semijewelryCost}:{}),
               packaging_cost: Math.max(0, packagingParsed ?? 0),
-              labor_cost: 0,
-              channel_id: matchedChannel?.id ?? null,
+              labor_cost: detailMode?Math.max(0,assembly??0):0,
+              channel_id: channels.some(c=>c.id===matchedChannel?.id)?matchedChannel?.id??null:null,
               channel_name: matchedChannel?.name ?? 'Balcão / WhatsApp',
-              commission_rate: matchedChannel?.commission_rate ?? 0,
+              commission_rate: commissionParsed ?? matchedChannel?.commission_rate ?? 0,
+              ...((trafficParsed??0)>0?{paid_traffic_cost:trafficParsed!}:{}),
               payment_fee_rate: matchedChannel?.payment_fee_rate ?? 3.5,
               anticipation_fee_rate: matchedChannel?.anticipation_fee_rate ?? 0,
               fixed_fee: matchedChannel?.fixed_fee ?? 0,
@@ -647,6 +747,7 @@ function ProdutosContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={()=>setShowMetalQuote(s=>!s)} className="btn-apple-secondary px-3 py-2 text-xs">Reajuste de cotação</button>
           <button
             type="button"
             onClick={() => setShowHistory((s) => !s)}
@@ -695,6 +796,18 @@ function ProdutosContent() {
         </div>
       </div>
 
+      {showMetalQuote && <section className="glass-panel mb-6 p-5 space-y-3">
+        <h2 className="text-sm font-semibold">Impacto de nova cotação nas semijoias</h2>
+        <p className="text-xs text-zinc-500">Selecione um metal e informe a cotação por grama. Só peças com ficha por fórmula desse metal entram no cenário; não alteramos preços de venda.</p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="text-xs">Metal<select value={metalType} aria-label="Metal para reajuste" onChange={e=>setMetalType(e.target.value as typeof metalType)} className="glass-input mt-1 w-full px-3 py-2 text-sm"><option value="ouro">Ouro</option><option value="prata">Prata</option><option value="rodio">Ródio</option><option value="outro">Outro</option></select></label>
+          <label className="text-xs">Nova cotação (R$/g)<input value={metalQuoteDraft} onChange={e=>setMetalQuoteDraft(e.target.value)} inputMode="decimal" placeholder="Ex.: 770,00" className="glass-input mt-1 w-full px-3 py-2 text-sm"/></label>
+        </div>
+        {metalQuoteRows.length>0?<><p className="text-xs"><strong>{metalQuoteRows.filter(r=>r.projected.netMarginPct+1e-8<r.product.desired_margin).length}</strong> de {metalQuoteRows.length} peças abaixo da margem desejada na nova cotação.</p>
+          <div className="overflow-x-auto"><table className="w-full min-w-[480px] text-left text-xs"><thead><tr className="border-b border-black/10 dark:border-white/10"><th className="p-2">Peça</th><th className="p-2">Margem atual</th><th className="p-2">Nova margem</th><th className="p-2">Preço ideal</th></tr></thead><tbody>{metalQuoteRows.map(r=><tr key={r.product.id} className="border-b border-black/5 dark:border-white/5"><td className="p-2">{r.product.name}</td><td className="p-2">{formatPercent(r.current.netMarginPct)}</td><td className={'p-2 font-semibold '+(r.projected.netMarginPct+1e-8<r.product.desired_margin?'text-red-600 dark:text-red-400':'text-emerald-600 dark:text-emerald-400')}>{formatPercent(r.projected.netMarginPct)}</td><td className="p-2">{r.projected.idealPrice===null?'Inviável':formatBRL(r.projected.idealPrice)}</td></tr>)}</tbody></table></div>
+          <button type="button" disabled={applyingMetalQuote} onClick={applyMetalQuote} className="btn-apple-primary px-4 py-2 text-xs">{applyingMetalQuote?'Atualizando...':`Aplicar cotação ao custo de ${metalQuoteRows.length} peças`}</button>
+          </>:<p className="text-xs text-zinc-500">Informe uma cotação positiva. Peças sem ficha detalhada ou com banho terceirizado não serão alteradas.</p>}
+      </section>}
       {/* Price Adjustment History Panel */}
       {showHistory && (
         <div className="glass-panel mb-6 p-6">
@@ -1236,24 +1349,30 @@ function ProdutosContent() {
                   </label>
                   <select
                     value={formState.channel_id}
-                    onChange={(e) =>
-                      setFormState((s) => ({
-                        ...s,
-                        channel_id: e.target.value,
-                      }))
-                    }
+                    onChange={(e)=>{
+                      const id=e.target.value;
+                      const ch=channels.find(c=>c.id===id)??JEWELRY_CHANNEL_PRESETS.find(c=>c.id===id);
+                      setFormState(s=>ch?{...s,channel_id:id,channel_name:ch.name,commission_rate:ch.commission_rate,payment_fee_rate:ch.payment_fee_rate,anticipation_fee_rate:ch.anticipation_fee_rate,fixed_fee:ch.fixed_fee}:{...s,channel_id:''});
+                    }}
                     className="glass-input w-full px-3 py-2 text-sm"
                   >
-                    {channels.map((ch) => (
+                    <option value="">{formState.channel_name || 'Canal personalizado'}</option>
+                    <optgroup label="Canais cadastrados">{channels.map((ch) => (
                       <option key={ch.id} value={ch.id}>
                         {ch.name} ({ch.commission_rate + ch.payment_fee_rate}%)
                       </option>
-                    ))}
+                    ))}</optgroup>
+                    <optgroup label="Presets ilustrativos">{JEWELRY_CHANNEL_PRESETS.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>
                   </select>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={!formState.semijewelry_cost?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'} onClick={()=>setFormState(s=>({...s,cmv:s.semijewelry_cost?calculateSemijewelryCosts(s.semijewelry_cost,s.packaging_cost,s.labor_cost).cmv:s.cmv,semijewelry_cost:null}))}>Custo geral</button>
+                <button type="button" className={formState.semijewelry_cost?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'} onClick={()=>setFormState(s=>({...s,category:'Semijoias',semijewelry_cost:s.semijewelry_cost??{...EMPTY_SEMIJEWELRY}}))}>Semijoias</button>
+              </div>
+              {formState.semijewelry_cost && <SemijewelryEditor value={formState.semijewelry_cost} onChange={v=>setFormState(s=>({...s,semijewelry_cost:v}))} packaging={formState.packaging_cost} assembly={formState.labor_cost}/>}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                     CMV (R$)
@@ -1262,7 +1381,8 @@ function ProdutosContent() {
                     type="number"
                     step="0.01"
                     min="0"
-                    value={formState.cmv}
+                    value={formState.semijewelry_cost?calculateSemijewelryCosts(formState.semijewelry_cost,formState.packaging_cost,formState.labor_cost).cmv:formState.cmv}
+                    readOnly={!!formState.semijewelry_cost}
                     onChange={(e) =>
                       setFormState((s) => ({
                         ...s,
@@ -1310,6 +1430,10 @@ function ProdutosContent() {
                 </div>
               </div>
 
+              <PaidTrafficEditor value={formState.paid_traffic_cost} onChange={n=>setFormState(s=>({...s,paid_traffic_cost:n}))} sellingPrice={formState.selling_price} monthlyUnits={formState.monthly_units_sold}/>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {([{key:'commission_rate',label:'Comissão (%)'},{key:'payment_fee_rate',label:'Cartão (%)'},{key:'anticipation_fee_rate',label:'Antecipação (%)'},{key:'fixed_fee',label:'Taxa fixa (R$)'}] as const).map(({key,label})=><label className="text-xs font-medium text-zinc-600 dark:text-zinc-400" key={key}>{label}<input type="number" min="0" max={key==='fixed_fee'?undefined:99.99} step="0.01" aria-label={label} value={formState[key]} onChange={e=>setFormState(s=>({...s,[key]:Number(e.target.value)||0}))} className="glass-input mt-1 w-full px-3 py-2 font-mono text-sm"/></label>)}
+              </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
@@ -1453,11 +1577,18 @@ function ProdutosContent() {
                   {(
                     [
                       { key: 'name', label: 'Nome do Produto *' },
-                      { key: 'cmv', label: 'CMV / Custo (R$) *' },
+                      { key: 'cmv', label: 'CMV / Custo (R$), ou bruto + banho' },
                       { key: 'price', label: 'Preço de Venda (R$) *' },
                       { key: 'packaging', label: 'Embalagem (opcional)' },
                       { key: 'units', label: 'Vendas/mês (opcional)' },
                       { key: 'channel', label: 'Canal (opcional)' },
+                      { key: 'traffic', label: 'Tráfego pago por unidade (R$)' },
+                      { key: 'commission', label: 'Comissão (%)' },
+                      { key:'rawPiece',label:'Semijoias: bruto (R$)' },
+                      { key:'plating',label:'Semijoias: banho pronto (R$)' },
+                      { key:'stones',label:'Semijoias: pedras (R$)' },
+                      { key:'assembly',label:'Semijoias: montagem (R$)' },
+                      { key:'loss',label:'Semijoias: perdas (%)' },
                     ] as const
                   ).map((field) => (
                     <div key={field.key}>
