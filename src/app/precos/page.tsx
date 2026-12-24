@@ -555,7 +555,7 @@ function PrecosContent() {
       {/* Managed Customer Portal Modal */}
       {portalModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-md">
-          <div className="glass-panel w-full max-w-md p-6">
+          <div className="max-h-full overflow-y-auto glass-panel w-full max-w-md p-6">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-base font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
                 Portal do Cliente — Assinatura
@@ -589,18 +589,25 @@ function PrecosContent() {
                 desejada na página de planos e conclua o pagamento via Pix.
               </p>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setPortalModalOpen(false);
-                  openLeadModal(
-                    activePlanTier === 'demo' ? 'pro' : activePlanTier
-                  );
-                }}
-                className="btn-apple-secondary w-full py-2 text-xs"
-              >
-                Solicitar nota fiscal / suporte financeiro
-              </button>
+              <div className="space-y-2 border-t border-zinc-500/20 pt-4">
+                <h3 className="font-semibold">Atendimento por e-mail</h3>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                  Escolha o assunto para abrir seu aplicativo de e-mail.
+                  Se ele não abrir, escreva para contato@margenvo.com.br.
+                </p>
+                <a
+                  className="btn-apple-secondary w-full py-2 text-xs"
+                  href={`mailto:contato@margenvo.com.br?subject=${encodeURIComponent('Margenvo | Suporte ao cliente')}&body=${encodeURIComponent('Olá, equipe Margenvo! Preciso de ajuda com a seguinte questão:\r\n\r\n')}`}
+                >
+                  Falar com o suporte
+                </a>
+                <a
+                  className="btn-apple-secondary w-full py-2 text-xs"
+                  href={`mailto:contato@margenvo.com.br?subject=${encodeURIComponent('Margenvo | Solicitação de nota fiscal')}&body=${encodeURIComponent('Olá, equipe Margenvo! Gostaria de solicitar a nota fiscal da minha assinatura.\r\nMês de referência: ')}`}
+                >
+                  Solicitar nota fiscal
+                </a>
+              </div>
             </div>
           </div>
         </div>
