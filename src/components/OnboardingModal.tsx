@@ -124,7 +124,7 @@ export function OnboardingModal() {
       >
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <span className="inline-flex items-center rounded-full bg-[#0071E3]/15 px-2.5 py-0.5 text-xs font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+            <span className="inline-flex items-center rounded-full bg-[#087E73]/15 px-2.5 py-0.5 text-xs font-medium text-[#087E73] dark:bg-[#087E73]/15 dark:text-[#5EEAD4]">
               Passo {step} de 2
             </span>
             <h2 className="mt-2 text-xl font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -165,14 +165,14 @@ export function OnboardingModal() {
                     onClick={() => setBusinessType(opt.value)}
                     className={`flex items-start gap-3.5 rounded-xl border p-4 text-left transition-all ${
                       selected
-                        ? 'border-[#0071E3] bg-[#0071E3]/[0.08] ring-1 ring-[#0071E3]/30 dark:border-[#0A84FF] dark:bg-[#0A84FF]/[0.12] dark:ring-[#0A84FF]/30'
+                        ? 'border-[#087E73] bg-[#087E73]/[0.08] ring-1 ring-[#087E73]/30 dark:border-[#5EEAD4] dark:bg-[#087E73]/[0.12] dark:ring-[#5EEAD4]/30'
                         : 'border-black/[0.08] bg-white/40 hover:bg-white/65 dark:border-white/10 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]'
                     }`}
                   >
                     <div
                       className={`mt-0.5 rounded-lg p-2 ${
                         selected
-                          ? 'bg-[#0071E3] text-white dark:bg-[#0A84FF]'
+                          ? 'bg-[#087E73] text-white dark:bg-[#087E73]'
                           : 'bg-black/[0.06] text-zinc-600 dark:bg-white/[0.08] dark:text-zinc-300'
                       }`}
                     >
@@ -187,7 +187,7 @@ export function OnboardingModal() {
                       </p>
                     </div>
                     {selected && (
-                      <Check className="h-5 w-5 shrink-0 text-[#0071E3] dark:text-[#0A84FF]" />
+                      <Check className="h-5 w-5 shrink-0 text-[#087E73] dark:text-[#5EEAD4]" />
                     )}
                   </button>
                 );
@@ -219,7 +219,7 @@ export function OnboardingModal() {
                     }
                     className={`flex items-center justify-between rounded-xl border p-4 text-left transition-all ${
                       selected
-                        ? 'border-[#0071E3] bg-[#0071E3]/[0.08] ring-1 ring-[#0071E3]/30 dark:border-[#0A84FF] dark:bg-[#0A84FF]/[0.12] dark:ring-[#0A84FF]/30'
+                        ? 'border-[#087E73] bg-[#087E73]/[0.08] ring-1 ring-[#087E73]/30 dark:border-[#5EEAD4] dark:bg-[#087E73]/[0.12] dark:ring-[#5EEAD4]/30'
                         : 'border-black/[0.08] bg-white/40 hover:bg-white/65 dark:border-white/10 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]'
                     }`}
                   >

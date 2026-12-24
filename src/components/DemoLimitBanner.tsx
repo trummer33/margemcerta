@@ -46,7 +46,7 @@ export function DemoLimitBanner() {
         <button
           type="button"
           onClick={() => openLeadModal('pro')}
-          className="text-xs font-medium text-[#0071E3] transition hover:opacity-80 dark:text-[#0A84FF]"
+          className="text-xs font-medium text-[#087E73] transition hover:opacity-80 dark:text-[#5EEAD4]"
         >
           Falar com comercial →
         </button>

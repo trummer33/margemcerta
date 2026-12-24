@@ -780,7 +780,7 @@ function ProdutosContent() {
             onClick={() => setShowHistory((s) => !s)}
             className={`btn-apple-secondary px-3 py-2 text-xs ${
               showHistory
-                ? 'ring-1 ring-[#0071E3]/40 dark:ring-[#0A84FF]/45'
+                ? 'ring-1 ring-[#087E73]/40 dark:ring-[#5EEAD4]/45'
                 : ''
             }`}
           >
@@ -986,7 +986,7 @@ function ProdutosContent() {
             <button
               type="button"
               onClick={handleBatchApplyIdealPrice}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0071E3]/30 bg-[#0071E3]/10 px-3 py-2 text-xs font-medium text-[#0071E3] transition hover:bg-[#0071E3] hover:text-white dark:border-[#0A84FF]/35 dark:bg-[#0A84FF]/15 dark:text-[#0A84FF] dark:hover:bg-[#0A84FF] dark:hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#087E73]/30 bg-[#087E73]/10 px-3 py-2 text-xs font-medium text-[#087E73] transition hover:bg-[#087E73] hover:text-white dark:border-[#5EEAD4]/35 dark:bg-[#087E73]/15 dark:text-[#5EEAD4] dark:hover:bg-[#087E73] dark:hover:text-white"
             >
               <Sparkles className="h-3.5 w-3.5" />
               Aplicar sugerido ({batchCandidates.length})
@@ -1064,7 +1064,7 @@ function ProdutosContent() {
                 }}
                 className="btn-apple-secondary rounded-full px-4 py-2 text-xs"
               >
-                <Sparkles className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF]" />
+                <Sparkles className="h-3.5 w-3.5 text-[#087E73] dark:text-[#5EEAD4]" />
                 Carregar 5 produtos de exemplo
               </button>
             </div>
@@ -1082,7 +1082,7 @@ function ProdutosContent() {
                       aria-label="Selecionar todos"
                       checked={allFilteredSelected}
                       onChange={toggleSelectAll}
-                      className="h-4 w-4 rounded accent-[#0071E3] dark:accent-[#0A84FF]"
+                      className="h-4 w-4 rounded accent-[#087E73] dark:accent-[#5EEAD4]"
                     />
                   </th>
                   <th className="px-4 py-3.5">Produto</th>
@@ -1105,7 +1105,7 @@ function ProdutosContent() {
                       key={product.id}
                       className={`transition-colors ${
                         isSelected
-                          ? 'bg-[#0071E3]/[0.06] dark:bg-[#0A84FF]/[0.1]'
+                          ? 'bg-[#087E73]/[0.06] dark:bg-[#087E73]/[0.1]'
                           : 'hover:bg-white/40 dark:hover:bg-white/[0.04]'
                       }`}
                     >
@@ -1115,7 +1115,7 @@ function ProdutosContent() {
                           aria-label={`Selecionar ${product.name}`}
                           checked={isSelected}
                           onChange={() => toggleSelectRow(product.id)}
-                          className="h-4 w-4 rounded accent-[#0071E3] dark:accent-[#0A84FF]"
+                          className="h-4 w-4 rounded accent-[#087E73] dark:accent-[#5EEAD4]"
                         />
                       </td>
                       <td data-cell="main" className="px-4 py-3.5">
@@ -1156,13 +1156,13 @@ function ProdutosContent() {
                                 className={`glass-input w-24 px-2.5 py-1 font-mono text-xs font-medium tabular-nums ${
                                   inlineError
                                     ? 'border-[#DC2626] dark:border-[#FF453A]'
-                                    : 'border-[#0071E3] dark:border-[#0A84FF]'
+                                    : 'border-[#087E73] dark:border-[#5EEAD4]'
                                 }`}
                               />
                               <button
                                 type="button"
                                 onClick={() => commitInlineEdit(product)}
-                                className="rounded-lg bg-[#0071E3] p-1 text-white transition hover:bg-[#0077ED] dark:bg-[#0A84FF]"
+                                className="rounded-lg bg-[#087E73] p-1 text-white transition hover:bg-[#066B62] dark:bg-[#087E73]"
                                 title="Salvar"
                               >
                                 <Check className="h-3.5 w-3.5" />
@@ -1266,7 +1266,7 @@ function ProdutosContent() {
                                       'Aplicar Preço Sugerido'
                                     );
                                   }}
-                                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs text-[#0071E3] transition hover:bg-black/[0.05] dark:text-[#0A84FF] dark:hover:bg-white/[0.08]"
+                                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs text-[#087E73] transition hover:bg-black/[0.05] dark:text-[#5EEAD4] dark:hover:bg-white/[0.08]"
                                 >
                                   <Sparkles className="h-3.5 w-3.5" />
                                   Aplicar sugerido
@@ -1566,7 +1566,7 @@ function ProdutosContent() {
           <div className="glass-panel max-h-[90vh] w-full max-w-3xl overflow-y-auto p-6">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <FileSpreadsheet className="h-5 w-5 text-[#0071E3] dark:text-[#0A84FF]" />
+                <FileSpreadsheet className="h-5 w-5 text-[#087E73] dark:text-[#5EEAD4]" />
                 <h2 className="text-lg font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Importação Assistida CSV / Excel
                 </h2>
@@ -1588,7 +1588,7 @@ function ProdutosContent() {
               <button
                 type="button"
                 onClick={handleDownloadCsvTemplate}
-                className="font-medium text-[#0071E3] hover:underline dark:text-[#0A84FF]"
+                className="font-medium text-[#087E73] hover:underline dark:text-[#5EEAD4]"
               >
                 Baixar modelo CSV
               </button>
@@ -1598,7 +1598,7 @@ function ProdutosContent() {
               type="file"
               accept=".csv,text/csv"
               onChange={handleCsvFileChange}
-              className="mb-4 block w-full rounded-xl border border-dashed border-black/15 bg-white/30 p-4 text-xs text-zinc-600 file:mr-4 file:rounded-lg file:border-0 file:bg-[#0071E3] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-[#0077ED] dark:border-white/15 dark:bg-white/[0.04] dark:text-zinc-400 dark:file:bg-[#0A84FF]"
+              className="mb-4 block w-full rounded-xl border border-dashed border-black/15 bg-white/30 p-4 text-xs text-zinc-600 file:mr-4 file:rounded-lg file:border-0 file:bg-[#087E73] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-[#066B62] dark:border-white/15 dark:bg-white/[0.04] dark:text-zinc-400 dark:file:bg-[#0A84FF]"
             />
 
             {csvHeaders.length > 0 && (
@@ -1748,7 +1748,7 @@ export default function ProdutosPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#0071E3] border-t-transparent dark:border-[#0A84FF]" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#087E73] border-t-transparent dark:border-[#5EEAD4]" />
         </div>
       }
     >

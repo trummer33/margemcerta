@@ -203,7 +203,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Icon
                   className={`h-4 w-4 shrink-0 ${
                     active
-                      ? 'text-[#0071E3] dark:text-[#0A84FF]'
+                      ? 'text-[#087E73] dark:text-[#5EEAD4]'
                       : 'text-zinc-500 dark:text-zinc-400'
                   }`}
                 />
@@ -220,7 +220,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 onClick={resetDemoData}
                 title="Restaurar dados originais"
-                className="text-zinc-500 transition hover:text-[#0071E3] dark:hover:text-[#0A84FF]"
+                className="text-zinc-500 transition hover:text-[#087E73] dark:hover:text-[#5EEAD4]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
@@ -340,7 +340,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <Icon
                         className={`h-4 w-4 ${
                           active
-                            ? 'text-[#0071E3] dark:text-[#0A84FF]'
+                            ? 'text-[#087E73] dark:text-[#5EEAD4]'
                             : 'text-zinc-500 dark:text-zinc-400'
                         }`}
                       />

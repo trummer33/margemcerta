@@ -88,7 +88,7 @@ const SHEET_CHANNELS = [
   },
 ] as const;
 
-interface MiniSimulatorSheetProps {
+export interface MiniSimulatorSheetProps {
   open: boolean;
   onClose: () => void;
   onLoadInDemo?: (scenario: {
@@ -372,7 +372,7 @@ export function MiniSimulatorSheet({
                 type="button"
                 whileTap={{ scale: 0.96 }}
                 onClick={handleLoad}
-                className="glass-shimmer inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0071E3] py-3 text-sm font-medium text-white shadow-sm transition hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#1C8DFF]"
+                className="glass-shimmer inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#087E73] py-3 text-sm font-medium text-white shadow-sm transition hover:bg-[#066B62] dark:bg-[#087E73] dark:hover:bg-[#066B62]"
               >
                 {isAuthenticated
                   ? 'Abrir no Simulador completo'

@@ -8,7 +8,7 @@ import { PublicHeader } from '@/components/PublicHeader';
 import { PublicFooter } from '@/components/PublicFooter';
 import { MarginBadge } from '@/components/MarginBadge';
 import { ChannelBadge } from '@/components/ChannelBadge';
-import { MiniSimulatorSheet } from '@/components/MiniSimulatorSheet';
+import { LazyMiniSimulatorSheet } from '@/components/LazyMiniSimulatorSheet';
 import { useApp } from '@/context/AppContext';
 import {
   PENDING_SIM_STORAGE_KEY,
@@ -240,7 +240,7 @@ export default function CanaisPage() {
 
       <main className="mx-auto max-w-5xl px-4 pt-12 pb-8 sm:px-6 sm:pt-16">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex rounded-full border border-white/70 bg-white/55 px-3.5 py-1 text-xs font-medium text-[#0071E3] backdrop-blur-xl dark:border-white/15 dark:bg-white/[0.08] dark:text-[#0A84FF]">
+          <span className="inline-flex rounded-full border border-white/70 bg-white/55 px-3.5 py-1 text-xs font-medium text-[#087E73] backdrop-blur-xl dark:border-white/15 dark:bg-white/[0.08] dark:text-[#5EEAD4]">
             Comparador de Canais
           </span>
           <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">
@@ -381,7 +381,7 @@ export default function CanaisPage() {
                 type="button"
                 whileTap={{ scale: 0.96 }}
                 onClick={() => handleLoadInDemo(activeRow.ch)}
-                className="glass-shimmer inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-4 py-2.5 text-xs font-medium text-white shadow-sm hover:bg-[#0077ED] dark:bg-[#0A84FF]"
+                className="glass-shimmer inline-flex items-center gap-1.5 rounded-full bg-[#087E73] px-4 py-2.5 text-xs font-medium text-white shadow-sm hover:bg-[#066B62] dark:bg-[#087E73]"
               >
                 Simular no app
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -404,7 +404,7 @@ export default function CanaisPage() {
                 onClick={() => setSelectedKey(ch.key)}
                 className={`glass-card-ios glass-shimmer flex flex-col justify-between p-6 text-left transition ${
                   isSelected
-                    ? 'ring-1 ring-[#0071E3]/50 dark:ring-[#0A84FF]/55'
+                    ? 'ring-1 ring-[#087E73]/50 dark:ring-[#5EEAD4]/55'
                     : ''
                 }`}
               >
@@ -417,7 +417,7 @@ export default function CanaisPage() {
                       </h3>
                     </div>
                     {isWinner && (
-                      <span className="shrink-0 rounded-full bg-[#0071E3]/15 px-2 py-0.5 text-[10px] font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+                      <span className="shrink-0 rounded-full bg-[#087E73]/15 px-2 py-0.5 text-[10px] font-medium text-[#087E73] dark:bg-[#087E73]/15 dark:text-[#5EEAD4]">
                         Melhor no cenário
                       </span>
                     )}
@@ -472,7 +472,7 @@ export default function CanaisPage() {
             onClick={() => setSheetOpen(true)}
             className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-5 py-2.5 text-xs font-medium text-[#1D1D1F] backdrop-blur-xl transition hover:bg-white/85 dark:border-white/15 dark:bg-white/[0.08] dark:text-[#F5F5F7]"
           >
-            <Calculator className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF]" />
+            <Calculator className="h-3.5 w-3.5 text-[#087E73] dark:text-[#5EEAD4]" />
             Abrir Mini Simulador flutuante
           </motion.button>
         </div>
@@ -480,7 +480,7 @@ export default function CanaisPage() {
 
       <PublicFooter />
 
-      <MiniSimulatorSheet
+      <LazyMiniSimulatorSheet
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
       />

@@ -325,7 +325,7 @@ function PrecosContent() {
       {isAuthenticated && (
         <div className="glass-card-ios mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0071E3]/15 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#087E73]/15 text-[#087E73] dark:bg-[#087E73]/15 dark:text-[#5EEAD4]">
               <CreditCard className="h-5 w-5" />
             </div>
             <div>
@@ -333,7 +333,7 @@ function PrecosContent() {
                 <span className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Plano Atual: {planLimits.label}
                 </span>
-                <span className="rounded-full bg-[#0071E3]/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+                <span className="rounded-full bg-[#087E73]/15 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#087E73] dark:bg-[#087E73]/15 dark:text-[#5EEAD4]">
                   {activePlanTier === 'demo' ? 'Avaliação' : 'Ativo'}
                 </span>
               </div>
@@ -444,7 +444,7 @@ function PrecosContent() {
               whileHover={{ y: -4 }}
               className={`glass-card-ios glass-shimmer relative flex flex-col p-6 transition ${
                 plan.popular
-                  ? 'ring-1 ring-[#0071E3]/45 dark:ring-[#0A84FF]/50'
+                  ? 'ring-1 ring-[#087E73]/45 dark:ring-[#5EEAD4]/50'
                   : ''
               }`}
             >
@@ -453,7 +453,7 @@ function PrecosContent() {
                   {plan.name}
                 </h2>
                 {plan.popular && (
-                  <span className="rounded-full bg-[#0071E3]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+                  <span className="rounded-full bg-[#087E73]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#087E73] dark:bg-[#087E73]/15 dark:text-[#5EEAD4]">
                     Recomendado
                   </span>
                 )}
@@ -483,7 +483,7 @@ function PrecosContent() {
               <ul className="mt-6 flex-1 space-y-2.5 text-xs text-zinc-700 dark:text-zinc-300">
                 {plan.features.map((feat) => (
                   <li key={feat} className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0071E3] dark:text-[#0A84FF]" />
+                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#087E73] dark:text-[#5EEAD4]" />
                     <span>{feat}</span>
                   </li>
                 ))}
@@ -498,7 +498,7 @@ function PrecosContent() {
                 onClick={() => handleStartCheckout(plan.id)}
                 className={`mt-6 inline-flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-medium transition disabled:opacity-50 ${
                   plan.popular
-                    ? 'glass-shimmer bg-[#0071E3] text-white shadow-sm hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#1C8DFF]'
+                    ? 'glass-shimmer bg-[#087E73] text-white shadow-sm hover:bg-[#066B62] dark:bg-[#087E73] dark:hover:bg-[#066B62]'
                     : 'border border-black/[0.08] bg-white/60 text-[#1D1D1F] hover:bg-white/85 dark:border-white/15 dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-white/[0.14]'
                 }`}
               >
@@ -513,7 +513,7 @@ function PrecosContent() {
       {/* Enterprise Assurance Strip */}
       <div className="glass-card-ios mt-8 flex flex-col items-center justify-between gap-4 p-5 sm:flex-row">
         <div className="flex items-center gap-3">
-          <div className="rounded-full bg-[#0071E3]/10 p-2.5 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+          <div className="rounded-full bg-[#087E73]/10 p-2.5 text-[#087E73] dark:bg-[#087E73]/15 dark:text-[#5EEAD4]">
             <Building2 className="h-5 w-5" />
           </div>
           <div>
@@ -533,7 +533,7 @@ function PrecosContent() {
           onClick={() => openLeadModal('multi_loja')}
           className="btn-apple-secondary shrink-0 rounded-full px-4 py-2 text-xs"
         >
-          <ShieldCheck className="h-4 w-4 text-[#0071E3] dark:text-[#0A84FF]" />
+          <ShieldCheck className="h-4 w-4 text-[#087E73] dark:text-[#5EEAD4]" />
           Agendar Demonstração B2B
         </motion.button>
       </div>
@@ -567,7 +567,7 @@ function PrecosContent() {
                   {organization?.name}
                 </p>
                 <p className="mt-2 text-zinc-500">Plano e Limites Ativos</p>
-                <p className="mt-0.5 font-mono font-semibold text-[#0071E3] dark:text-[#0A84FF]">
+                <p className="mt-0.5 font-mono font-semibold text-[#087E73] dark:text-[#5EEAD4]">
                   {planLimits.label} ·{' '}
                   {planLimits.maxProducts === null
                     ? 'SKUs ilimitados'
@@ -603,7 +603,7 @@ function PrecosContent() {
           <div className="glass-panel w-full max-w-md p-6">
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <QrCode className="h-5 w-5 text-[#0071E3] dark:text-[#0A84FF]" />
+                <QrCode className="h-5 w-5 text-[#087E73] dark:text-[#5EEAD4]" />
                 <h2 className="text-base font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Pagamento Instantâneo via Pix
                 </h2>
@@ -622,7 +622,7 @@ function PrecosContent() {
                 <span className="text-zinc-600 dark:text-zinc-400">
                   Total a pagar:
                 </span>
-                <span className="font-mono text-lg font-semibold tabular-nums text-[#0071E3] dark:text-[#0A84FF]">
+                <span className="font-mono text-lg font-semibold tabular-nums text-[#087E73] dark:text-[#5EEAD4]">
                   {formatBRL(pixData.amountBRL)}
                 </span>
               </div>
@@ -722,7 +722,7 @@ export default function PrecosPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#0071E3] border-t-transparent dark:border-[#0A84FF]" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#087E73] border-t-transparent dark:border-[#5EEAD4]" />
         </div>
       }
     >

@@ -579,7 +579,7 @@ export default function SimuladorPage() {
             onClick={e=>{if(incompleteFicha){e.preventDefault();addToast({type:'warning',title:'Complete a ficha técnica'});}}}
             className="btn-apple-secondary px-3.5 py-2 text-xs"
           >
-            <ArrowRightLeft className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF]" />
+            <ArrowRightLeft className="h-3.5 w-3.5 text-[#087E73] dark:text-[#5EEAD4]" />
             Comparar Canais
           </Link>
 
@@ -754,7 +754,7 @@ export default function SimuladorPage() {
                   href="/simulador/canais"
                   aria-disabled={incompleteFicha}
                   onClick={e=>{if(incompleteFicha){e.preventDefault();addToast({type:'warning',title:'Complete a ficha técnica'});}}}
-                  className="text-xs font-medium text-[#0071E3] transition hover:opacity-80 dark:text-[#0A84FF]"
+                  className="text-xs font-medium text-[#087E73] transition hover:opacity-80 dark:text-[#5EEAD4]"
                 >
                   Comparar canais →
                 </Link>
@@ -948,7 +948,7 @@ export default function SimuladorPage() {
                         onClick={() => setDesiredMargin(pct)}
                         className={`rounded-xl px-2.5 py-1 font-mono text-xs tabular-nums transition ${
                           desiredMargin === pct
-                            ? 'bg-[#0071E3] text-white dark:bg-[#0A84FF]'
+                            ? 'bg-[#087E73] text-white dark:bg-[#087E73]'
                             : 'glass-subpanel text-zinc-600 hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:text-[#F5F5F7]'
                         }`}
                       >
@@ -1127,7 +1127,7 @@ export default function SimuladorPage() {
                   ) : (
                     <Link
                       href="/configuracoes"
-                      className="shrink-0 text-[11px] font-medium text-[#0071E3] hover:underline dark:text-[#0A84FF]"
+                      className="shrink-0 text-[11px] font-medium text-[#087E73] hover:underline dark:text-[#5EEAD4]"
                     >
                       Cadastrar fixos
                     </Link>

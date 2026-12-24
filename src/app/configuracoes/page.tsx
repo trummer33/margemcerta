@@ -148,7 +148,7 @@ export default function ConfiguracoesPage() {
         <form onSubmit={handleSaveOrg} className="glass-panel p-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="rounded-xl bg-[#0071E3]/10 p-2 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+              <div className="rounded-xl bg-[#087E73]/10 p-2 text-[#087E73] dark:bg-[#087E73]/15 dark:text-[#5EEAD4]">
                 <Building2 className="h-4 w-4" />
               </div>
               <div>
@@ -237,7 +237,7 @@ export default function ConfiguracoesPage() {
                 type="checkbox"
                 checked={includeAllocation}
                 onChange={(e) => setIncludeAllocation(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded accent-[#0071E3] dark:accent-[#0A84FF]"
+                className="mt-1 h-4 w-4 rounded accent-[#087E73] dark:accent-[#5EEAD4]"
               />
               <div>
                 <span className="block text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -245,7 +245,7 @@ export default function ConfiguracoesPage() {
                 </span>
                 <span className="text-xs text-zinc-600 dark:text-zinc-400">
                   Soma{' '}
-                  <strong className="font-mono tabular-nums text-[#0071E3] dark:text-[#0A84FF]">
+                  <strong className="font-mono tabular-nums text-[#087E73] dark:text-[#5EEAD4]">
                     {formatBRL(
                       includeAllocation
                         ? totalMonthlyFixedCosts /
@@ -322,7 +322,7 @@ export default function ConfiguracoesPage() {
                     onChange={(e) =>
                       updateFixedCost(cost.id, { active: e.target.checked })
                     }
-                    className="h-4 w-4 rounded accent-[#0071E3] dark:accent-[#0A84FF]"
+                    className="h-4 w-4 rounded accent-[#087E73] dark:accent-[#5EEAD4]"
                   />
                   <div>
                     <p
@@ -408,7 +408,7 @@ export default function ConfiguracoesPage() {
         {/* Section 3: Sales Channel Presets */}
         <div className="glass-panel p-6">
           <div className="mb-5 flex items-center gap-2.5">
-            <div className="rounded-xl bg-[#0071E3]/10 p-2 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+            <div className="rounded-xl bg-[#087E73]/10 p-2 text-[#087E73] dark:bg-[#087E73]/15 dark:text-[#5EEAD4]">
               <Sliders className="h-4 w-4" />
             </div>
             <div>
@@ -599,7 +599,7 @@ export default function ConfiguracoesPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-2">
-                <Building2 className="h-4 w-4 text-[#0071E3] dark:text-[#0A84FF]" />
+                <Building2 className="h-4 w-4 text-[#087E73] dark:text-[#5EEAD4]" />
                 <h2 className="text-sm font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Empresas e Unidades ({Math.max(1, organizations.length)})
                 </h2>
@@ -629,7 +629,7 @@ export default function ConfiguracoesPage() {
                     onClick={() => switchOrganization(org.id)}
                     className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
                       active
-                        ? 'bg-[#0071E3] text-white shadow-sm dark:bg-[#0A84FF]'
+                        ? 'bg-[#087E73] text-white shadow-sm dark:bg-[#087E73]'
                         : 'border border-black/[0.08] bg-white/50 text-zinc-700 hover:bg-white/80 dark:border-white/10 dark:bg-white/[0.06] dark:text-zinc-200'
                     }`}
                   >
@@ -735,7 +735,7 @@ export default function ConfiguracoesPage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-[#0071E3] dark:text-[#0A84FF]" />
+                <ShieldCheck className="h-4 w-4 text-[#087E73] dark:text-[#5EEAD4]" />
                 <h2 className="text-sm font-semibold tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
                   Privacidade & Conta (LGPD)
                 </h2>

@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Calculator, Menu, X } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { BrandLogo } from '@/components/BrandLogo';
-import { MiniSimulatorSheet } from '@/components/MiniSimulatorSheet';
+import { LazyMiniSimulatorSheet } from '@/components/LazyMiniSimulatorSheet';
 import { ThemeSwitch } from '@/components/ThemeSwitch';
 
 const PUBLIC_NAV = [
@@ -45,8 +45,8 @@ export function PublicHeader({
 
   return (
     <>
-      <header className="no-print sticky top-3 z-40 mx-auto w-full max-w-5xl px-3 sm:top-4 sm:px-6">
-        <div className="flex h-12 items-center justify-between gap-2 rounded-full border border-white/80 bg-white/85 px-2.5 py-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.08)] backdrop-blur-2xl backdrop-saturate-150 sm:h-14 sm:px-5 dark:border-white/15 dark:bg-[#1C1C1E]/85 dark:shadow-[0_12px_36px_rgba(0,0,0,0.45)]">
+      <header className="no-print sticky top-3 z-40 mx-auto w-full max-w-6xl px-3 sm:top-4 sm:px-6">
+        <div className="flex h-12 items-center justify-between gap-2 rounded-2xl border border-[#DCE3E0] bg-white px-2.5 py-1.5 shadow-sm sm:h-14 sm:px-5 dark:border-[#2B3B42] dark:bg-[#101D24]">
           {/* Logo */}
           <Link
             href="/"
@@ -95,7 +95,7 @@ export function PublicHeader({
               type="button"
               whileTap={{ scale: 0.96 }}
               onClick={handleOpenSimulator}
-              className="glass-shimmer inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#0071E3] px-3.5 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-[#0077ED] sm:px-4 dark:bg-[#0A84FF] dark:hover:bg-[#1C8DFF]"
+              className="glass-shimmer inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#087E73] px-3.5 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-[#066B62] sm:px-4 dark:bg-[#087E73] dark:hover:bg-[#066B62]"
             >
               <Calculator className="h-3.5 w-3.5 shrink-0" />
               <span>
@@ -127,7 +127,7 @@ export function PublicHeader({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.97 }}
               transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-              className="mt-2.5 rounded-[24px] border border-white/80 bg-white/95 p-3.5 shadow-[0_16px_40px_rgba(0,0,0,0.12)] backdrop-blur-2xl backdrop-saturate-150 md:hidden dark:border-white/15 dark:bg-[#1C1C1E]/95 dark:shadow-[0_16px_40px_rgba(0,0,0,0.5)]"
+              className="mt-2.5 rounded-2xl border border-[#DCE3E0] bg-white p-3.5 shadow-lg md:hidden dark:border-[#2B3B42] dark:bg-[#132128]"
             >
               <nav className="flex flex-col gap-1">
                 {PUBLIC_NAV.map((item) => {
@@ -156,7 +156,7 @@ export function PublicHeader({
                 <div className="my-2 border-t border-black/[0.06] dark:border-white/[0.08]" />
                 <Link
                   href={isAuthenticated ? '/dashboard' : '/entrar'}
-                  className="rounded-2xl bg-[#0071E3]/10 px-4 py-2.5 text-center text-sm font-semibold text-[#0071E3] transition hover:bg-[#0071E3]/15 dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]"
+                  className="rounded-2xl bg-[#087E73]/10 px-4 py-2.5 text-center text-sm font-semibold text-[#087E73] transition hover:bg-[#087E73]/15 dark:bg-[#087E73]/15 dark:text-[#5EEAD4]"
                 >
                   {isAuthenticated ? 'Ir para o Painel' : 'Entrar ou criar conta'}
                 </Link>
@@ -167,7 +167,7 @@ export function PublicHeader({
       </header>
 
       {manageOwnSheet && (
-        <MiniSimulatorSheet
+        <LazyMiniSimulatorSheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
         />

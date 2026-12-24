@@ -14,7 +14,7 @@ import {
 import { PublicHeader } from '@/components/PublicHeader';
 import { PublicFooter } from '@/components/PublicFooter';
 import { TiltGlassCard } from '@/components/TiltGlassCard';
-import { MiniSimulatorSheet } from '@/components/MiniSimulatorSheet';
+import { LazyMiniSimulatorSheet } from '@/components/LazyMiniSimulatorSheet';
 import { useApp } from '@/context/AppContext';
 
 const PILLARS = [
@@ -31,10 +31,10 @@ const PILLARS = [
       'Bloqueia automaticamente combinações matemáticas inviáveis (≥ 100%)',
     ],
     icon: Calculator,
-    iconColor: 'text-[#0071E3] dark:text-[#0A84FF]',
+    iconColor: 'text-[#087E73] dark:text-[#5EEAD4]',
     haloLight: 'rgba(0, 113, 227, 0.20)',
     haloDark: 'rgba(10, 132, 255, 0.26)',
-    orbClass: 'bg-[#38BDF8]/30 dark:bg-[#0A84FF]/30',
+    orbClass: 'bg-[#38BDF8]/30 dark:bg-[#087E73]/30',
   },
   {
     id: 'reconciliacao',
@@ -97,7 +97,7 @@ export default function ComoFuncionaPage() {
 
       <main className="mx-auto max-w-5xl px-4 pt-12 pb-8 sm:px-6 sm:pt-16">
         <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex rounded-full border border-white/70 bg-white/55 px-3.5 py-1 text-xs font-medium text-[#0071E3] backdrop-blur-xl dark:border-white/15 dark:bg-white/[0.08] dark:text-[#0A84FF]">
+          <span className="inline-flex rounded-full border border-white/70 bg-white/55 px-3.5 py-1 text-xs font-medium text-[#087E73] backdrop-blur-xl dark:border-white/15 dark:bg-white/[0.08] dark:text-[#5EEAD4]">
             Como funciona
           </span>
           <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">
@@ -156,7 +156,7 @@ export default function ComoFuncionaPage() {
                         {pillar.desc}
                       </p>
 
-                      <div className="glass-subpanel mt-4 inline-block px-3.5 py-2 font-mono text-xs text-[#0071E3] dark:text-[#0A84FF]">
+                      <div className="glass-subpanel mt-4 inline-block px-3.5 py-2 font-mono text-xs text-[#087E73] dark:text-[#5EEAD4]">
                         {pillar.formula}
                       </div>
                     </div>
@@ -187,7 +187,7 @@ export default function ComoFuncionaPage() {
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.96 }}
             onClick={handleStart}
-            className="glass-shimmer inline-flex items-center gap-2 rounded-full bg-[#0071E3] px-6 py-3 text-sm font-medium text-white shadow-sm hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#1C8DFF]"
+            className="glass-shimmer inline-flex items-center gap-2 rounded-full bg-[#087E73] px-6 py-3 text-sm font-medium text-white shadow-sm hover:bg-[#066B62] dark:bg-[#087E73] dark:hover:bg-[#066B62]"
           >
             Testar no Modo Demo
             <ArrowRight className="h-4 w-4" />
@@ -203,7 +203,7 @@ export default function ComoFuncionaPage() {
 
       <PublicFooter />
 
-      <MiniSimulatorSheet
+      <LazyMiniSimulatorSheet
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
       />

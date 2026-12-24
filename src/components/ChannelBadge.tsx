@@ -53,7 +53,7 @@ function resolveChannelStyle(slug: string, name: string): BadgeStyle {
     .map((w) => w[0]?.toUpperCase() || '')
     .join('');
 
-  return { bg: '#0071E3', fg: '#FFFFFF', text: initials || 'MC' };
+  return { bg: '#087E73', fg: '#FFFFFF', text: initials || 'MC' };
 }
 
 export function ChannelBadge({

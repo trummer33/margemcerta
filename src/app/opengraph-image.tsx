@@ -19,7 +19,7 @@ export default function OpenGraphImage() {
           padding: '64px',
           backgroundColor: '#0B0B0D',
           backgroundImage:
-            'radial-gradient(circle at 18% 18%, rgba(0,113,227,0.34), transparent 52%), radial-gradient(circle at 86% 80%, rgba(16,185,129,0.22), transparent 48%)',
+            'radial-gradient(circle at 18% 18%, rgba(8,126,115,0.24), transparent 52%), radial-gradient(circle at 86% 80%, rgba(16,185,129,0.22), transparent 48%)',
           color: '#F5F5F7',
           fontFamily: 'system-ui, -apple-system, sans-serif',
         }}
@@ -31,7 +31,7 @@ export default function OpenGraphImage() {
               height: '60px',
               borderRadius: '16px',
               background:
-                'linear-gradient(135deg, #0F172A 0%, #0055C4 50%, #0071E3 100%)',
+                '#0B1F38',
               border: '1.5px solid rgba(255,255,255,0.22)',
               display: 'flex',
               alignItems: 'center',
@@ -42,7 +42,7 @@ export default function OpenGraphImage() {
               letterSpacing: '-0.04em',
             }}
           >
-            M
+            <svg width="49" height="49" viewBox="0 0 64 64" fill="none"><path d="M20 13H27L12 32L27 51H20L5 32Z" fill="#F7F8F5" /><path d="M37 13H44L59 32L44 51H37L52 32Z" fill="#32D5B0" /><path d="M23 27H41V37H23Z" fill="#32D5B0" /></svg>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span
@@ -82,7 +82,7 @@ export default function OpenGraphImage() {
               letterSpacing: '-0.03em',
             }}
           >
-            Descubra sua margem real antes de vender.
+            Preço certo. Margem no controle.
           </div>
           <div style={{ fontSize: '25px', color: '#A1A1AA', lineHeight: 1.35 }}>
             Calcule custos e taxas, compare canais de venda e identifique margens em risco.

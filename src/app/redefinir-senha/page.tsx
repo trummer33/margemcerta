@@ -125,7 +125,7 @@ export default function RedefinirSenhaPage() {
                   type="submit"
                   disabled={loading}
                   whileTap={{ scale: 0.96 }}
-                  className="glass-shimmer inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0071E3] py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#0077ED] disabled:opacity-50 dark:bg-[#0A84FF] dark:hover:bg-[#1C8DFF]"
+                  className="glass-shimmer inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#087E73] py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#066B62] disabled:opacity-50 dark:bg-[#087E73] dark:hover:bg-[#066B62]"
                 >
                   {loading ? 'Salvando...' : 'Salvar nova senha'}
                   <ArrowRight className="h-4 w-4" />

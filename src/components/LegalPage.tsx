@@ -47,7 +47,7 @@ export function LegalPage({
 
       <main className="mx-auto max-w-3xl px-4 pt-12 pb-8 sm:px-6 sm:pt-16">
         <div className="text-center">
-          <span className="inline-flex rounded-full border border-white/70 bg-white/55 px-3.5 py-1 text-xs font-medium text-[#0071E3] backdrop-blur-xl dark:border-white/15 dark:bg-white/[0.08] dark:text-[#0A84FF]">
+          <span className="inline-flex rounded-full border border-white/70 bg-white/55 px-3.5 py-1 text-xs font-medium text-[#087E73] backdrop-blur-xl dark:border-white/15 dark:bg-white/[0.08] dark:text-[#5EEAD4]">
             {badge}
           </span>
           <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">

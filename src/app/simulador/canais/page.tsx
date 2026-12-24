@@ -240,14 +240,14 @@ export default function SimuladorCanaisPage() {
               whileHover={{ y: -3 }}
               className={`glass-panel flex flex-col justify-between p-6 transition ${
                 isWinner
-                  ? 'ring-1 ring-[#0071E3]/40 dark:ring-[#0A84FF]/45'
+                  ? 'ring-1 ring-[#087E73]/40 dark:ring-[#5EEAD4]/45'
                   : ''
               }`}
             >
               <div>
                 <div className="mb-2 min-h-[22px]">
                   {isWinner && (
-                    <span className="inline-flex items-center rounded-full bg-[#0071E3]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+                    <span className="inline-flex items-center rounded-full bg-[#087E73]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#087E73] dark:bg-[#087E73]/15 dark:text-[#5EEAD4]">
                       Mais lucrativo
                     </span>
                   )}

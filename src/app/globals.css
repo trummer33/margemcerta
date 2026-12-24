@@ -4,9 +4,9 @@
 
 @layer base {
   :root {
-    --font-jakarta: 'Plus Jakarta Sans';
+    --font-jakarta: 'Inter';
     --font-inter: 'Inter';
-    --font-syne: 'Syne';
+    --font-syne: 'Inter';
     --font-apple: 'Plus Jakarta Sans', 'Inter', -apple-system,
       BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
   }
@@ -36,7 +36,7 @@
   }
 
   body {
-    @apply bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#0B0B0D] dark:text-[#F5F5F7] antialiased selection:bg-[#0071E3]/20 selection:text-[#0071E3] dark:selection:bg-[#0A84FF]/25 dark:selection:text-[#0A84FF];
+    @apply bg-[#F7F8F5] text-[#18252E] dark:bg-[#0D171D] dark:text-[#F5F5F7] antialiased selection:bg-[#087E73]/20 selection:text-[#087E73] dark:selection:bg-[#087E73]/25 dark:selection:text-[#5EEAD4];
     overflow-x: hidden;
   }
 
@@ -48,19 +48,18 @@
 }
 
 @layer components {
-  /* Liquid Glass primary panel */
+  /* Superfícies Margenvo: sólidas, de alto contraste e baixo custo de pintura. */
   .glass-panel {
-    @apply rounded-2xl border border-white/60 bg-white/55 shadow-[0_8px_32px_rgba(0,0,0,0.06)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/[0.12] dark:bg-[#1C1C1E]/55 dark:shadow-[0_8px_32px_rgba(0,0,0,0.45)];
+    @apply rounded-2xl border border-[#DCE3E0] bg-white shadow-sm dark:border-[#2B3B42] dark:bg-[#132128];
   }
 
-  /* Translucent floating header / sidebar */
   .glass-chrome {
-    @apply border-white/60 bg-white/60 shadow-[0_4px_24px_rgba(0,0,0,0.05)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/[0.12] dark:bg-[#1C1C1E]/60 dark:shadow-[0_4px_24px_rgba(0,0,0,0.4)];
+    @apply border-[#DCE3E0] bg-white shadow-sm dark:border-[#2B3B42] dark:bg-[#101D24];
   }
 
   /* Subtle translucent input / sub-block */
   .glass-input {
-    @apply rounded-xl border border-black/[0.08] bg-white/40 text-[#1D1D1F] outline-none transition focus:border-[#0071E3] focus-visible:ring-2 focus-visible:ring-[#0071E3]/30 dark:border-white/10 dark:bg-white/[0.06] dark:text-[#F5F5F7] dark:focus:border-[#0A84FF] dark:focus-visible:ring-[#0A84FF]/30;
+    @apply rounded-xl border border-black/[0.08] bg-white/40 text-[#1D1D1F] outline-none transition focus:border-[#087E73] focus-visible:ring-2 focus-visible:ring-[#087E73]/30 dark:border-white/10 dark:bg-white/[0.06] dark:text-[#F5F5F7] dark:focus:border-[#5EEAD4] dark:focus-visible:ring-[#5EEAD4]/30;
   }
 
   .glass-subpanel {
@@ -69,16 +68,16 @@
 
   /* Primary macOS system blue button */
   .btn-apple-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#0071E3] font-medium text-white shadow-sm transition hover:bg-[#0077ED] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]/50 disabled:opacity-50 dark:bg-[#0A84FF] dark:hover:bg-[#1C8DFF] dark:focus-visible:ring-[#0A84FF]/50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#087E73] font-medium text-white shadow-sm transition hover:bg-[#066B62] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087E73]/50 disabled:opacity-50 dark:bg-[#087E73] dark:hover:bg-[#066B62] dark:focus-visible:ring-[#5EEAD4]/50;
   }
 
   .btn-apple-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-black/[0.08] bg-white/55 font-medium text-[#1D1D1F] backdrop-blur-xl transition hover:bg-white/80 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]/40 disabled:opacity-50 dark:border-white/[0.12] dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-white/[0.14];
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-black/[0.08] bg-white font-medium text-[#1D1D1F] transition hover:bg-white/80 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087E73]/40 disabled:opacity-50 dark:border-white/[0.12] dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-white/[0.14];
   }
 
   /* iOS Liquid Glass 24px card with subtle diagonal shimmer on hover */
   .glass-card-ios {
-    @apply relative overflow-hidden rounded-[24px] border border-white/70 bg-white/55 shadow-[0_8px_32px_rgba(0,0,0,0.06)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/[0.14] dark:bg-[#1C1C1E]/55 dark:shadow-[0_12px_36px_rgba(0,0,0,0.45)];
+    @apply relative overflow-hidden rounded-2xl border border-[#DCE3E0] bg-white shadow-sm dark:border-[#2B3B42] dark:bg-[#132128];
   }
 
   .glass-shimmer {
@@ -115,88 +114,11 @@
   }
 }
 
-@keyframes orb-drift-a {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(28px, -22px, 0) scale(1.06);
-  }
-}
-
-@keyframes orb-drift-b {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-26px, 24px, 0) scale(1.05);
-  }
-}
-
-@keyframes orb-drift-c {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(20px, 18px, 0) scale(0.96);
-  }
-}
-
-.orb-drift-a {
-  animation: orb-drift-a 18s ease-in-out infinite;
-}
-.orb-drift-b {
-  animation: orb-drift-b 22s ease-in-out infinite;
-}
-.orb-drift-c {
-  animation: orb-drift-c 26s ease-in-out infinite;
-}
-
+/* Sem efeitos contínuos; transições curtas respeitam a preferência do usuário. */
 @media (prefers-reduced-motion: reduce) {
-  .orb-drift-a,
-  .orb-drift-b,
-  .orb-drift-c {
-    animation: none !important;
-  }
-  .glass-shimmer::after {
-    display: none !important;
-  }
+  .glass-shimmer::after { display: none !important; }
 }
 
-/* Touch screens: a static gradient replaces large animated blur layers. */
-@media (max-width: 1023px), (prefers-reduced-motion: reduce) {
-  .ambient-background {
-    background: radial-gradient(ellipse at 10% 0%, #dbeafe 0%, transparent 46%), radial-gradient(ellipse at 90% 75%, #e0e7ff 0%, transparent 45%), #f5f5f7;
-  }
-  .dark .ambient-background {
-    background: radial-gradient(ellipse at 10% 0%, #172554 0%, transparent 48%), radial-gradient(ellipse at 90% 90%, #0c2536 0%, transparent 45%), #0b0b0d;
-  }
-  .ambient-background > div { display: none; animation: none; }
-  .glass-panel, .glass-chrome, .glass-card-ios {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background-color: rgba(255,255,255,0.94);
-  }
-  .dark .glass-panel, .dark .glass-chrome, .dark .glass-card-ios { background-color: rgba(28,28,30,0.96); }
-  .glass-shimmer::after { display: none; }
-}
-
-/* Accessibility fallback if backdrop-filter is unsupported */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass-panel,
-  .glass-chrome,
-  .glass-card-ios {
-    background-color: rgba(255, 255, 255, 0.94);
-  }
-  .dark .glass-panel,
-  .dark .glass-chrome,
-  .dark .glass-card-ios {
-    background-color: rgba(28, 28, 30, 0.95);
-  }
-}
 
 /* Custom sleek macOS range slider */
 input[type='range'] {

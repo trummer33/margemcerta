@@ -61,7 +61,7 @@ export default function PublicAuditPage() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#0071E3] border-t-transparent dark:border-[#0A84FF]" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#087E73] border-t-transparent dark:border-[#5EEAD4]" />
       </div>
     );
   }
@@ -96,7 +96,7 @@ export default function PublicAuditPage() {
         {/* Clean Mobile-First Top Bar */}
         <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0071E3] text-white shadow-sm dark:bg-[#0A84FF]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#087E73] text-white shadow-sm dark:bg-[#087E73]">
               <TrendingUp className="h-4 w-4 stroke-[2.4]" />
             </div>
             <div>
@@ -111,7 +111,7 @@ export default function PublicAuditPage() {
 
           <div className="flex items-center gap-2">
             <span className="glass-subpanel inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] text-zinc-600 dark:text-zinc-400">
-              <Clock className="h-3 w-3 text-[#0071E3] dark:text-[#0A84FF]" />
+              <Clock className="h-3 w-3 text-[#087E73] dark:text-[#5EEAD4]" />
               Expira em{' '}
               {new Date(expiresAt).toLocaleDateString('pt-BR', {
                 day: '2-digit',
@@ -135,7 +135,7 @@ export default function PublicAuditPage() {
           {/* Header Summary Card */}
           <div className="print-card glass-panel p-5 sm:p-6">
             <div className="border-b border-black/[0.06] pb-4 dark:border-white/[0.08]">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0071E3] dark:text-[#0A84FF]">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#087E73] dark:text-[#5EEAD4]">
                 Diagnóstico de Margem Líquida
               </p>
               <h1 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">
@@ -266,7 +266,7 @@ export default function PublicAuditPage() {
                         {row.currentChannel} ({formatBRL(row.currentProfit)})
                       </td>
                       <td className="py-2.5 px-2">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#0071E3]/10 px-2 py-0.5 font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#087E73]/10 px-2 py-0.5 font-medium text-[#087E73] dark:bg-[#087E73]/15 dark:text-[#5EEAD4]">
                           <Award className="h-3 w-3" />
                           {row.winningChannel}
                         </span>
@@ -286,12 +286,12 @@ export default function PublicAuditPage() {
           {/* Footer */}
           <div className="no-print flex flex-col items-center justify-between gap-2 pt-2 text-xs text-zinc-500 sm:flex-row">
             <span className="flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-[#0071E3] dark:text-[#0A84FF]" />
+              <ShieldCheck className="h-4 w-4 text-[#087E73] dark:text-[#5EEAD4]" />
               Documento seguro e temporário · Somente leitura
             </span>
             <Link
               href="/login"
-              className="font-medium text-[#0071E3] hover:underline dark:text-[#0A84FF]"
+              className="font-medium text-[#087E73] hover:underline dark:text-[#5EEAD4]"
             >
               Simular seus próprios produtos no Margenvo →
             </Link>

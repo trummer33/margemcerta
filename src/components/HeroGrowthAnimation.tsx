@@ -245,7 +245,7 @@ export function HeroGrowthAnimation() {
               y2="0%"
             >
               <stop offset="0%" stopColor="#38BDF8" />
-              <stop offset="50%" stopColor="#0071E3" />
+              <stop offset="50%" stopColor="#087E73" />
               <stop offset="100%" stopColor="#2563EB" />
             </linearGradient>
 

@@ -227,7 +227,7 @@ function AuthContent() {
                           setErrorMsg(null);
                           setInfoMsg(null);
                         }}
-                        className="text-[11px] font-medium text-[#0071E3] transition hover:underline dark:text-[#0A84FF]"
+                        className="text-[11px] font-medium text-[#087E73] transition hover:underline dark:text-[#5EEAD4]"
                       >
                         Esqueci minha senha
                       </button>
@@ -251,7 +251,7 @@ function AuthContent() {
               {infoMsg && (
                 <p
                   role="status"
-                  className="rounded-xl bg-[#0071E3]/10 px-3 py-2 text-xs text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]"
+                  className="rounded-xl bg-[#087E73]/10 px-3 py-2 text-xs text-[#087E73] dark:bg-[#087E73]/15 dark:text-[#5EEAD4]"
                 >
                   {infoMsg}
                 </p>
@@ -270,7 +270,7 @@ function AuthContent() {
                 type="submit"
                 disabled={loading}
                 whileTap={{ scale: 0.96 }}
-                className="glass-shimmer inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0071E3] py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#0077ED] disabled:opacity-50 dark:bg-[#0A84FF] dark:hover:bg-[#1C8DFF]"
+                className="glass-shimmer inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#087E73] py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#066B62] disabled:opacity-50 dark:bg-[#087E73] dark:hover:bg-[#066B62]"
               >
                 {loading
                   ? 'Processando...'
@@ -383,7 +383,7 @@ export function AuthScreen() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#0071E3] border-t-transparent dark:border-[#0A84FF]" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#087E73] border-t-transparent dark:border-[#5EEAD4]" />
         </div>
       }
     >

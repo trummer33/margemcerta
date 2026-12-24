@@ -39,7 +39,7 @@ export default function TermosPage() {
           paragraphs: [
             <>
               Os planos pagos e seus valores estão na página de{' '}
-              <Link href="/precos" className="text-[#0071E3] underline dark:text-[#0A84FF]">
+              <Link href="/precos" className="text-[#087E73] underline dark:text-[#5EEAD4]">
                 Preços
               </Link>
               . A cobrança é recorrente (mensal ou anual) e processada por parceiros de pagamento. Você pode cancelar quando quiser; o acesso pago segue até o fim do período já pago.
@@ -58,7 +58,7 @@ export default function TermosPage() {
           paragraphs: [
             <>
               Os produtos, custos e preços que você cadastra são seus. Como tratamos dados pessoais está descrito na{' '}
-              <Link href="/privacidade" className="text-[#0071E3] underline dark:text-[#0A84FF]">
+              <Link href="/privacidade" className="text-[#087E73] underline dark:text-[#5EEAD4]">
                 Política de Privacidade
               </Link>
               .

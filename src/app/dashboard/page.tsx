@@ -422,7 +422,7 @@ export default function DashboardPage() {
           </div>
           <Link
             href="/produtos"
-            className="shrink-0 text-xs font-medium text-[#0071E3] hover:underline dark:text-[#0A84FF]"
+            className="shrink-0 text-xs font-medium text-[#087E73] hover:underline dark:text-[#5EEAD4]"
           >
             Revisar →
           </Link>
@@ -488,7 +488,7 @@ export default function DashboardPage() {
               }}
               className="btn-apple-secondary rounded-full px-4 py-2 text-xs disabled:opacity-50"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF]" />
+              <Sparkles className="h-3.5 w-3.5 text-[#087E73] dark:text-[#5EEAD4]" />
               {seedingSamples ? 'Carregando...' : 'Adicionar 5 exemplos fictícios'}
             </button>
           </div>
@@ -498,7 +498,7 @@ export default function DashboardPage() {
       {products.some((p) => p.sku?.startsWith('DEMO-')) && (
         <div role="status" className="glass-card-ios mb-6 flex flex-col gap-2 border-[#D97706]/30 p-4 text-xs sm:flex-row sm:items-center sm:justify-between dark:border-[#FFD60A]/30">
           <p className="text-zinc-700 dark:text-zinc-300"><strong>Exemplos fictícios no catálogo.</strong> As projeções incluem os itens com código DEMO-. Remova esses exemplos pelo catálogo antes de usar seus indicadores reais.</p>
-          <Link href="/produtos" className="shrink-0 font-semibold text-[#0071E3] hover:underline dark:text-[#0A84FF]">Revisar produtos →</Link>
+          <Link href="/produtos" className="shrink-0 font-semibold text-[#087E73] hover:underline dark:text-[#5EEAD4]">Revisar produtos →</Link>
         </div>
       )}
 
@@ -579,7 +579,7 @@ export default function DashboardPage() {
 
           <Link
             href="/simulador"
-            className="glass-shimmer inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-4 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-[#0077ED] active:scale-[0.96] dark:bg-[#0A84FF] dark:hover:bg-[#1C8DFF]"
+            className="glass-shimmer inline-flex items-center gap-1.5 rounded-full bg-[#087E73] px-4 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-[#066B62] active:scale-[0.96] dark:bg-[#087E73] dark:hover:bg-[#066B62]"
           >
             <Calculator className="h-3.5 w-3.5" />
             Simular preço
@@ -618,123 +618,28 @@ export default function DashboardPage() {
         </div>
       ) : (
         <div className="space-y-6">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={springCard}
-            className={`rounded-[24px] border p-5 sm:p-7 ${kpis.totalNetProfit > 0 ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-700/70 dark:bg-emerald-950/70' : kpis.totalNetProfit < 0 ? 'border-red-300 bg-red-50 dark:border-red-700/70 dark:bg-red-950/70' : 'border-zinc-200 bg-white/85 dark:border-zinc-700 dark:bg-zinc-900'}`}
-          >
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Lucro líquido estimado · {activePeriod.label}</p>
-                <motion.p key={`profit-${channelGroup}-${period}`} initial={{ opacity: 0.4, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className={`mt-2 break-words font-mono text-4xl font-extrabold leading-tight tracking-tight tabular-nums sm:text-5xl ${kpis.totalNetProfit > 0 ? 'text-emerald-800 dark:text-emerald-300' : kpis.totalNetProfit < 0 ? 'text-red-800 dark:text-red-300' : 'text-zinc-800 dark:text-zinc-100'}`}>
-                  {formatBRL(kpis.totalNetProfit)}
-                </motion.p>
-                <p className="mt-2 text-sm font-medium text-zinc-600 dark:text-zinc-300">{kpis.totalNetProfit > 0 ? 'Resultado positivo' : kpis.totalNetProfit < 0 ? 'Resultado em prejuízo' : 'Resultado zerado'}</p>
-              </div>
-              <div className="w-full rounded-xl bg-white/65 px-4 py-3 sm:w-auto dark:bg-black/20">
-                <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Faturamento bruto estimado</p>
-                <p className="mt-1 text-lg font-bold tabular-nums">{formatBRL(kpis.totalGross)}</p>
-              </div>
+          <section aria-label="Indicadores principais" className="grid gap-4 sm:grid-cols-3">
+            <div className="glass-panel min-w-0 p-5">
+              <p className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">Lucro líquido estimado</p>
+              <p className={`mt-3 break-words font-mono text-3xl font-extrabold tabular-nums ${kpis.totalNetProfit>0?'text-emerald-700 dark:text-emerald-300':kpis.totalNetProfit<0?'text-red-700 dark:text-red-300':'text-zinc-800 dark:text-zinc-100'}`}>{formatBRL(kpis.totalNetProfit)}</p>
+              <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">{activePeriod.label} · {kpis.totalNetProfit>0?'Resultado positivo':kpis.totalNetProfit<0?'Resultado em prejuízo':'Resultado zerado'}</p>
             </div>
-            <p className="mt-4 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">Base: {enrichedProducts.length} {enrichedProducts.length === 1 ? 'produto' : 'produtos'} · vendas estimadas, não valores recebidos.</p>
-          </motion.div>
-          {/* Indicadores complementares */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="glass-card-ios p-5 sm:p-6">
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Tráfego pago estimado</p>
-              <p className="mt-2.5 break-words font-mono text-[2rem] font-bold leading-none tracking-tight tabular-nums">{formatBRL(kpis.totalPaidTraffic)}</p>
-              <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">Custo por unidade × volume estimado · já descontado do lucro.</p>
+            <div className="glass-panel min-w-0 p-5">
+              <p className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">Margem líquida média</p>
+              <p className="mt-3 font-mono text-3xl font-extrabold tabular-nums">{formatPercent(kpis.avgMarginPct)}</p>
+              <div className="mt-2"><MarginBadge marginPct={kpis.avgMarginPct} status={getMarginStatus(kpis.avgMarginPct)}/></div>
             </div>
-            <motion.div
-              initial={{ opacity: 0, y: 12, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ ...springCard, delay: 0 }}
-              whileHover={{ y: -3, scale: 1.01 }}
-              className="glass-card-ios p-5 sm:p-6"
-            >
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                Margem líquida média
-              </p>
-              <motion.p
-                key={`avg-${channelGroup}-${period}`}
-                initial={{ opacity: 0.4, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25 }}
-                className="mt-2.5 font-mono text-[2rem] font-bold leading-none tracking-tight tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]"
-              >
-                {formatPercent(kpis.avgMarginPct)}
-              </motion.p>
-              <div className="mt-3">
-                <MarginBadge
-                  marginPct={kpis.avgMarginPct}
-                  status={getMarginStatus(kpis.avgMarginPct)}
-                />
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 12, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ ...springCard, delay: 0.05 }}
-              whileHover={{ y: -3, scale: 1.01 }}
-              className="glass-card-ios p-5 sm:p-6"
-            >
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                Ticket médio real
-              </p>
-              <motion.p
-                key={`ticket-${channelGroup}-${period}`}
-                initial={{ opacity: 0.4, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25 }}
-                className="mt-2.5 font-mono text-[2rem] font-bold leading-none tracking-tight tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]"
-              >
-                {formatBRL(kpis.realAvgTicket)}
-              </motion.p>
-              <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
-                Líquido pós-taxas
-              </p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 12, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ ...springCard, delay: 0.1 }}
-              whileHover={{ y: -3, scale: 1.01 }}
-            >
-              <Link
-                href="/produtos?status=danger"
-                className="glass-card-ios group block h-full p-5 transition sm:p-6"
-              >
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                    Em zona de risco
-                  </p>
-                  <ArrowUpRight className="h-4 w-4 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0071E3] dark:group-hover:text-[#0A84FF]" />
-                </div>
-                <motion.p
-                  key={`danger-${channelGroup}-${period}`}
-                  initial={{ opacity: 0.4, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25 }}
-                  className={`mt-2.5 font-mono text-[2rem] font-bold leading-none tracking-tight tabular-nums ${
-                    kpis.dangerCount > 0
-                      ? 'text-[#DC2626] dark:text-[#FF453A]'
-                      : 'text-[#16A34A] dark:text-[#30D158]'
-                  }`}
-                >
-                  {kpis.dangerCount}
-                </motion.p>
-                <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
-                  {kpis.dangerCount > 0
-                    ? `${kpis.negativeCount} no prejuízo`
-                    : 'Catálogo saudável'}
-                </p>
-              </Link>
-            </motion.div>
-
-
+            <Link href="/produtos?status=danger" className="glass-panel group min-w-0 p-5 transition-colors hover:border-[#087E73]">
+              <div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">Produtos em risco</p><ArrowUpRight className="h-4 w-4 text-zinc-400"/></div>
+              <p className={`mt-3 font-mono text-3xl font-extrabold tabular-nums ${kpis.dangerCount>0?'text-red-700 dark:text-red-300':'text-emerald-700 dark:text-emerald-300'}`}>{kpis.dangerCount}</p>
+              <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">{kpis.dangerCount>0?`${kpis.negativeCount} no prejuízo`:'Catálogo saudável'}</p>
+            </Link>
+          </section>
+          <div className="glass-panel grid gap-4 p-5 sm:grid-cols-3">
+            <div><p className="text-xs text-zinc-500 dark:text-zinc-400">Faturamento bruto estimado</p><strong className="mt-1 block text-lg tabular-nums">{formatBRL(kpis.totalGross)}</strong></div>
+            <div><p className="text-xs text-zinc-500 dark:text-zinc-400">Tráfego pago estimado</p><strong className="mt-1 block text-lg tabular-nums">{formatBRL(kpis.totalPaidTraffic)}</strong><p className="text-xs text-zinc-500 dark:text-zinc-400">Já descontado do lucro.</p></div>
+            <div><p className="text-xs text-zinc-500 dark:text-zinc-400">Ticket médio real</p><strong className="mt-1 block text-lg tabular-nums">{formatBRL(kpis.realAvgTicket)}</strong><p className="text-xs text-zinc-500 dark:text-zinc-400">Líquido pós-taxas.</p></div>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 sm:col-span-3">Base: {enrichedProducts.length} {enrichedProducts.length===1?'produto':'produtos'} · vendas estimadas, não valores recebidos.</p>
           </div>
 
           {/* Animated Intuitive Main Chart */}
@@ -996,7 +901,7 @@ export default function DashboardPage() {
                 </h3>
                 <Link
                   href="/produtos"
-                  className="text-xs font-medium text-[#0071E3] transition hover:opacity-80 dark:text-[#0A84FF]"
+                  className="text-xs font-medium text-[#087E73] transition hover:opacity-80 dark:text-[#5EEAD4]"
                 >
                   Ver todos
                 </Link>
@@ -1059,7 +964,7 @@ export default function DashboardPage() {
                 </h3>
                 <Link
                   href="/produtos?status=danger"
-                  className="text-xs font-medium text-[#0071E3] transition hover:opacity-80 dark:text-[#0A84FF]"
+                  className="text-xs font-medium text-[#087E73] transition hover:opacity-80 dark:text-[#5EEAD4]"
                 >
                   Auditar
                 </Link>

@@ -172,7 +172,7 @@ export default function AuditoriaPage() {
             onClick={handleGenerateShareLink}
             className="btn-apple-secondary px-3.5 py-2 text-xs"
           >
-            <Share2 className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#0A84FF]" />
+            <Share2 className="h-3.5 w-3.5 text-[#087E73] dark:text-[#5EEAD4]" />
             {sharingLink ? 'Gerando...' : isDemoMode ? 'Entrar para gerar link' : 'Link partilhável (72h)'}
           </button>
 
@@ -202,9 +202,9 @@ export default function AuditoriaPage() {
 
       {/* Shareable Public Link Strip */}
       {sharedUrl && (
-        <div className="no-print glass-panel mb-6 flex flex-col gap-3 border-[#0071E3]/30 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-[#0A84FF]/35">
+        <div className="no-print glass-panel mb-6 flex flex-col gap-3 border-[#087E73]/30 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-[#5EEAD4]/35">
           <div className="flex min-w-0 items-center gap-2.5">
-            <Link2 className="h-4 w-4 shrink-0 text-[#0071E3] dark:text-[#0A84FF]" />
+            <Link2 className="h-4 w-4 shrink-0 text-[#087E73] dark:text-[#5EEAD4]" />
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                 Link público temporário (somente leitura) ativo
@@ -212,7 +212,7 @@ export default function AuditoriaPage() {
                   ? ` · expira em ${new Date(sharedExpiresAt).toLocaleDateString('pt-BR')}`
                   : ''}
               </p>
-              <p className="truncate font-mono text-xs text-[#0071E3] dark:text-[#0A84FF]">
+              <p className="truncate font-mono text-xs text-[#087E73] dark:text-[#5EEAD4]">
                 {sharedUrl}
               </p>
             </div>
@@ -412,7 +412,7 @@ export default function AuditoriaPage() {
                       {formatPercent(item.current.netMarginPct)})
                     </td>
                     <td data-label="Canal vencedor" className="py-3 px-3">
-                      <span className="inline-flex items-center whitespace-nowrap gap-1 rounded-full bg-[#0071E3]/10 px-2.5 py-0.5 text-xs font-medium text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+                      <span className="inline-flex items-center whitespace-nowrap gap-1 rounded-full bg-[#087E73]/10 px-2.5 py-0.5 text-xs font-medium text-[#087E73] dark:bg-[#087E73]/15 dark:text-[#5EEAD4]">
                         <Award className="h-3 w-3" />
                         {item.bestChannelName}
                       </span>

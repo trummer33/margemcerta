@@ -70,7 +70,7 @@ export function LeadCaptureModal() {
       >
         <div className="mb-4 flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0071E3]/15 text-[#0071E3] dark:bg-[#0A84FF]/15 dark:text-[#0A84FF]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#087E73]/15 text-[#087E73] dark:bg-[#087E73]/15 dark:text-[#5EEAD4]">
               <MessageSquare className="h-4 w-4" />
             </div>
             <div>

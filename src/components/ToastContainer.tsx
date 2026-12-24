@@ -32,7 +32,7 @@ export function ToastContainer() {
               <AlertTriangle className="h-4 w-4 shrink-0 text-[#D97706] dark:text-[#FFD60A]" />
             ),
             info: (
-              <Info className="h-4 w-4 shrink-0 text-[#0071E3] dark:text-[#0A84FF]" />
+              <Info className="h-4 w-4 shrink-0 text-[#087E73] dark:text-[#5EEAD4]" />
             ),
           };
 

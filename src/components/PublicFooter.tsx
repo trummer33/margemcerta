@@ -6,7 +6,7 @@ import { BrandLogo } from '@/components/BrandLogo';
 
 export function PublicFooter() {
   return (
-    <footer className="mx-auto mt-16 max-w-5xl px-4 pb-[max(3rem,env(safe-area-inset-bottom))] sm:px-6">
+    <footer className="mx-auto mt-16 max-w-6xl px-4 pb-[max(3rem,env(safe-area-inset-bottom))] sm:px-6">
       <div className="glass-card-ios flex flex-col items-center justify-between gap-5 px-5 py-5 text-xs text-zinc-600 sm:flex-row sm:gap-4 sm:px-6 dark:text-zinc-400">
         <div className="flex flex-col items-center gap-1.5 text-center sm:flex-row sm:gap-2 sm:text-left">
           <div className="flex items-center gap-2">
