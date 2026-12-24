@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
@@ -15,7 +14,7 @@ import { PublicHeader } from '@/components/PublicHeader';
 import { PublicFooter } from '@/components/PublicFooter';
 import { TiltGlassCard } from '@/components/TiltGlassCard';
 import { LazyMiniSimulatorSheet } from '@/components/LazyMiniSimulatorSheet';
-import { useApp } from '@/context/AppContext';
+import {usePublicSimulator} from '@/hooks/usePublicSimulator';
 
 const PILLARS = [
   {
@@ -75,18 +74,11 @@ const PILLARS = [
 ];
 
 export default function ComoFuncionaPage() {
-  const router = useRouter();
-  const { isAuthenticated } = useApp();
+  const {openSimulator,isLoading}=usePublicSimulator();
   const prefersReducedMotion = useReducedMotion();
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const handleStart = () => {
-    if (isAuthenticated) {
-      router.push('/dashboard');
-      return;
-    }
-    router.push('/entrar?mode=signup');
-  };
+  const handleStart = () => openSimulator();
 
   return (
     <div className="min-h-screen text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -187,6 +179,7 @@ export default function ComoFuncionaPage() {
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.96 }}
             onClick={handleStart}
+            disabled={isLoading}
             className="glass-shimmer inline-flex items-center gap-2 rounded-full bg-[#087E73] px-6 py-3 text-sm font-medium text-white shadow-sm hover:bg-[#066B62] dark:bg-[#087E73] dark:hover:bg-[#066B62]"
           >
             Testar no Modo Demo

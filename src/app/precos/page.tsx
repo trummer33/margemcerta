@@ -103,6 +103,7 @@ function PrecosContent() {
   const searchParams = useSearchParams();
   const {
     isAuthenticated,
+    isDemoMode,
     organization,
     user,
     activePlanTier,
@@ -216,6 +217,7 @@ function PrecosContent() {
   }, [pixData, refreshOrganizationPlan, addToast, organization?.id]);
 
   const handleStartCheckout = async (planId: PlanTier) => {
+    if(!isAuthenticated||isDemoMode){router.push('/entrar?mode=signup');return;}
     setLoadingPlan(planId);
     try {
       const session = (await createSupabaseBrowserClient()?.auth.getSession())?.data.session;
@@ -295,6 +297,7 @@ function PrecosContent() {
   };
 
   const handleOpenCustomerPortal = async () => {
+    if(!isAuthenticated||isDemoMode){router.push('/entrar?mode=login');return;}
     setPortalLoading(true);
     try {
       const res = await fetch('/api/billing/portal', {
@@ -317,12 +320,12 @@ function PrecosContent() {
     }
   };
 
-  const renewal = isAuthenticated ? renewalState(organization?.plan_tier, organization?.subscription_status, organization?.current_period_end,organization?.billing_cycle) : null;
+  const renewal = isAuthenticated&&!isDemoMode ? renewalState(organization?.plan_tier, organization?.subscription_status, organization?.current_period_end,organization?.billing_cycle) : null;
   const content = (
     <div className="mx-auto max-w-5xl">
       <SubscriptionNotice />
       {/* Active Subscription Status Banner (authenticated only) */}
-      {isAuthenticated && (
+      {isAuthenticated&&!isDemoMode && (
         <div className="glass-card-ios mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#087E73]/15 text-[#087E73] dark:bg-[#087E73]/15 dark:text-[#5EEAD4]">
@@ -377,7 +380,7 @@ function PrecosContent() {
           Planos simples para crescer com margem
         </h1>
         <p className="mx-auto mt-2 max-w-lg text-sm text-zinc-600 dark:text-zinc-400">
-          Escolha o ideal para sua operação e mude quando quiser. Pagamento via Pix.
+          Escolha o ideal para sua operação. Veja o valor mensal ou o total anual antes de pagar.
         </p>
 
         {/* Billing Cycle + Payment Method Toggles with Framer Motion layoutId */}
@@ -417,8 +420,14 @@ function PrecosContent() {
 
           <div className="glass-subpanel inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium">
             <QrCode className="h-3.5 w-3.5" />
-            Pix
+            Pix disponível
           </div>
+        </div>
+        <div className="glass-panel mx-auto mt-5 max-w-2xl p-4 text-left">
+          <h2 className="text-sm font-bold">Formas de pagamento</h2>
+          <div className="mt-2 flex flex-wrap gap-2 text-xs"><span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"><QrCode className="h-4 w-4"/>Pix · disponível</span><span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"><CreditCard className="h-4 w-4"/>Cartão · indisponível</span><span className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">Boleto · indisponível</span></div>
+          <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">O pagamento disponível é Pix pelo Mercado Pago, via QR Code ou Pix Copia e Cola. O plano é ativado após a confirmação do pagamento. Não há cobrança para experimentar a demonstração.</p>
+          <a href="mailto:contato@margenvo.com.br" className="mt-2 inline-block text-xs font-semibold text-[#087E73] dark:text-[#5EEAD4]">Dúvidas sobre pagamento? contato@margenvo.com.br</a>
         </div>
       </div>
 

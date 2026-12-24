@@ -227,6 +227,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           )}
 
+          {isDemoMode&&!collapsed&&<Link href="/entrar?mode=signup" className="btn-apple-primary w-full px-2.5 py-2 text-xs">Criar conta grátis</Link>}
           {!collapsed && user?.email && (
             <p className="truncate px-2 text-[11px] text-zinc-500 dark:text-zinc-400">
               {user.email}
@@ -351,6 +352,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </nav>
 
               <div className="border-t border-black/[0.06] p-4 dark:border-white/[0.08]">
+                {isDemoMode&&<Link href="/entrar?mode=signup" className="btn-apple-primary mb-2.5 w-full py-2 text-xs">Criar conta grátis</Link>}
                 {isDemoMode && (
                   <button
                     onClick={resetDemoData}

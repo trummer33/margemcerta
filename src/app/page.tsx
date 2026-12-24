@@ -7,8 +7,10 @@ import {ArrowRight,Calculator,Check,FileBarChart2,Layers,Gem,Shirt,Droplets,Shop
 import {PublicHeader} from '@/components/PublicHeader';
 import {PublicFooter} from '@/components/PublicFooter';
 import {LazyMiniSimulatorSheet} from '@/components/LazyMiniSimulatorSheet';
+import {usePublicSimulator} from '@/hooks/usePublicSimulator';
+import {PublicPricingDemo} from '@/components/PublicPricingDemo';
 import {useApp} from '@/context/AppContext';
-import {formatBRL,formatPercent,calculateProductMetrics,calculatePricing} from '@/lib/pricing';
+import {formatBRL,formatPercent,calculateProductMetrics} from '@/lib/pricing';
 import {DEMO_PRODUCTS} from '@/lib/demo-data';
 
 const SHORTCUT_CARDS = [
@@ -62,21 +64,20 @@ const HOME_PLANS = [
 ];
 
 
-const saleExample=calculatePricing({cmv:45,packagingCost:5,laborCost:0,commissionRate:10,paymentFeeRate:2,anticipationFeeRate:0,fixedFee:0,taxRate:6,sellingPrice:100,desiredMargin:25});
-
 const examples = [
   {category:'Semijoias',title:'Semijoia',icon:Gem,desc:'Banho, pedras e perdas.',position:'left center'},
   {category:'Perfumaria',title:'Perfume',icon:Droplets,desc:'Volume, frasco e envase.',position:'center center'},
-  {category:'Confecção',title:'Confecção',icon:Shirt,desc:'Tecido, aviamentos e costura.',position:'right center'},
+  {category:'Confecção',title:'Moda e vestuário',icon:Shirt,desc:'Tecido, aviamentos e costura.',position:'right center'},
 ] as const;
 
 export default function HomePage(){
   const router=useRouter();
-  const {isAuthenticated}=useApp();
+  const {isAuthenticated,isDemoMode}=useApp();
+  const {openSimulator,isLoading}=usePublicSimulator();
   const [sheetOpen,setSheetOpen]=useState(false);
   const [activeExample,setActiveExample]=useState<(typeof examples)[number]['category']>('Semijoias');
   const [billingCycle,setBillingCycle]=useState<'monthly'|'annual'>('monthly');
-  const handleGetStarted=()=>router.push(isAuthenticated?'/dashboard':'/entrar');
+  const handleGetStarted=()=>router.push(isAuthenticated&&!isDemoMode?'/dashboard':'/entrar?mode=signup');
 
   return <div className="min-h-screen w-full text-[#18252E] dark:text-[#F7F8F5]">
     <PublicHeader onOpenSimulator={()=>setSheetOpen(true)} manageOwnSheet={false}/>
@@ -87,30 +88,21 @@ export default function HomePage(){
           <h1 className="mt-3 text-[clamp(1.95rem,8vw,2.5rem)] font-extrabold leading-[1.08] tracking-[-.045em] sm:mt-4 sm:text-5xl lg:text-6xl">Preço certo.<br/>Margem no controle.</h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed sm:mt-5 text-slate-600 dark:text-slate-300 sm:text-lg">A Margenvo ajuda você a calcular custos, comissões, impostos e tráfego pago, comparar canais de venda e encontrar o preço ideal para sua margem.</p>
           <div className="mt-5 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:mt-7 sm:flex sm:flex-wrap sm:gap-3">
-            <button type="button" onClick={()=>setSheetOpen(true)} className="btn-apple-primary min-h-11 justify-center px-3 py-2.5 text-sm font-semibold sm:min-h-12 sm:px-5 sm:py-3">Simular agora <ArrowRight className="h-4 w-4"/></button>
-            <button type="button" onClick={handleGetStarted} className="btn-apple-secondary min-h-11 justify-center px-3 py-2.5 text-sm font-semibold sm:min-h-12 sm:px-5 sm:py-3">{isAuthenticated?'Acessar painel':'Criar conta grátis'}</button>
+            <button type="button" onClick={()=>document.getElementById('simulacao-publica')?.scrollIntoView({behavior:'smooth',block:'start'})} className="btn-apple-primary min-h-11 justify-center px-3 py-2.5 text-sm font-semibold sm:min-h-12 sm:px-5 sm:py-3">Simular agora <ArrowRight className="h-4 w-4"/></button>
+            <button type="button" onClick={handleGetStarted} className="btn-apple-secondary min-h-11 justify-center px-3 py-2.5 text-sm font-semibold sm:min-h-12 sm:px-5 sm:py-3">{isAuthenticated&&!isDemoMode?'Acessar painel':'Criar conta grátis'}</button>
           </div>
           <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Sem compromisso. Simule com seus próprios números.</p>
         </div>
-        <aside className="glass-panel hidden p-6 lg:block" aria-label="Exemplo ilustrativo de precificação">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#087E73] dark:text-[#5EEAD4]">Exemplo ilustrativo</p>
-          <h2 className="mt-3 text-xl font-bold">Uma venda de R$ 100</h2>
-          <dl className="mt-5 space-y-3 text-sm">
-            <div className="flex justify-between gap-3"><dt>Produto e embalagem</dt><dd className="font-semibold tabular-nums">{formatBRL(saleExample.totalUnitCost)}</dd></div>
-            <div className="flex justify-between gap-3"><dt>Taxas e impostos</dt><dd className="font-semibold tabular-nums">{formatBRL(saleExample.totalDeductions)}</dd></div>
-          </dl>
-          <div className="mt-5 rounded-xl bg-[#E8F3F0] p-4 text-[#066B62] dark:bg-[#103332] dark:text-[#5EEAD4]"><p className="text-xs font-semibold">Quanto sobra no cenário</p><div className="mt-1 flex items-baseline justify-between gap-3"><strong className="text-3xl tabular-nums">{formatBRL(saleExample.netProfit)}</strong><span className="font-semibold">{formatPercent(saleExample.netMarginPct)}</span></div></div>
-          <p className="mt-3 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">Valores fictícios, sem gastos fixos ou anúncios neste exemplo.</p>
-        </aside>
+        <PublicPricingDemo/>
       </section>
 
       <section aria-labelledby="nichos-titulo" className="pb-8">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
           <div><h2 id="nichos-titulo" className="text-xl font-bold tracking-tight sm:text-2xl">Fichas de custo para seu negócio</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Escolha um nicho e veja um exemplo calculado pelo simulador.</p></div>
-          <Link href="/simulador" className="text-sm font-semibold text-[#087E73] dark:text-[#5EEAD4]">Ver simulador completo →</Link>
+          <button type="button" disabled={isLoading} onClick={()=>openSimulator()} className="text-sm font-semibold text-[#087E73] dark:text-[#5EEAD4]">Testar grátis sem cadastro →</button>
         </div>
         <div role="group" aria-label="Escolher exemplo de nicho" className="mb-3 grid grid-cols-3 gap-2 sm:hidden">
-          {examples.map(({category,icon:Icon})=><button type="button" key={category} aria-pressed={activeExample===category} aria-controls={`exemplo-${category}`} onClick={()=>setActiveExample(category)} className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-[11px] font-semibold leading-tight ${activeExample===category?'border-[#087E73] bg-[#E8F3F0] text-[#066B62] dark:border-[#32D5B0] dark:bg-[#103332] dark:text-[#5EEAD4]':'border-zinc-200 text-zinc-600 dark:border-[#303034] dark:text-zinc-300'}`}><Icon className="h-4 w-4" aria-hidden="true"/>{category}</button>)}
+          {examples.map(({category,title,icon:Icon})=><button type="button" key={category} aria-pressed={activeExample===category} aria-controls={`exemplo-${category}`} onClick={()=>setActiveExample(category)} className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-[11px] font-semibold leading-tight ${activeExample===category?'border-[#087E73] bg-[#E8F3F0] text-[#066B62] dark:border-[#32D5B0] dark:bg-[#103332] dark:text-[#5EEAD4]':'border-zinc-200 text-zinc-600 dark:border-[#303034] dark:text-zinc-300'}`}><Icon className="h-4 w-4" aria-hidden="true"/>{title}</button>)}
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           {examples.map(({category,title,icon:Icon,desc,position})=>{
@@ -125,7 +117,7 @@ export default function HomePage(){
             </article>;
           })}
         </div>
-        <div className="mt-3 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400"><ShoppingBag className="h-4 w-4 shrink-0"/> Também há ficha de custo geral para varejo, alimentação, serviços e revenda. Preços ilustrativos, não ofertas comerciais.</div>
+        <div className="glass-panel mt-4 flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div className="flex gap-3"><ShoppingBag className="mt-1 h-6 w-6 shrink-0 text-[#087E73] dark:text-[#5EEAD4]"/><div><h3 className="font-bold">Varejo, comércio e revenda</h3><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Use a ficha geral para qualquer produto, incluindo alimentação, lojas e serviços. Insira os custos e compare canais.</p></div></div><button type="button" onClick={()=>openSimulator({category:'Varejo',productName:'',cmv:0,packagingCost:0,laborCost:0,paidTrafficCost:0,sellingPrice:0})} disabled={isLoading} className="btn-apple-secondary min-h-11 shrink-0 px-4 text-sm">Testar ficha geral <ArrowRight className="h-4 w-4"/></button></div><p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">Valores ilustrativos, não ofertas comerciais.</p>
       </section>
 
       <section className="grid gap-3 border-y border-[#DCE3E0] py-7 dark:border-[#303034] md:grid-cols-3">
@@ -144,7 +136,7 @@ export default function HomePage(){
           <Link href={`/precos?cycle=${billingCycle}`} className={`min-h-11 px-4 py-2.5 text-sm ${plan.popular?'btn-apple-primary':'btn-apple-secondary'}`}>{plan.cta}<ArrowRight className="h-4 w-4"/></Link>
         </article>})}</div>
       </section>
-      <section className="glass-panel flex flex-wrap items-center justify-between gap-5 p-6 sm:p-8"><div><h2 className="text-xl font-bold">Pronto para enxergar sua margem?</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Comece com uma simulação e seus próprios números.</p></div><button type="button" onClick={handleGetStarted} className="btn-apple-primary min-h-12 px-5 text-sm">{isAuthenticated?'Acessar painel':'Criar conta agora'}<ArrowRight className="h-4 w-4"/></button></section>
+      <section className="glass-panel flex flex-wrap items-center justify-between gap-5 p-6 sm:p-8"><div><h2 className="text-xl font-bold">Pronto para enxergar sua margem?</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Comece com uma simulação e seus próprios números.</p></div><button type="button" onClick={handleGetStarted} className="btn-apple-primary min-h-12 px-5 text-sm">{isAuthenticated&&!isDemoMode?'Acessar painel':'Criar conta agora'}<ArrowRight className="h-4 w-4"/></button></section>
     </main>
     <PublicFooter/>
     <LazyMiniSimulatorSheet open={sheetOpen} onClose={()=>setSheetOpen(false)}/>

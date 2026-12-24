@@ -713,7 +713,7 @@ function ProdutosContent() {
           ? {
               name,
               sku: `IMP-${Math.floor(100 + Math.random() * 900)}`,
-              category: detailMode?'Semijoias':nicheCost?.kind==='perfumaria'?'Perfumaria':nicheCost?.kind==='confeccao'?'Confecção':'Importado CSV',
+              category: detailMode?'Semijoias':nicheCost?.kind==='perfumaria'?'Perfumaria':nicheCost?.kind==='confeccao'?'Moda e vestuário':'Importado CSV',
               cmv: effectiveCmv,
               ...(semijewelryCost?{semijewelry_cost:semijewelryCost}:{}),
               ...(nicheCost?{niche_cost:nicheCost}:{}),
@@ -1398,7 +1398,7 @@ function ProdutosContent() {
                 <button type="button" className={!formState.semijewelry_cost&&!formState.niche_cost?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'} onClick={()=>setFormState(s=>({...s,cmv:s.semijewelry_cost?calculateSemijewelryCosts(s.semijewelry_cost,s.packaging_cost,s.labor_cost).cmv:s.niche_cost?calculateNicheCosts(s.niche_cost,s.packaging_cost,s.labor_cost).cmv:s.cmv,semijewelry_cost:null,niche_cost:null}))}>Custo geral</button>
                 <button type="button" className={formState.semijewelry_cost?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'} onClick={()=>setFormState(s=>({...s,category:'Semijoias',semijewelry_cost:s.semijewelry_cost??{...EMPTY_SEMIJEWELRY},niche_cost:null}))}>Semijoias</button>
                 <button type="button" className={formState.niche_cost?.kind==='perfumaria'?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'} onClick={()=>setFormState(s=>({...s,category:'Perfumaria',semijewelry_cost:null,niche_cost:s.niche_cost?.kind==='perfumaria'?s.niche_cost:{...EMPTY_PERFUME}}))}>Perfumaria</button>
-                <button type="button" className={formState.niche_cost?.kind==='confeccao'?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'} onClick={()=>setFormState(s=>({...s,category:'Confecção',semijewelry_cost:null,niche_cost:s.niche_cost?.kind==='confeccao'?s.niche_cost:{...EMPTY_CLOTHING}}))}>Confecção</button>
+                <button type="button" className={formState.niche_cost?.kind==='confeccao'?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'} onClick={()=>setFormState(s=>({...s,category:'Moda e vestuário',semijewelry_cost:null,niche_cost:s.niche_cost?.kind==='confeccao'?s.niche_cost:{...EMPTY_CLOTHING}}))}>Moda e vestuário</button>
               </div>
               {formState.semijewelry_cost && <SemijewelryEditor value={formState.semijewelry_cost} onChange={v=>setFormState(s=>({...s,semijewelry_cost:v}))} packaging={formState.packaging_cost} assembly={formState.labor_cost}/>}
               {formState.niche_cost && <NicheCostEditor value={formState.niche_cost} onChange={v=>setFormState(s=>({...s,niche_cost:v}))} packaging={formState.packaging_cost} labor={formState.labor_cost}/>}

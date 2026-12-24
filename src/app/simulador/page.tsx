@@ -224,10 +224,15 @@ export default function SimuladorPage() {
             sellingPrice?: number;
             desiredMargin?: number;
             taxRate?: number;
+            customFees?: boolean;
+            commissionRate?: number;
+            paymentFeeRate?: number;
+            anticipationFeeRate?: number;
+            fixedFee?: number;
           };
           localStorage.removeItem(PENDING_SIM_STORAGE_KEY);
 
-          if (parsed.productName) setProductName(parsed.productName);
+          if (typeof parsed.productName === 'string') setProductName(parsed.productName);
           if (typeof parsed.category === 'string') setCategory(parsed.category);
           if (typeof parsed.monthlyUnits === 'number') setMonthlyUnits(parsed.monthlyUnits);
           const restoredJewelry=normalizeSemijewelry(parsed.jewelry);
@@ -251,7 +256,15 @@ export default function SimuladorPage() {
                 (parsed.channelId && c.id === parsed.channelId) ||
                 (parsed.channelSlug && c.slug === parsed.channelSlug)
             ) ?? JEWELRY_CHANNEL_PRESETS.find(c=>c.id===parsed.channelId) ?? channels[0];
-          if (matched) {
+          if (parsed.customFees === true) {
+            const amount=(value:unknown,max:number)=>typeof value==='number'&&Number.isFinite(value)?Math.min(max,Math.max(0,value)):0;
+            setSelectedChannelId('custom-public');
+            setChannelName('Cenário personalizado');
+            setCommissionRate(amount(parsed.commissionRate,99));
+            setPaymentFeeRate(amount(parsed.paymentFeeRate,99));
+            setAnticipationFeeRate(amount(parsed.anticipationFeeRate,99));
+            setFixedFee(amount(parsed.fixedFee,1000000));
+          } else if (matched) {
             setSelectedChannelId(matched.id);
             setChannelName(matched.name);
             setCommissionRate(matched.commission_rate);
@@ -686,7 +699,7 @@ export default function SimuladorPage() {
                 <button type="button" onClick={()=>{if(jewelry||niche){setCmv(effectiveCmv);setJewelry(null);setNiche(null);}}} className={!jewelry&&!niche?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'}>Custo geral</button>
                 <button type="button" onClick={()=>{if(!jewelry){setNiche(null);setJewelry({...EMPTY_SEMIJEWELRY});setCategory('Semijoias');}}} className={jewelry?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'}>Semijoias</button>
                 <button type="button" onClick={()=>{if(niche?.kind!=='perfumaria'){setJewelry(null);setNiche({...EMPTY_PERFUME});setCategory('Perfumaria');}}} className={niche?.kind==='perfumaria'?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'}>Perfumaria</button>
-                <button type="button" onClick={()=>{if(niche?.kind!=='confeccao'){setJewelry(null);setNiche({...EMPTY_CLOTHING});setCategory('Confecção');}}} className={niche?.kind==='confeccao'?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'}>Confecção</button>
+                <button type="button" onClick={()=>{if(niche?.kind!=='confeccao'){setJewelry(null);setNiche({...EMPTY_CLOTHING});setCategory('Moda e vestuário');}}} className={niche?.kind==='confeccao'?'btn-apple-primary px-3 py-2 text-xs':'btn-apple-secondary px-3 py-2 text-xs'}>Moda e vestuário</button>
               </div>
               {jewelry && <SemijewelryEditor value={jewelry} onChange={setJewelry} packaging={packagingCost} assembly={laborCost} onExample={()=>{
                 setJewelry({...EXAMPLE_SEMIJEWELRY}); setProductName('Peça de semijoia (exemplo)');setCategory('Semijoias');setMonthlyUnits(50);setPackagingCost(2);setLaborCost(3);
@@ -695,7 +708,7 @@ export default function SimuladorPage() {
               {niche && <NicheCostEditor value={niche} onChange={setNiche} packaging={packagingCost} labor={laborCost} onExample={()=>{
                 const perfume=niche.kind==='perfumaria';
                 setNiche(perfume?{...EXAMPLE_PERFUME}:{...EXAMPLE_CLOTHING});
-                setProductName(perfume?'Perfume 50 ml (exemplo)':'Camiseta (exemplo)');setCategory(perfume?'Perfumaria':'Confecção');setMonthlyUnits(50);
+                setProductName(perfume?'Perfume 50 ml (exemplo)':'Camiseta (exemplo)');setCategory(perfume?'Perfumaria':'Moda e vestuário');setMonthlyUnits(50);
                 setPackagingCost(perfume?4:2);setLaborCost(perfume?2:12);setSellingPrice(perfume?35:95);
                 setTaxRate(6);setDesiredMargin(25);setPaidTrafficCost(0);setPricingMode('price');handleSelectChannel('preset:varejo');setShowAdvanced(true);
               }}/>}
@@ -766,6 +779,7 @@ export default function SimuladorPage() {
                 onChange={(e) => handleSelectChannel(e.target.value)}
                 className="glass-input w-full px-3.5 py-2.5 text-sm"
               >
+                {selectedChannelId==='custom-public'&&<option value="custom-public">Cenário personalizado (taxas informadas)</option>}
                 <optgroup label="Canais cadastrados">{channels.map((ch) => (
                   <option key={ch.id} value={ch.id}>
                     {ch.name} (

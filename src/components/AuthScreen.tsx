@@ -19,6 +19,8 @@ function AuthContent() {
   const searchParams = useSearchParams();
   const {
     isAuthenticated,
+    isDemoMode,
+    signOut,
     supabaseEnabled,
     signIn,
     signInWithGoogle,
@@ -58,10 +60,11 @@ function AuthContent() {
   }, [searchParams]);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      router.replace(getPostAuthDestination());
-    }
-  }, [isAuthenticated, router]);
+    // Opening the login page from a local demo deliberately exits the demo;
+    // it never signs out a real authenticated workspace.
+    if (isDemoMode) {void signOut();return;}
+    if (isAuthenticated) router.replace(getPostAuthDestination());
+  }, [isAuthenticated, isDemoMode, signOut, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

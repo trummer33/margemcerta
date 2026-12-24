@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { ArrowRight, Calculator } from 'lucide-react';
 import { PublicHeader } from '@/components/PublicHeader';
@@ -9,9 +8,8 @@ import { PublicFooter } from '@/components/PublicFooter';
 import { MarginBadge } from '@/components/MarginBadge';
 import { ChannelBadge } from '@/components/ChannelBadge';
 import { LazyMiniSimulatorSheet } from '@/components/LazyMiniSimulatorSheet';
-import { useApp } from '@/context/AppContext';
+import {usePublicSimulator} from '@/hooks/usePublicSimulator';
 import {
-  PENDING_SIM_STORAGE_KEY,
   calculatePricing,
   formatBRL,
   formatPercent,
@@ -168,8 +166,7 @@ const CHANNELS: PublicChannel[] = [
 ];
 
 export default function CanaisPage() {
-  const router = useRouter();
-  const { isAuthenticated } = useApp();
+  const {openSimulator,isLoading}=usePublicSimulator();
 
   const [selectedKey, setSelectedKey] = useState<string>('balcao');
   const [costDraft, setCostDraft] = useState('50');
@@ -212,23 +209,7 @@ export default function CanaisPage() {
     evaluated.rows.find((r) => r.ch.key === selectedKey) ?? evaluated.rows[0];
 
   const handleLoadInDemo = (ch: PublicChannel) => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(
-        PENDING_SIM_STORAGE_KEY,
-        JSON.stringify({
-          productName: 'Cenário Comparador',
-          cmv: unitCost,
-          packagingCost: 0,
-          laborCost: 0,
-          channelSlug: ch.slug,
-          ...(ch.presetId ? { channelId: ch.presetId } : {}),
-          sellingPrice,
-          desiredMargin: 25,
-          taxRate: 6,
-        })
-      );
-    }
-    router.push(isAuthenticated ? '/simulador' : '/entrar?mode=signup');
+    openSimulator({productName:'Cenário Comparador',cmv:unitCost,packagingCost:0,laborCost:0,paidTrafficCost:0,channelSlug:ch.slug,...(ch.presetId?{channelId:ch.presetId}:{}),sellingPrice,desiredMargin:25,taxRate:6});
   };
 
   return (
@@ -381,9 +362,10 @@ export default function CanaisPage() {
                 type="button"
                 whileTap={{ scale: 0.96 }}
                 onClick={() => handleLoadInDemo(activeRow.ch)}
+                disabled={isLoading}
                 className="glass-shimmer inline-flex items-center gap-1.5 rounded-full bg-[#087E73] px-4 py-2.5 text-xs font-medium text-white shadow-sm hover:bg-[#066B62] dark:bg-[#087E73]"
               >
-                Simular no app
+                Testar cenário no simulador
                 <ArrowRight className="h-3.5 w-3.5" />
               </motion.button>
             </div>

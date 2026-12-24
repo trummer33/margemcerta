@@ -56,7 +56,7 @@ export function NicheCostEditor({value,onChange,packaging,labor,onExample}: {val
   const isPerfume=value.kind==='perfumaria';
   return <div className="glass-subpanel space-y-4 p-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div><h3 className="text-sm font-semibold">{isPerfume?'Ficha de perfumaria':'Ficha de confecção'}</h3><p className="text-xs text-zinc-500 dark:text-zinc-400">Custo de insumos por unidade, mais embalagem e mão de obra informadas abaixo.</p></div>
+      <div><h3 className="text-sm font-semibold">{isPerfume?'Ficha de perfumaria':'Ficha de moda e vestuário'}</h3><p className="text-xs text-zinc-500 dark:text-zinc-400">Custo de insumos por unidade, mais embalagem e mão de obra informadas abaixo.</p></div>
       {onExample&&<button type="button" onClick={onExample} className="btn-apple-secondary px-3 py-2 text-xs">Carregar exemplo fictício</button>}
     </div>
     {value.kind==='perfumaria'?<>

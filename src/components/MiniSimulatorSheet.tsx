@@ -2,16 +2,14 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, ArrowRight, X } from 'lucide-react';
 import {
-  PENDING_SIM_STORAGE_KEY,
   calculatePricing,
   formatBRL,
   formatPercent,
 } from '@/lib/pricing';
-import { useApp } from '@/context/AppContext';
+import {usePublicSimulator} from '@/hooks/usePublicSimulator';
 
 const SHEET_CHANNELS = [
   {
@@ -104,8 +102,7 @@ export function MiniSimulatorSheet({
   onClose,
   onLoadInDemo,
 }: MiniSimulatorSheetProps) {
-  const router = useRouter();
-  const { isAuthenticated } = useApp();
+  const {openSimulator,isLoading}=usePublicSimulator();
   const [mounted, setMounted] = useState(false);
   const [channelId, setChannelId] =
     useState<(typeof SHEET_CHANNELS)[number]['id']>('balcao');
@@ -156,18 +153,21 @@ export function MiniSimulatorSheet({
     const scenario = {
       productName: `Cenário ${selected.label}`,
       cmv,
+      packagingCost:0,
+      laborCost:0,
+      paidTrafficCost:0,
       channelSlug: selected.id,
+      taxRate:6,
+      desiredMargin:25,
       sellingPrice,
     };
     if (onLoadInDemo) {
       onLoadInDemo(scenario);
       return;
     }
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(PENDING_SIM_STORAGE_KEY, JSON.stringify(scenario));
-    }
+    if(isLoading)return;
     onClose();
-    router.push(isAuthenticated ? '/simulador' : '/entrar?mode=signup');
+    openSimulator(scenario);
   };
 
   if (!mounted) return null;
@@ -372,11 +372,10 @@ export function MiniSimulatorSheet({
                 type="button"
                 whileTap={{ scale: 0.96 }}
                 onClick={handleLoad}
+                disabled={isLoading}
                 className="glass-shimmer inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#087E73] py-3 text-sm font-medium text-white shadow-sm transition hover:bg-[#066B62] dark:bg-[#087E73] dark:hover:bg-[#066B62]"
               >
-                {isAuthenticated
-                  ? 'Abrir no Simulador completo'
-                  : 'Criar conta e simular grátis'}
+                Testar no simulador completo
                 <ArrowRight className="h-4 w-4" />
               </motion.button>
             </div>

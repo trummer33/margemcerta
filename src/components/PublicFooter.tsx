@@ -2,67 +2,21 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { BrandLogo } from '@/components/BrandLogo';
+import {BrandLogo} from '@/components/BrandLogo';
+import {Mail} from 'lucide-react';
 
-export function PublicFooter() {
-  return (
-    <footer className="mx-auto mt-16 max-w-6xl px-4 pb-[max(3rem,env(safe-area-inset-bottom))] sm:px-6">
-      <div className="glass-card-ios flex flex-col items-center justify-between gap-5 px-5 py-5 text-xs text-zinc-600 sm:flex-row sm:gap-4 sm:px-6 dark:text-zinc-400">
-        <div className="flex flex-col items-center gap-1.5 text-center sm:flex-row sm:gap-2 sm:text-left">
-          <div className="flex items-center gap-2">
-            <BrandLogo size="sm" />
-            <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-              Margenvo
-            </span>
-          </div>
-          <span className="hidden text-zinc-400 sm:inline">·</span>
-          <span className="text-[11px] text-zinc-500 sm:text-xs dark:text-zinc-400">
-            Precificação com Markup Divisor
-          </span>
-        </div>
-
-        <nav
-          aria-label="Links do rodapé"
-          className="grid w-full grid-cols-3 gap-x-3 gap-y-2.5 text-center sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-center sm:gap-4"
-        >
-          <Link
-            href="/como-funciona"
-            className="transition hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
-          >
-            Como funciona
-          </Link>
-          <Link
-            href="/canais"
-            className="transition hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
-          >
-            Canais
-          </Link>
-          <Link
-            href="/precos"
-            className="transition hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
-          >
-            Preços
-          </Link>
-          <Link
-            href="/entrar"
-            className="transition hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
-          >
-            Entrar
-          </Link>
-          <Link
-            href="/termos"
-            className="transition hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
-          >
-            Termos
-          </Link>
-          <Link
-            href="/privacidade"
-            className="transition hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
-          >
-            Privacidade
-          </Link>
-        </nav>
-      </div>
-    </footer>
-  );
+const contact=process.env.NEXT_PUBLIC_CONTACT_EMAIL||'contato@margenvo.com.br';
+export function PublicFooter(){
+ return <footer className="mx-auto mt-12 max-w-6xl px-4 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6">
+ <div className="glass-panel p-5 sm:p-6">
+  <div className="grid gap-5 md:grid-cols-[1fr_1fr_1fr]">
+   <div><Link href="/" className="flex w-fit items-center gap-2 font-bold"><BrandLogo size="sm"/>Margenvo</Link><p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">Precificação, custos e controle de margem.</p></div>
+   <nav aria-label="Links do rodapé" className="grid grid-cols-2 gap-x-3 gap-y-3 text-xs text-zinc-600 dark:text-zinc-300">
+    {[['/como-funciona','Como funciona'],['/canais','Canais'],['/precos','Preços'],['/entrar','Entrar'],['/termos','Termos de Uso'],['/privacidade','Privacidade']].map(([href,label])=><Link key={href} href={href} className="hover:underline">{label}</Link>)}
+   </nav>
+   <div><h2 className="text-xs font-bold uppercase tracking-wide">Atendimento</h2><p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Dúvidas, suporte e privacidade.</p><a href={`mailto:${contact}`} className="mt-2 flex w-fit items-center gap-2 break-all text-sm font-semibold text-[#087E73] hover:underline dark:text-[#5EEAD4]"><Mail className="h-4 w-4 shrink-0"/>{contact}</a></div>
+  </div>
+  <div className="mt-5 border-t border-zinc-200 pt-4 text-center text-xs text-zinc-500 dark:border-zinc-700 dark:text-zinc-400 sm:text-left">© {new Date().getFullYear()} Margenvo. Todos os direitos reservados.</div>
+ </div>
+ </footer>
 }

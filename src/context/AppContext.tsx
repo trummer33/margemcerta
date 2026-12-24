@@ -908,7 +908,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addToast({
         type: 'info',
         title: 'Modo Demonstração ativado',
-        description: 'Explore os 8 produtos realistas e edite tudo livremente.',
+        description: 'Explore cinco exemplos fictícios e teste o simulador. Os dados ficam neste navegador.',
       });
     },
     [addToast, loadDemoData]
@@ -922,7 +922,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     addToast({
       type: 'success',
       title: 'Dados de demonstração restaurados',
-      description: 'Os 8 produtos e presets originais foram recarregados.',
+      description: 'Os cinco produtos fictícios e presets originais foram recarregados.',
     });
   }, [addToast, loadDemoData]);
 

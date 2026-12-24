@@ -93,7 +93,7 @@ export default function OpenGraphImage() {
           {[
             'Semijoias',
             'Perfumaria',
-            'Confecção',
+            'Moda e vestuário',
             'Varejo',
             'Marketplaces',
             'Alimentação',
