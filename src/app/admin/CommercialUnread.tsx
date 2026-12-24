@@ -85,5 +85,5 @@ export function CommercialUnread({ renderedWatermark }: { renderedWatermark: str
   }, [renderedWatermark]);
 
   const badge = commercialBadge(count);
-  return badge ? <span className="ml-auto rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-xs font-bold text-emerald-300" aria-live="polite" aria-label={badge + ' novas solicitações comerciais'} title="Novas solicitações desde a última visualização neste navegador">{badge}</span> : null;
+  return badge ? <span className="ml-auto rounded-full bg-teal-500/15 px-1.5 py-0.5 text-xs font-bold text-[#5EEAD4]" aria-live="polite" aria-label={badge + ' novas solicitações comerciais'} title="Novas solicitações desde a última visualização neste navegador">{badge}</span> : null;
 }
