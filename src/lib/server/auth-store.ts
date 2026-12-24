@@ -13,7 +13,7 @@ import type { ReconciliationResult } from '@/lib/reconciliation';
 export const SESSION_COOKIE_NAME = 'mc_session';
 
 export function isLegacyAuthEnabled(): boolean {
-  return process.env.NODE_ENV !== 'production' && process.env.VERCEL_ENV !== 'production' && process.env.VERCEL_ENV !== 'preview';
+  return process.env.NODE_ENV !== 'production' && process.env.VERCEL_ENV !== 'production' && process.env.VERCEL_ENV !== 'preview' && !process.env.NEXT_PUBLIC_SUPABASE_URL && !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY && !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 }
 
 export interface StoredUser {

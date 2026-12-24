@@ -81,7 +81,7 @@ export async function POST(request: Request) {
       }
     }
 
-    if (user) {
+    if (user && !user.is_anonymous) {
       try {
         const { data: createdOrgData, error: orgErr } = await supabaseAdmin
           .rpc('create_owned_organization', {

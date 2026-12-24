@@ -86,3 +86,12 @@ Contribuições são muito bem-vindas! Veja o guia em [CONTRIBUTING.md](CONTRIBU
 ## Licença
 
 Distribuído sob a licença **MIT**. Consulte [LICENSE](LICENSE) para mais informações.
+
+## Supabase Auth: proteção de rotas
+
+As rotas internas são protegidas por middleware que valida a identidade no Supabase Auth, sem confiar no cookie isoladamente. A landing page, login, recuperação, preços e links públicos de auditoria não exigem login. APIs continuam verificando o usuário, o vínculo com a organização, as assinaturas e o MFA administrativo independentemente do middleware. O modo local/demonstração sem configuração Supabase permanece apenas no desenvolvimento.
+
+- Configure `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (ou a chave anon legada). Nunca exponha `SUPABASE_SERVICE_ROLE_KEY` no frontend.
+- Confira **Authentication → URL Configuration**: URL da aplicação e callbacks permitidos (`/auth/callback`, `/entrar`, `/redefinir-senha` e as variações necessárias de `/auth/callback?next=...`). Mantenha confirmação de email ativa e teste recuperação.
+- Depois dos scripts SQL existentes de segurança, revise/aplique `supabase/migrations/20261224155142_auth_route_rls_hardening.sql`. Não execute novamente o schema base sobre produção após migrar sem revisar as funções e políticas.
+- Testes: `bun test scripts/auth-routes.test.mjs`, `npm run typecheck`, `npm run build`, `E2E_BASE_URL=https://preview.exemplo node scripts/auth-routes-smoke.mjs`. Verifique login, recuperação, Google, MFA e isolamento com duas contas de homologação antes de publicar.

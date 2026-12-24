@@ -70,9 +70,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.replace('/entrar');
+      router.replace('/entrar?next=' + encodeURIComponent(pathname || '/dashboard'));
     }
-  }, [isAuthenticated, isLoading, router]);
+  }, [isAuthenticated, isLoading, router, pathname]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -111,8 +111,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const handleLogout = async () => {
-    await signOut();
-    router.replace('/entrar');
+    if (await signOut()) router.replace('/entrar');
   };
 
   return (
