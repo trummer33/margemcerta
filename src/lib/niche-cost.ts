@@ -48,6 +48,27 @@ export function calculateNicheCosts(input: NicheCost, packaging=0, labor=0) {
   return {...materials,base:materials.valid?roundMoney(materials.base):0,loss:materials.valid?roundMoney(materials.loss):0,cmv,total:roundMoney(cmv+nonnegative(packaging)+nonnegative(labor))};
 }
 
+/** Missing input is guidance, not an error. Keep actual inconsistent volumes distinct. */
+export function nicheCostGuidance(input: NicheCost): { kind: 'guide' | 'warning'; text: string } | null {
+  const result=calculateNicheCosts(input);
+  if(result.valid)return null;
+  if(input.kind==='confeccao'){
+    return input.fabricMeters<=0
+      ? {kind:'guide',text:'Para começar, informe a quantidade de tecido usada em uma peça. Os custos serão calculados automaticamente.'}
+      : {kind:'warning',text:'Revise os custos informados para calcular esta peça.'};
+  }
+  if(input.sourceVolumeMl<=0 || input.bottleVolumeMl<=0){
+    return {kind:'guide',text:'Para começar, informe o volume comprado e o volume de cada frasco. Os custos serão calculados automaticamente.'};
+  }
+  if(input.dilutionMl<=0 && input.dilutionCost>0){
+    return {kind:'warning',text:'Informe também o volume do diluente, ou deixe seu custo em zero.'};
+  }
+  if(result.usableVolume<input.bottleVolumeMl){
+    return {kind:'warning',text:'O volume disponível após as perdas é menor que o volume de um frasco. Revise as quantidades.'};
+  }
+  return {kind:'warning',text:'Revise os volumes e os custos informados.'};
+}
+
 /** CSV stores the detailed worksheet as quoted JSON; blank cells are general cost. */
 export function parseNicheCostCsv(raw: string): NicheCost | null {
   try {

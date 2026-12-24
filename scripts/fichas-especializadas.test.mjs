@@ -62,3 +62,14 @@ test('produto persistido e auditoria usam CMV calculado sem duplicar custo ou tr
  assert.ok(Math.abs(data.items[0].monthlyProfit-1095)<1e-9);
  assert.equal(calculatePricing({cmv:0,packagingCost:0,laborCost:0,commissionRate:0,paymentFeeRate:0,anticipationFeeRate:0,fixedFee:0,taxRate:0,sellingPrice:0,desiredMargin:20}).netProfit,0);
 });
+
+test('ficha vazia orienta sem erro; volumes inconsistentes recebem atenção',()=>{
+ const {nicheCostGuidance}=load('niche-cost');
+ assert.equal(nicheCostGuidance(EMPTY_PERFUME).kind,'guide');
+ assert.equal(nicheCostGuidance(EMPTY_CLOTHING).kind,'guide');
+ assert.equal(nicheCostGuidance({...EXAMPLE_PERFUME,bottleVolumeMl:0}).kind,'guide');
+ assert.equal(nicheCostGuidance({...EXAMPLE_PERFUME,bottleVolumeMl:600}).kind,'warning');
+ assert.equal(nicheCostGuidance({...EXAMPLE_PERFUME,dilutionMl:0}).kind,'warning');
+ assert.equal(nicheCostGuidance(EXAMPLE_PERFUME),null);
+ assert.equal(nicheCostGuidance(EXAMPLE_CLOTHING),null);
+});

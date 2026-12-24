@@ -979,8 +979,8 @@ export default function SimuladorPage() {
             )}
 
             {incompleteFicha?<div className="glass-panel p-6" role="status">
-              <h2 className="text-sm font-semibold">Complete a ficha para calcular os resultados</h2>
-              <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">Informe os volumes ou a metragem de tecido para estimar a margem e o preço ideal.</p>
+              <h2 className="text-sm font-semibold">Sua simulação começa aqui</h2>
+              <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">Preencha a ficha de custo ou carregue o exemplo fictício. A margem e o preço ideal aparecem quando os dados necessários estiverem completos.</p>
             </div>:<div className="glass-panel p-6">
               <div className="flex items-start justify-between gap-2">
                 <div>
