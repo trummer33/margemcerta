@@ -47,12 +47,12 @@ export function AdminMfa() {
   return <section className="rounded-2xl border border-slate-300/30 bg-slate-900 p-6 text-white">
     <h1 className="text-2xl font-bold">Verificação administrativa</h1>
     <p className="mt-3 text-sm text-slate-300" role="status">{message}</p>
-    {canEnroll && <button type="button" disabled={busy} onClick={enroll} className="mt-5 rounded-lg bg-emerald-500 px-4 py-3 text-slate-950 font-semibold disabled:opacity-50">Configurar autenticador</button>}
+    {canEnroll && <button type="button" disabled={busy} onClick={enroll} className="mt-5 admin-action admin-action-primary">Configurar autenticador</button>}
     {qr && <img className="mt-5 w-52 h-52 rounded-lg bg-white p-2" src={qr} alt="QR de configuração do seu autenticador. Não compartilhe." />}
     {factorId && <form className="mt-6 flex flex-wrap gap-3" onSubmit={verify}>
       <label className="sr-only" htmlFor="mfa-code">Código de seis dígitos</label>
-      <input id="mfa-code" className="rounded-lg border border-slate-600 bg-slate-950 p-3" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,''))} />
-      <button type="submit" disabled={busy||code.length!==6} className="rounded-lg bg-emerald-500 px-5 text-slate-950 font-semibold disabled:opacity-50">{busy?'Verificando...':'Verificar'}</button>
+      <input id="mfa-code" className="min-h-11 min-w-0 max-w-full rounded-xl border border-slate-600 bg-slate-950 px-3 py-2" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,''))} />
+      <button type="submit" disabled={busy||code.length!==6} className="admin-action admin-action-primary">{busy?'Verificando...':'Verificar'}</button>
     </form>}
   </section>;
 }

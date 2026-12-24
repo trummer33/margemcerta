@@ -10,7 +10,7 @@ type Lead = {
 };
 const LEGACY_TEMPLATE_KEY = 'margemcerta_commercial_template_v1';
 const templateKey = (sender: CommercialSender) => `margemcerta_commercial_template_v2_${sender}`;
-const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-700 px-4 py-2 text-sm font-semibold hover:bg-slate-800 disabled:opacity-50';
+const button = 'admin-action admin-action-secondary';
 const input = 'w-full min-h-28 rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm leading-relaxed text-slate-100';
 
 export function CommercialDesk({ leads, defaultSender = 'joao' }: { leads: Lead[]; defaultSender?: CommercialSender }) {
@@ -54,7 +54,7 @@ export function CommercialDesk({ leads, defaultSender = 'joao' }: { leads: Lead[
   return <>
     <div className="border-b border-slate-800 p-5">
       <details>
-        <summary className="min-h-11 cursor-pointer font-semibold text-emerald-300">Modelo de resposta</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-emerald-300">Modelo de resposta</summary>
         <label className="mb-3 block space-y-2 text-sm text-slate-300"><span>Assinatura do atendimento</span><select aria-label="Atendente do modelo comercial" value={sender} onChange={event => {setSender(event.target.value === 'pedro' ? 'pedro' : 'joao');setFeedback('');}} className="w-full max-w-xs rounded-xl border border-slate-700 bg-slate-950 p-3 text-slate-100"><option value="joao">João Vitor</option><option value="pedro">Pedro</option></select></label>
         <label className="block space-y-2 text-sm text-slate-300">
           <span>Edite o texto padrão. Use {'{nome}'}, {'{empresa}'} e {'{plano}'} para personalizar.</span>
@@ -81,7 +81,7 @@ export function CommercialDesk({ leads, defaultSender = 'joao' }: { leads: Lead[
           <div className="flex flex-wrap items-start gap-2"><span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">Interesse: {lead.plan}</span><span className={'rounded-full px-3 py-1 text-xs ' + (responded ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300')}>{responded ? 'Respondido' : 'Pendente'}</span>{archived && <span className="rounded-full bg-slate-700 px-3 py-1 text-xs">Arquivado</span>}</div>
         </div>
         {!archived && <details>
-          <summary className="min-h-11 cursor-pointer font-semibold text-emerald-300">Preparar resposta</summary>
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-emerald-300">Preparar resposta</summary>
           <label className="block space-y-2 text-sm text-slate-300"><span>Rascunho de {sender === 'pedro' ? 'Pedro' : 'João Vitor'} (edite antes de abrir ou copiar)</span><textarea className={input} value={text} maxLength={4000} onChange={event => setDrafts(previous => ({...previous, [draftKey]: event.target.value}))}/></label>
           <div className="mt-3 flex flex-wrap gap-2">
             {email && text.trim() && <a className={button} href={'mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent('Demonstração Margenvo') + '&body=' + encodeURIComponent(text)}>Abrir e-mail</a>}

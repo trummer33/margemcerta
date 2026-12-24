@@ -67,6 +67,28 @@
   }
 
   /* Primary macOS system blue button */
+  .admin-nav-item {
+    @apply flex min-h-12 items-center gap-2.5 rounded-xl px-3 py-2 text-[15px] font-semibold transition-colors lg:min-h-11 lg:px-2.5 lg:text-sm lg:font-medium;
+  }
+
+  .admin-action {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-center text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:opacity-50 md:min-h-0 md:text-xs;
+  }
+
+  @media (pointer: coarse) {
+    .admin-action {
+      @apply min-h-11 text-sm;
+    }
+  }
+
+  .admin-action-primary {
+    @apply border border-transparent bg-emerald-500 text-slate-950 hover:bg-emerald-400;
+  }
+
+  .admin-action-secondary {
+    @apply border border-slate-700 hover:bg-slate-800;
+  }
+
   .btn-apple-primary {
     @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#087E73] font-medium text-white shadow-sm transition hover:bg-[#066B62] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087E73]/50 disabled:opacity-50 dark:bg-[#087E73] dark:hover:bg-[#066B62] dark:focus-visible:ring-[#5EEAD4]/50;
   }

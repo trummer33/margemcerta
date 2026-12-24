@@ -2,8 +2,8 @@ import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isCommercialLeadId } from '@/lib/commercial-admin';
 
-const field='min-h-11 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100';
-const button='inline-flex min-h-11 items-center rounded-xl border border-slate-700 px-4 py-2 text-sm font-semibold hover:bg-slate-800';
+const field='min-w-0 min-h-11 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100';
+const button='admin-action admin-action-secondary';
 const date=(value:string)=>new Date(value).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
 const money=(value:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value);
 function url(org:string,q:string,page=1){
@@ -31,7 +31,7 @@ export async function SupportProductCatalog({db,adminId,params}:{db:SupabaseClie
     <form action="/admin" method="get" className="flex flex-wrap gap-2">
       <input type="hidden" name="section" value="suporte"/>
       {org&&<input type="hidden" name="org" value={org}/>}
-      <label className="flex flex-col gap-1 text-sm text-slate-300">{org?'Buscar produto':'Buscar empresa autorizada'}<input name="q" maxLength={100} defaultValue={q} className={field}/></label>
+      <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-300">{org?'Buscar produto':'Buscar empresa autorizada'}<input name="q" maxLength={100} defaultValue={q} className={field}/></label>
       <button className={button+' self-end'} type="submit">Buscar</button>
     </form>
     {org ? <div className="overflow-x-auto"><table className="table-cards admin-table w-full text-left text-sm"><thead className="text-slate-400"><tr><th className="p-3">Nome</th><th className="p-3">Categoria</th><th className="p-3">Preço de venda</th></tr></thead><tbody>{(data.items as {name:string;category:string;selling_price:number}[]).map((product,i)=><tr key={i} className="border-t border-slate-800"><td data-cell="main" className="p-3 font-medium">{product.name}</td><td data-label="Categoria" className="p-3">{product.category}</td><td data-label="Preço de venda" className="p-3">{money(Number(product.selling_price))}</td></tr>)}</tbody></table></div> :
