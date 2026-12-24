@@ -21,7 +21,6 @@ function AuthContent() {
   const {
     isAuthenticated,
     isDemoMode,
-    isDemoMode,
     signOut,
     supabaseEnabled,
     signIn,
@@ -68,7 +67,7 @@ function AuthContent() {
     // it never signs out a real authenticated workspace.
     if (isDemoMode) {void signOut();return;}
     if (isAuthenticated) router.replace(getPostAuthDestination());
-  }, [isAuthenticated, isDemoMode, signOut, router]);
+  }, [isAuthenticated, isDemoMode, signOut, router, searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
