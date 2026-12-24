@@ -33,6 +33,11 @@ test('login exits demo session and custom scenario fees are preserved',()=>{
 test('contact, copyright and honest payment availability are present',()=>{
  assert.match(read('src/components/PublicFooter.tsx'),/contato@margenvo.com.br/);
  assert.match(read('src/components/PublicFooter.tsx'),/Todos os direitos reservados/);
- assert.match(read('src/app/precos/page.tsx'),/Cartão · indisponível/);
- assert.match(read('src/app/precos/page.tsx'),/Boleto · indisponível/);
+ const prices=read('src/app/precos/page.tsx');
+ assert.match(prices,/Pix · disponível/);
+ assert.doesNotMatch(prices,/Cartão · indisponível|Boleto · indisponível/);
+ assert.match(read('src/app/precos/layout.tsx'),/title: 'Planos e Preços'/);
+ assert.doesNotMatch(prices,/Solicitar nota fiscal \/ suporte financeiro/);
+ assert.match(prices,/Margenvo \| Suporte ao cliente/);
+ assert.match(prices,/Margenvo \| Solicitação de nota fiscal/);
 });

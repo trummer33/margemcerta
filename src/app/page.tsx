@@ -3,7 +3,7 @@
 import React,{useState} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {ArrowRight,Calculator,Check,FileBarChart2,Layers,Gem,Shirt,Droplets,ShoppingBag} from 'lucide-react';
+import {ArrowRight,Calculator,Check,FileBarChart2,Layers,Gem,Shirt,Droplets,ShoppingBag,Utensils} from 'lucide-react';
 import {PublicHeader} from '@/components/PublicHeader';
 import {PublicFooter} from '@/components/PublicFooter';
 import {LazyMiniSimulatorSheet} from '@/components/LazyMiniSimulatorSheet';
@@ -65,9 +65,11 @@ const HOME_PLANS = [
 
 
 const examples = [
-  {category:'Semijoias',title:'Semijoia',icon:Gem,desc:'Banho, pedras e perdas.',position:'left center'},
-  {category:'Perfumaria',title:'Perfume',icon:Droplets,desc:'Volume, frasco e envase.',position:'center center'},
-  {category:'Confecção',title:'Moda e vestuário',icon:Shirt,desc:'Tecido, aviamentos e costura.',position:'right center'},
+  {category:'Varejo',title:'Varejo',icon:ShoppingBag,desc:'Compare o custo de compra e o preço de revenda.'},
+  {category:'Alimentação',title:'Alimentação',icon:Utensils,desc:'Veja o impacto da embalagem e da comissão de entrega.'},
+  {category:'Semijoias',title:'Semijoia',icon:Gem,desc:'Banho, pedras e perdas.'},
+  {category:'Perfumaria',title:'Perfume',icon:Droplets,desc:'Volume, frasco e envase.'},
+  {category:'Confecção',title:'Moda e vestuário',icon:Shirt,desc:'Tecido, aviamentos e costura.'},
 ] as const;
 
 export default function HomePage(){
@@ -75,7 +77,7 @@ export default function HomePage(){
   const {isAuthenticated,isDemoMode}=useApp();
   const {openSimulator,isLoading}=usePublicSimulator();
   const [sheetOpen,setSheetOpen]=useState(false);
-  const [activeExample,setActiveExample]=useState<(typeof examples)[number]['category']>('Semijoias');
+  const [activeExample,setActiveExample]=useState<(typeof examples)[number]['category']>('Varejo');
   const [billingCycle,setBillingCycle]=useState<'monthly'|'annual'>('monthly');
   const handleGetStarted=()=>router.push(isAuthenticated&&!isDemoMode?'/dashboard':'/entrar?mode=signup');
 
@@ -98,26 +100,35 @@ export default function HomePage(){
 
       <section aria-labelledby="nichos-titulo" className="pb-8">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
-          <div><h2 id="nichos-titulo" className="text-xl font-bold tracking-tight sm:text-2xl">Fichas de custo para seu negócio</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Escolha um nicho e veja um exemplo calculado pelo simulador.</p></div>
+          <div><h2 id="nichos-titulo" className="text-xl font-bold tracking-tight sm:text-2xl">Fichas de custo para seu negócio</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Escolha um exemplo e ajuste os valores no simulador.</p></div>
           <button type="button" disabled={isLoading} onClick={()=>openSimulator()} className="text-sm font-semibold text-[#087E73] dark:text-[#5EEAD4]">Testar grátis sem cadastro →</button>
         </div>
-        <div role="group" aria-label="Escolher exemplo de nicho" className="mb-3 grid grid-cols-3 gap-2 sm:hidden">
-          {examples.map(({category,title,icon:Icon})=><button type="button" key={category} aria-pressed={activeExample===category} aria-controls={`exemplo-${category}`} onClick={()=>setActiveExample(category)} className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-[11px] font-semibold leading-tight ${activeExample===category?'border-[#087E73] bg-[#E8F3F0] text-[#066B62] dark:border-[#32D5B0] dark:bg-[#103332] dark:text-[#5EEAD4]':'border-zinc-200 text-zinc-600 dark:border-[#303034] dark:text-zinc-300'}`}><Icon className="h-4 w-4" aria-hidden="true"/>{title}</button>)}
+        <div role="group" aria-label="Escolher exemplo de nicho" className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {examples.map(({category,title,icon:Icon})=><button type="button" key={category} aria-pressed={activeExample===category} aria-controls={`exemplo-${category}`} onClick={()=>setActiveExample(category)} className={`flex min-h-12 min-w-0 last:col-span-2 sm:last:col-span-1 sm:flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-xs font-semibold leading-tight ${activeExample===category?'border-[#087E73] bg-[#E8F3F0] text-[#066B62] dark:border-[#32D5B0] dark:bg-[#103332] dark:text-[#5EEAD4]':'border-zinc-200 text-zinc-600 dark:border-[#303034] dark:text-zinc-300'}`}><Icon className="h-4 w-4" aria-hidden="true"/>{title}</button>)}
         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {examples.map(({category,title,icon:Icon,desc,position})=>{
+        <div className="grid gap-4">
+          {examples.map(({category,icon:Icon,desc})=>{
             const product=DEMO_PRODUCTS.find(p=>p.category===category)!;
             const metrics=calculateProductMetrics(product);
-            return <article key={category} id={`exemplo-${category}`} className={`glass-panel min-w-0 overflow-hidden ${activeExample===category?'block':'hidden sm:block'}`}>
-              <div aria-label={`Foto ilustrativa de ${title.toLowerCase()}`} role="img" className="h-36 bg-[#EDEBE5] sm:h-auto sm:aspect-[3/2]" style={{backgroundImage:'url(/images/nichos-margenvo.webp)',backgroundSize:'300% auto',backgroundPosition:position,backgroundRepeat:'no-repeat'}}/>
-              <div className="p-3.5 sm:p-4"><h3 className="flex items-center gap-2 text-base font-bold"><Icon className="h-4 w-4 text-[#087E73] dark:text-[#5EEAD4]"/>{title}</h3><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{desc}</p>
-              <dl className="mt-3 space-y-2 text-sm"><div className="flex justify-between gap-2"><dt>Custo por unidade</dt><dd className="font-semibold tabular-nums">{formatBRL(metrics.totalUnitCost)}</dd></div><div className="flex justify-between gap-2"><dt>Margem desejada</dt><dd className="font-semibold tabular-nums">{formatPercent(product.desired_margin)}</dd></div></dl>
+            return <article key={category} id={`exemplo-${category}`} className={`glass-panel min-w-0 ${activeExample===category?'block':'hidden'}`}>
+              <div className="grid gap-4 p-4 sm:grid-cols-2 sm:items-center sm:gap-8 sm:p-6"><div><h3 className="flex items-center gap-2 text-base font-bold"><Icon className="h-4 w-4 text-[#087E73] dark:text-[#5EEAD4]"/>{product.name}</h3><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{desc}</p><p className="mt-3 text-sm font-medium">{product.channel_name}</p></div>
+              <div><dl className="mt-3 space-y-2 text-sm"><div className="flex justify-between gap-2"><dt>Custo por unidade</dt><dd className="font-semibold tabular-nums">{formatBRL(metrics.totalUnitCost)}</dd></div><div className="flex justify-between gap-2"><dt>Margem desejada</dt><dd className="font-semibold tabular-nums">{formatPercent(product.desired_margin)}</dd></div></dl>
               <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-[#E8F3F0] px-3 py-2.5 text-[#066B62] dark:bg-[#103332] dark:text-[#5EEAD4]"><span className="text-xs font-semibold">Preço sugerido</span><strong className="text-lg tabular-nums">{metrics.idealPrice===null?'—':formatBRL(metrics.idealPrice)}</strong></div>
-              </div>
+              <button type="button" disabled={isLoading} className="btn-apple-primary mt-3 min-h-11 w-full text-sm"
+                onClick={()=>openSimulator({
+                  productName:product.name, category, cmv:product.cmv, packagingCost:product.packaging_cost,
+                  laborCost:product.labor_cost, jewelry:product.semijewelry_cost, niche:product.niche_cost,
+                  paidTrafficCost:product.paid_traffic_cost, monthlyUnits:product.monthly_units_sold,
+                  channelId:product.channel_id ?? 'preset:revendedora', sellingPrice:product.selling_price,
+                  desiredMargin:product.desired_margin, taxRate:product.tax_rate,
+                  customFees:isAuthenticated && !isDemoMode, commissionRate:product.commission_rate,
+                  paymentFeeRate:product.payment_fee_rate, anticipationFeeRate:product.anticipation_fee_rate, fixedFee:product.fixed_fee,
+                })}>Editar exemplo no simulador <ArrowRight className="h-4 w-4"/></button>
+              </div></div>
             </article>;
           })}
         </div>
-        <div className="glass-panel mt-4 flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"><div className="flex gap-3"><ShoppingBag className="mt-1 h-6 w-6 shrink-0 text-[#087E73] dark:text-[#5EEAD4]"/><div><h3 className="font-bold">Varejo, comércio e revenda</h3><p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Use a ficha geral para qualquer produto, incluindo alimentação, lojas e serviços. Insira os custos e compare canais.</p></div></div><button type="button" onClick={()=>openSimulator({category:'Varejo',productName:'',cmv:0,packagingCost:0,laborCost:0,paidTrafficCost:0,sellingPrice:0})} disabled={isLoading} className="btn-apple-secondary min-h-11 shrink-0 px-4 text-sm">Testar ficha geral <ArrowRight className="h-4 w-4"/></button></div><p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">Valores ilustrativos, não ofertas comerciais.</p>
+        <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">Valores ilustrativos, não ofertas comerciais.</p>
       </section>
 
       <section className="grid gap-3 border-y border-[#DCE3E0] py-7 dark:border-[#303034] md:grid-cols-3">

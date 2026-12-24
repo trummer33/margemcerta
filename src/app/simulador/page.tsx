@@ -165,6 +165,24 @@ export default function SimuladorPage() {
   const [niche, setNiche] = useState<NicheCost | null>(null);
   const [paidTrafficCost, setPaidTrafficCost] = useState(0);
   const [quoteShock, setQuoteShock] = useState(10);
+  const retail = !!(jewelry || niche) || /varejo|perfum|semijoia|moda|vestuário|confecção/i.test(category);
+  const food = !retail && /alimenta|comida|delivery|restaurante|lanchonete|pizzaria|hambúrguer|confeitaria|marmita/i.test(category);
+  const segmentLabel = retail ? 'Sugestões para varejo' : food ? 'Sugestões para alimentação' : 'Canais cadastrados';
+  const primary: typeof channels = [];
+  const other: typeof channels = [];
+  for (const channel of channels) {
+    const delivery = /i[- ]?food|99[- ]?food|rappi/i.test(channel.slug + ' ' + channel.name);
+    const direct = channel.slug === 'balcao' || /balcão|whatsapp/i.test(channel.name);
+    const suggested = retail ? !delivery : !food || direct || delivery;
+    (suggested ? primary : other).push(channel);
+  }
+  const channelOption = (ch: (typeof channels)[number]) => (
+    <option key={ch.id} value={ch.id}>
+      {ch.name} ({formatPercent(ch.commission_rate + ch.payment_fee_rate + ch.anticipation_fee_rate)}
+      {ch.fixed_fee > 0 ? ` + ${formatBRL(ch.fixed_fee)}` : ''})
+    </option>
+  );
+
   const nicheResult = niche ? calculateNicheCosts(niche, packagingCost, laborCost) : null;
   const incompleteFicha=!!nicheResult&&!nicheResult.valid;
   const effectiveCmv = jewelry ? calculateSemijewelryCosts(jewelry, packagingCost, laborCost).cmv : nicheResult?.cmv ?? cmv;
@@ -780,18 +798,15 @@ export default function SimuladorPage() {
                 className="glass-input w-full px-3.5 py-2.5 text-sm"
               >
                 {selectedChannelId==='custom-public'&&<option value="custom-public">Cenário personalizado (taxas informadas)</option>}
-                <optgroup label="Canais cadastrados">{channels.map((ch) => (
-                  <option key={ch.id} value={ch.id}>
-                    {ch.name} (
-                    {formatPercent(
-                      ch.commission_rate +
-                        ch.payment_fee_rate +
-                        ch.anticipation_fee_rate
-                    )}
-                    {ch.fixed_fee > 0 ? ` + ${formatBRL(ch.fixed_fee)}` : ''})
-                  </option>
-                ))}</optgroup>
-                <optgroup label="Presets editáveis (valores ilustrativos)">{JEWELRY_CHANNEL_PRESETS.map(ch=><option key={ch.id} value={ch.id}>{ch.name}</option>)}</optgroup>
+                {primary.length > 0 && (
+                  <optgroup label={segmentLabel}>{primary.map(channelOption)}</optgroup>
+                )}
+                <optgroup label="Modelos editáveis (taxas ilustrativas)">
+                  {JEWELRY_CHANNEL_PRESETS.map(ch => <option key={ch.id} value={ch.id}>{ch.name}</option>)}
+                </optgroup>
+                {other.length > 0 && (
+                  <optgroup label="Outros canais cadastrados">{other.map(channelOption)}</optgroup>
+                )}
               </select>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

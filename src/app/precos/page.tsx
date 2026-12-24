@@ -425,7 +425,7 @@ function PrecosContent() {
         </div>
         <div className="glass-panel mx-auto mt-5 max-w-2xl p-4 text-left">
           <h2 className="text-sm font-bold">Formas de pagamento</h2>
-          <div className="mt-2 flex flex-wrap gap-2 text-xs"><span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"><QrCode className="h-4 w-4"/>Pix · disponível</span><span className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"><CreditCard className="h-4 w-4"/>Cartão · indisponível</span><span className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">Boleto · indisponível</span></div>
+          <div className="mt-2 flex flex-wrap gap-2 text-xs"><span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"><QrCode className="h-4 w-4"/>Pix · disponível</span></div>
           <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">O pagamento disponível é Pix pelo Mercado Pago, via QR Code ou Pix Copia e Cola. O plano é ativado após a confirmação do pagamento. Não há cobrança para experimentar a demonstração.</p>
           <a href="mailto:contato@margenvo.com.br" className="mt-2 inline-block text-xs font-semibold text-[#087E73] dark:text-[#5EEAD4]">Dúvidas sobre pagamento? contato@margenvo.com.br</a>
         </div>

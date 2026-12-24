@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Planos e Preços (Pix)',
+  title: 'Planos e Preços',
   description:
     'Planos Essencial, Pro e Multi-Loja com 20% OFF no anual, pagamento via Pix Nacional e ativação após confirmação.',
   openGraph: {
