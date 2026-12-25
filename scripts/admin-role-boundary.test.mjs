@@ -11,7 +11,7 @@ delete process.env.MARGEM_ADMIN_TRAINEE_FULL_ACCESS;
 process.env.SUPABASE_SERVICE_ROLE_KEY='local-mock-only';
 afterAll(()=>{for(const name of vars){if(prior[name]===undefined)delete process.env[name];else process.env[name]=prior[name];}});
 const capturedFilters = [];
-let identity=trainee, aal='aal2', reads=0, writes=0, allowRead=false, allowCommercialWrite=false, lastRpc=null;
+let identity=trainee, aal='aal2', reads=0, writes=0, allowRead=false, allowCommercialWrite=false, allowTestArchiveWrite=false, lastRpc=null;
 mock.module('../src/lib/supabase/server',()=>({createSupabaseServerClient:async()=>({auth:{
  getClaims:async()=>({data:{claims:{sub:identity,aal}},error:null}),
  getUser:async()=>({data:{user:{id:identity}},error:null}),
@@ -25,11 +25,12 @@ mock.module('../src/lib/server/supabase-admin',()=>({createSupabaseAdminClient:(
    for(const method of ['select','eq','neq','or','not','is','gt','lte','ilike','order','range','limit'])builder[method]=(...args)=>{if(method==='eq')capturedFilters.push([table,...args]);return builder;};
    return builder;
  },
- rpc(name,args){writes++;lastRpc={name,args};if(allowCommercialWrite&&name==='set_commercial_lead_admin_state')return Promise.resolve({data:true,error:null});throw Error('Mutation must not run');},
+ rpc(name,args){writes++;lastRpc={name,args};if(allowCommercialWrite&&name==='set_commercial_lead_admin_state')return Promise.resolve({data:true,error:null});if(allowTestArchiveWrite&&name==='set_admin_test_organization_archive')return Promise.resolve({data:true,error:null});throw Error('Mutation must not run');},
 })}));
 const { GET: accessRoute }=await import('../src/app/api/admin/access/route');
 const { GET: unreadRoute }=await import('../src/app/api/admin/commercial-unread/route');
 const { POST: stateRoute }=await import('../src/app/api/admin/commercial-state/route');
+const { POST: testArchiveRoute }=await import('../src/app/api/admin/test-organizations/route');
 const { default: AdminPage }=await import('../src/app/admin/page');
 
 const unreadRequest=()=>new Request('https://example.test/api/admin/commercial-unread');
@@ -185,4 +186,25 @@ test('commercial listing hides internal and identified test data; filters are re
    expect(capturedFilters).toContainEqual(['billing_orders','admin_test_record',true]);
    expect(writes).toBe(0);
  } finally {allowRead=false;reads=0;capturedFilters.length=0;}
+});
+
+
+test('test organization archive requires primary admin AAL2, same origin and exact confirmation',async()=>{
+  const org='00000000-0000-4000-8000-000000000009';
+  const req=(action='archive',confirm='ARQUIVAR',origin='https://example.test',id=org)=>new Request('https://example.test/api/admin/test-organizations',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({id,action,confirm,adminId:outsider})});
+  writes=0;reads=0;allowTestArchiveWrite=true;
+  try{
+    for(const [who,level] of [[outsider,'aal2'],[trainee,'aal2'],[owner,'aal1']]){identity=who;aal=level;expect((await testArchiveRoute(req())).status).toBe(404);}
+    identity=owner;aal='aal2';
+    expect((await testArchiveRoute(req('archive','wrong'))).status).toBe(400);
+    expect((await testArchiveRoute(req('delete','EXCLUIR'))).status).toBe(400);
+    expect((await testArchiveRoute(req('archive','ARQUIVAR','https://other.test'))).status).toBe(403);
+    expect((await testArchiveRoute(req('archive','ARQUIVAR','https://example.test','not-uuid'))).status).toBe(400);
+    expect(writes).toBe(0);
+    expect((await testArchiveRoute(req())).status).toBe(200);
+    expect(lastRpc).toEqual({name:'set_admin_test_organization_archive',args:{p_org:org,p_admin:owner,p_action:'archive'}});
+    expect((await testArchiveRoute(req('restore','RESTAURAR'))).status).toBe(200);
+    expect(lastRpc.args.p_action).toBe('restore');
+    expect(writes).toBe(2);
+  }finally{allowTestArchiveWrite=false;writes=0;reads=0;}
 });
