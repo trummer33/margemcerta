@@ -82,18 +82,19 @@ export default function HomePage(){
   const handleGetStarted=()=>router.push(isAuthenticated&&!isDemoMode?'/dashboard':'/entrar?mode=signup');
 
   return <div className="min-h-screen w-full text-[#18252E] dark:text-[#F7F8F5]">
-    <PublicHeader onOpenSimulator={()=>setSheetOpen(true)} manageOwnSheet={false}/>
+    <PublicHeader compactHome onOpenSimulator={()=>setSheetOpen(true)} manageOwnSheet={false}/>
     <main className="mx-auto max-w-6xl px-4 sm:px-7">
-      <section className="grid items-center gap-6 py-8 sm:py-14 lg:grid-cols-[1.2fr_.8fr] lg:gap-14">
+      <section className="grid items-center gap-4 pt-6 pb-5 sm:gap-6 sm:py-14 lg:grid-cols-[1.2fr_.8fr] lg:gap-14">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[.13em] sm:text-xs sm:tracking-[.16em] text-[#087E73] dark:text-[#5EEAD4]">Precificação · Custos · Margem de lucro</p>
-          <h1 className="mt-3 text-[clamp(1.95rem,8vw,2.5rem)] font-extrabold leading-[1.08] tracking-[-.045em] sm:mt-4 sm:text-5xl lg:text-6xl">Preço certo.<br/>Margem no controle.</h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed sm:mt-5 text-slate-600 dark:text-slate-300 sm:text-lg">A Margenvo ajuda você a calcular custos, comissões, impostos e tráfego pago, comparar canais de venda e encontrar o preço ideal para sua margem.</p>
-          <div className="mt-5 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:mt-7 sm:flex sm:flex-wrap sm:gap-3">
-            <button type="button" onClick={()=>document.getElementById('simulacao-publica')?.scrollIntoView({behavior:'smooth',block:'start'})} className="btn-apple-primary min-h-11 justify-center px-3 py-2.5 text-sm font-semibold sm:min-h-12 sm:px-5 sm:py-3">Simular agora <ArrowRight className="h-4 w-4"/></button>
-            <button type="button" onClick={handleGetStarted} className="btn-apple-secondary min-h-11 justify-center px-3 py-2.5 text-sm font-semibold sm:min-h-12 sm:px-5 sm:py-3">{isAuthenticated&&!isDemoMode?'Acessar painel':'Criar conta grátis'}</button>
+          <p className="hidden sm:block text-[10px] font-semibold uppercase tracking-[.13em] sm:text-xs sm:tracking-[.16em] text-[#087E73] dark:text-[#5EEAD4]">Precificação · Custos · Margem de lucro</p>
+          <h1 className="text-[clamp(1.65rem,8.1vw,2.5rem)] font-extrabold leading-[1.08] tracking-[-.045em] sm:mt-4 sm:text-5xl lg:text-6xl">Preço certo.<br/>Margem no controle.</h1>
+          <p className="mt-2 text-sm leading-5 text-zinc-700 dark:text-zinc-300 sm:hidden">Veja quanto sobra de cada venda depois das taxas e dos impostos.</p>
+          <p className="hidden sm:block mt-3 max-w-xl text-sm leading-relaxed sm:mt-5 text-slate-600 dark:text-slate-300 sm:text-lg">A Margenvo ajuda você a calcular custos, comissões, impostos e tráfego pago, comparar canais de venda e encontrar o preço ideal para sua margem.</p>
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:mt-7 sm:flex sm:flex-wrap sm:gap-3">
+            <button type="button" onClick={()=>{const card=document.getElementById('simulacao-publica');card?.focus({preventScroll:true});card?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});}} className="btn-apple-primary min-h-11 justify-center px-3 py-2.5 text-sm font-semibold sm:min-h-12 sm:px-5 sm:py-3"><span className="sm:hidden">Simular grátis</span><span className="hidden sm:inline">Simular agora</span> <ArrowRight className="h-4 w-4"/></button>
+            <button type="button" onClick={handleGetStarted} className="btn-apple-secondary max-sm:hidden min-h-11 justify-center px-3 py-2.5 text-sm font-semibold sm:min-h-12 sm:px-5 sm:py-3">{isAuthenticated&&!isDemoMode?'Acessar painel':'Criar conta grátis'}</button>
           </div>
-          <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Sem compromisso. Simule com seus próprios números.</p>
+          <p className="hidden sm:block mt-3 text-xs text-slate-500 dark:text-slate-400">Sem compromisso. Simule com seus próprios números.</p>
         </div>
         <PublicPricingDemo/>
       </section>
@@ -101,7 +102,7 @@ export default function HomePage(){
       <section aria-labelledby="nichos-titulo" className="pb-8">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
           <div><h2 id="nichos-titulo" className="text-xl font-bold tracking-tight sm:text-2xl">Fichas de custo para seu negócio</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Escolha um exemplo e ajuste os valores no simulador.</p></div>
-          <button type="button" disabled={isLoading} onClick={()=>openSimulator()} className="text-sm font-semibold text-[#087E73] dark:text-[#5EEAD4]">Testar grátis sem cadastro →</button>
+          <button type="button" disabled={isLoading} onClick={()=>openSimulator()} className="hidden sm:block text-sm font-semibold text-[#087E73] dark:text-[#5EEAD4]">Testar grátis sem cadastro →</button>
         </div>
         <div role="group" aria-label="Escolher exemplo de nicho" className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
           {examples.map(({category,title,icon:Icon})=><button type="button" key={category} aria-pressed={activeExample===category} aria-controls={`exemplo-${category}`} onClick={()=>setActiveExample(category)} className={`flex min-h-12 min-w-0 last:col-span-2 sm:last:col-span-1 sm:flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-xs font-semibold leading-tight ${activeExample===category?'border-[#087E73] bg-[#E8F3F0] text-[#066B62] dark:border-[#32D5B0] dark:bg-[#103332] dark:text-[#5EEAD4]':'border-zinc-200 text-zinc-600 dark:border-[#303034] dark:text-zinc-300'}`}><Icon className="h-4 w-4" aria-hidden="true"/>{title}</button>)}
@@ -137,7 +138,7 @@ export default function HomePage(){
 
       <section id="planos" className="py-12 sm:py-16">
         <header className="mb-7 text-center"><h2 className="text-2xl font-extrabold tracking-tight sm:text-4xl">Planos simples para crescer com margem</h2><p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Escolha o ideal para a sua operação.</p>
-          <div className="mt-5 inline-flex rounded-xl border border-[#DCE3E0] p-1 dark:border-[#303034]">{(['monthly','annual'] as const).map(cycle=><button key={cycle} aria-pressed={billingCycle===cycle} onClick={()=>setBillingCycle(cycle)} type="button" className={`rounded-lg px-4 py-2 text-sm font-semibold ${billingCycle===cycle?'bg-[#087E73] text-white':'text-slate-600 dark:text-slate-300'}`}>{cycle==='monthly'?'Mensal':'Anual (-20%)'}</button>)}</div>
+          <div className="mt-5 inline-flex rounded-xl border border-[#DCE3E0] p-1 dark:border-[#303034]">{(['monthly','annual'] as const).map(cycle=><button key={cycle} aria-pressed={billingCycle===cycle} onClick={()=>setBillingCycle(cycle)} type="button" className={`max-sm:min-h-11 rounded-lg px-4 py-2 text-sm font-semibold ${billingCycle===cycle?'bg-[#087E73] text-white':'text-slate-600 dark:text-slate-300'}`}>{cycle==='monthly'?'Mensal':'Anual (-20%)'}</button>)}</div>
         </header>
         <div className="grid gap-4 lg:grid-cols-3">{HOME_PLANS.map(plan=>{const price=billingCycle==='annual'?Math.round(plan.monthly*.8):plan.monthly;return <article key={plan.id} className={`glass-panel flex flex-col p-6 ${plan.popular?'ring-1 ring-[#087E73] dark:ring-[#32D5B0]':''}`}>
           <h3 className="flex items-center justify-between gap-2 text-lg font-bold">{plan.name}{plan.popular&&<span className="rounded-full bg-[#E8F3F0] px-2.5 py-1 text-xs text-[#066B62] dark:bg-[#103332] dark:text-[#5EEAD4]">Recomendado</span>}</h3><p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{plan.summary}</p>

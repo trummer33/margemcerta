@@ -18,11 +18,13 @@ const PUBLIC_NAV = [
 
 interface PublicHeaderProps {
   onOpenSimulator?: () => void;
+  compactHome?: boolean;
   manageOwnSheet?: boolean;
 }
 
 export function PublicHeader({
   onOpenSimulator,
+  compactHome = false,
   manageOwnSheet = true,
 }: PublicHeaderProps) {
   const pathname = usePathname();
@@ -50,7 +52,7 @@ export function PublicHeader({
           {/* Logo */}
           <Link
             href="/"
-            className="flex min-w-0 shrink-0 items-center gap-2 pl-1"
+            className={`flex min-w-0 shrink-0 items-center gap-2 pl-1 ${compactHome ? 'max-sm:min-h-11' : ''}`}
           >
             <BrandLogo size="md" />
             <span className="truncate text-[14px] font-bold tracking-tight text-[#1D1D1F] sm:text-[15px] dark:text-[#F5F5F7]">
@@ -95,7 +97,7 @@ export function PublicHeader({
               type="button"
               whileTap={{ scale: 0.96 }}
               onClick={handleOpenSimulator}
-              className="glass-shimmer inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#087E73] px-3.5 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-[#066B62] sm:px-4 dark:bg-[#087E73] dark:hover:bg-[#066B62]"
+              className={`glass-shimmer ${compactHome ? 'hidden sm:inline-flex' : 'inline-flex'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#087E73] px-3.5 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-[#066B62] sm:px-4 dark:bg-[#087E73] dark:hover:bg-[#066B62]`}
             >
               <Calculator className="h-3.5 w-3.5 shrink-0" />
               <span>
@@ -107,6 +109,7 @@ export function PublicHeader({
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-zinc-700 transition hover:bg-black/[0.06] md:hidden dark:text-zinc-200 dark:hover:bg-white/10"
             >
@@ -129,7 +132,8 @@ export function PublicHeader({
               transition={{ type: 'spring', stiffness: 360, damping: 28 }}
               className="mt-2.5 rounded-2xl border border-[#DCE3E0] bg-white p-3.5 shadow-lg md:hidden dark:border-[#303034] dark:bg-[#171719]"
             >
-              <nav className="flex flex-col gap-1">
+              <nav className={`flex flex-col gap-1 ${compactHome ? 'max-sm:[&_a]:min-h-11 max-sm:[&_button]:min-h-11 max-sm:[&_button]:min-w-11 max-sm:[&_[role=radiogroup]]:max-w-full' : ''}`}>
+                {compactHome && <button type="button" onClick={handleOpenSimulator} className="flex items-center gap-2 rounded-2xl px-4 text-sm font-medium sm:hidden"><Calculator className="h-4 w-4"/>Simulador rápido</button>}
                 {PUBLIC_NAV.map((item) => {
                   const active = pathname === item.href;
                   return (
@@ -147,7 +151,7 @@ export function PublicHeader({
                   );
                 })}
                 <div className="my-2 border-t border-black/[0.06] dark:border-white/[0.08]" />
-                <div className="flex items-center justify-between px-3 py-1">
+                <div className={`flex items-center justify-between px-3 py-1 ${compactHome ? 'max-sm:flex-col max-sm:gap-1 max-sm:px-0' : ''}`}>
                   <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                     Aparência
                   </span>
@@ -158,7 +162,8 @@ export function PublicHeader({
                   href={isAuthenticated ? '/dashboard' : '/entrar'}
                   className="rounded-2xl bg-[#087E73]/10 px-4 py-2.5 text-center text-sm font-semibold text-[#087E73] transition hover:bg-[#087E73]/15 dark:bg-[#087E73]/15 dark:text-[#5EEAD4]"
                 >
-                  {isAuthenticated ? 'Ir para o Painel' : 'Entrar ou criar conta'}
+                  {compactHome && <span className="sm:hidden">Acessar painel</span>}
+                  <span className={compactHome ? 'hidden sm:inline' : undefined}>{isAuthenticated ? 'Ir para o Painel' : 'Entrar ou criar conta'}</span>
                 </Link>
               </nav>
             </motion.div>
