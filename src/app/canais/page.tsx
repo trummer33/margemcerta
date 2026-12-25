@@ -6,7 +6,6 @@ import { ArrowRight, Calculator } from 'lucide-react';
 import { PublicHeader } from '@/components/PublicHeader';
 import { PublicFooter } from '@/components/PublicFooter';
 import { MarginBadge } from '@/components/MarginBadge';
-import { ChannelBadge } from '@/components/ChannelBadge';
 import { LazyMiniSimulatorSheet } from '@/components/LazyMiniSimulatorSheet';
 import {usePublicSimulator} from '@/hooks/usePublicSimulator';
 import {
@@ -232,7 +231,7 @@ export default function CanaisPage() {
           </p>
         </div>
 
-        <p className="mx-auto mt-4 max-w-2xl rounded-xl border border-zinc-200 bg-white/60 p-3 text-center text-xs leading-relaxed text-zinc-600 dark:border-zinc-700 dark:bg-white/[0.05] dark:text-zinc-300">Valores e taxas ilustrativos, não são tabelas oficiais. A simulação usa imposto de 6%, sem custos fixos ou anúncios. Confirme suas taxas e ajuste-as no simulador completo.</p>
+        <p className="mx-auto mt-4 max-w-2xl rounded-xl border border-zinc-200 bg-white/60 p-3 text-center text-xs leading-relaxed text-zinc-600 dark:border-zinc-700 dark:bg-white/[0.05] dark:text-zinc-300">Os nomes identificam os canais simulados e não indicam parceria. Os valores e as taxas são ilustrativos. A simulação usa imposto de 6%, sem custos fixos ou anúncios. Confirme suas taxas e ajuste-as no simulador completo.</p>
 
         {/* Interactive iOS Segmented Control + Quick Inputs */}
         <div className="glass-card-ios mt-10 p-6 sm:p-8">
@@ -246,7 +245,8 @@ export default function CanaisPage() {
                     key={ch.key}
                     type="button"
                     onClick={() => setSelectedKey(ch.key)}
-                    className={`relative rounded-xl px-4 py-2 text-xs font-medium transition ${
+                    aria-pressed={active}
+                    className={`relative min-h-11 rounded-xl px-1.5 sm:px-3 py-2 text-xs font-medium transition ${
                       active
                         ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
                         : 'text-zinc-600 hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:text-[#F5F5F7]'
@@ -263,7 +263,7 @@ export default function CanaisPage() {
                         className="absolute inset-0 rounded-xl bg-white/90 shadow-sm dark:bg-white/[0.15]"
                       />
                     )}
-                    <span className="relative z-10 whitespace-nowrap">
+                    <span className="relative z-10">
                       {ch.shortLabel}
                     </span>
                   </button>
@@ -308,7 +308,7 @@ export default function CanaisPage() {
           <div className="glass-subpanel mt-6 flex flex-col justify-between gap-6 p-6 sm:flex-row sm:items-center">
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <ChannelBadge slug={activeRow.ch.slug} name={activeRow.ch.name} />
+
                 <h2 className="text-lg font-semibold tracking-tight">
                   {activeRow.ch.name}
                 </h2>
@@ -391,10 +391,10 @@ export default function CanaisPage() {
                 }`}
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <ChannelBadge slug={ch.slug} name={ch.name} size="sm" />
-                      <h3 className="truncate text-sm font-semibold tracking-tight">
+
+                      <h3 className="break-words text-sm font-semibold tracking-tight">
                         {ch.name}
                       </h3>
                     </div>

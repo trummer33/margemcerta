@@ -32,7 +32,7 @@ const SHEET_CHANNELS = [
   },
   {
     id: 'ml-premium',
-    label: 'M. Livre',
+    label: 'Mercado Livre',
     rateLabel: '17,5% + R$6',
     commission: 17.5,
     payment: 0,
@@ -209,7 +209,7 @@ export function MiniSimulatorSheet({
                   type="button"
                   onClick={onClose}
                   aria-label="Fechar simulador"
-                  className="rounded-full bg-black/[0.05] p-2 text-zinc-700 transition hover:bg-black/10 hover:text-[#1D1D1F] dark:bg-white/[0.1] dark:text-zinc-200 dark:hover:bg-white/15 dark:hover:text-[#F5F5F7]"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-black/[0.05] p-2 text-zinc-700 transition hover:bg-black/10 hover:text-[#1D1D1F] dark:bg-white/[0.1] dark:text-zinc-200 dark:hover:bg-white/15 dark:hover:text-[#F5F5F7]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -220,7 +220,7 @@ export function MiniSimulatorSheet({
                 <span className="mb-2 block text-xs font-medium text-zinc-700 dark:text-zinc-200">
                   Canal de venda (taxa ilustrativa: {selected.rateLabel})
                 </span>
-                <div className="relative grid grid-cols-4 rounded-xl border border-black/[0.08] bg-black/[0.05] p-1 dark:border-white/[0.1] dark:bg-white/[0.08]">
+                <div className="relative grid grid-cols-2 min-[400px]:grid-cols-4 rounded-xl border border-black/[0.08] bg-black/[0.05] p-1 dark:border-white/[0.1] dark:bg-white/[0.08]">
                   {SHEET_CHANNELS.map((ch) => {
                     const active = ch.id === channelId;
                     return (
@@ -228,7 +228,8 @@ export function MiniSimulatorSheet({
                         key={ch.id}
                         type="button"
                         onClick={() => setChannelId(ch.id)}
-                        className={`relative z-10 rounded-lg px-1.5 py-2 text-center text-xs font-medium transition-colors ${
+                        aria-pressed={active}
+                        className={`relative z-10 min-h-11 rounded-lg px-1.5 py-2 text-center text-xs font-medium transition-colors ${
                           active
                             ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
                             : 'text-zinc-700 hover:text-[#1D1D1F] dark:text-zinc-300 dark:hover:text-[#F5F5F7]'
@@ -245,7 +246,7 @@ export function MiniSimulatorSheet({
                             className="absolute inset-0 -z-10 rounded-lg bg-white shadow-sm dark:bg-white/[0.18]"
                           />
                         )}
-                        <span className="block whitespace-nowrap">{ch.label}</span>
+                        <span className="block leading-tight">{ch.label}</span>
                       </button>
                     );
                   })}
