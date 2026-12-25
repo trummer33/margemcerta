@@ -25,6 +25,7 @@ const HOME_PLANS = [
     monthly: 79,
     summary: 'Para sair das planilhas com precisão.',
     bullets: [
+      'Dashboard próprio da empresa com dados isolados',
       'Até 50 SKUs ativos',
       'Simulador com Markup Divisor',
       'Presets de venda direta e marketplaces',
@@ -38,6 +39,7 @@ const HOME_PLANS = [
     monthly: 169,
     summary: 'Para escalar lucro em múltiplos canais.',
     bullets: [
+      'Dashboard próprio da empresa com dados isolados',
       'SKUs e exportações ilimitadas',
       'Laboratório Pro: simule cenários e impacto no lucro',
       'Reconciliação de taxas e Modo Reverso',
@@ -52,6 +54,7 @@ const HOME_PLANS = [
     monthly: 349,
     summary: 'Para redes, grupos e múltiplas empresas.',
     bullets: [
+      'Dashboard próprio da empresa com dados isolados',
       'Painel Multi-Loja: compare margens e resultados das suas empresas',
       'Inclui o Laboratório Pro',
       'Múltiplas lojas e CNPJs isolados',

@@ -1,5 +1,6 @@
 'use client';
 
+import { ChannelBadge, RateNote } from '@/components/ChannelBadge';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -14,7 +15,6 @@ import {
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { SupportProductConsent } from '@/components/SupportProductConsent';
-import { ChannelBadge } from '@/components/ChannelBadge';
 import { useApp } from '@/context/AppContext';
 import { formatBRL, formatPercent } from '@/lib/pricing';
 import { subscriptionAccess } from '@/lib/renewal';
@@ -416,9 +416,7 @@ export default function ConfiguracoesPage() {
                 Presets de Canais de Venda & Taxas
               </h2>
               <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                Edite as alíquotas de iFood, Mercado Livre, Shopee e maquininhas
-                de acordo com seu contrato.
-              </p>
+                <RateNote /></p>
             </div>
           </div>
 
@@ -445,12 +443,7 @@ export default function ConfiguracoesPage() {
                     <tr key={ch.id}>
                       <td data-cell="main" className="py-3 pr-3 font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
                         <div className="flex items-center gap-2.5">
-                          <ChannelBadge
-                            slug={ch.slug}
-                            name={ch.name}
-                            size="sm"
-                          />
-                          <span>{ch.name}</span>
+                          <ChannelBadge channel={ch} />
                         </div>
                       </td>
                       <td data-label="Comissão (%)" className="py-3 px-2">

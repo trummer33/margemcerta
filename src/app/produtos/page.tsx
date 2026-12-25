@@ -1,5 +1,6 @@
 'use client';
 
+import { ChannelBadge, RateNote, channelDetail } from '@/components/ChannelBadge';
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { createPortal } from 'react-dom';
@@ -37,7 +38,7 @@ import {
   formatBRL,
   formatPercent,
 } from '@/lib/pricing';
-import { DEMO_PRODUCTS } from '@/lib/demo-data';
+import { ExampleDrafts } from '@/components/ExampleDrafts';
 import type { MarginStatus, Product } from '@/lib/types';
 
 type SortKey =
@@ -989,7 +990,7 @@ function ProdutosContent() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#087E73]/30 bg-[#087E73]/10 px-3 py-2 text-xs font-medium text-[#087E73] transition hover:bg-[#087E73] hover:text-white dark:border-[#5EEAD4]/35 dark:bg-[#087E73]/15 dark:text-[#5EEAD4] dark:hover:bg-[#087E73] dark:hover:text-white"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Aplicar sugerido ({batchCandidates.length})
+              Aplicar preço sugerido ({batchCandidates.length})
             </button>
           )}
         </div>
@@ -1025,7 +1026,7 @@ function ProdutosContent() {
           </h3>
           <p className="mt-1 max-w-sm text-xs text-zinc-600 dark:text-zinc-400">
             {products.length === 0
-              ? 'Cadastre seu primeiro produto ou carregue 5 exemplos realistas para visualizar margens e recomendações imediatamente.'
+              ? 'Cadastre um produto ou explore cinco exemplos temporários. Eles não entram no catálogo nem nos indicadores.'
               : 'Ajuste os filtros ou cadastre um novo produto.'}
           </p>
           {products.length === 0 && (
@@ -1038,35 +1039,7 @@ function ProdutosContent() {
                 <Plus className="h-3.5 w-3.5" />
                 Cadastrar 1.º produto
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const samples = DEMO_PRODUCTS.slice(0, 5).map((item) => ({
-                    name: item.name,
-                    sku: item.sku,
-                    category: item.category,
-                    cmv: item.cmv,
-                    packaging_cost: item.packaging_cost,
-                    labor_cost: item.labor_cost,
-                    channel_id: null,
-                    channel_name: item.channel_name,
-                    commission_rate: item.commission_rate,
-                    payment_fee_rate: item.payment_fee_rate,
-                    anticipation_fee_rate: item.anticipation_fee_rate,
-                    fixed_fee: item.fixed_fee,
-                    tax_rate:
-                      organization?.default_tax_rate ?? item.tax_rate,
-                    selling_price: item.selling_price,
-                    desired_margin: item.desired_margin,
-                    monthly_units_sold: item.monthly_units_sold,
-                  }));
-                  bulkImportProducts(samples);
-                }}
-                className="btn-apple-secondary rounded-full px-4 py-2 text-xs"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-[#087E73] dark:text-[#5EEAD4]" />
-                Carregar 5 produtos de exemplo
-              </button>
+              <ExampleDrafts key={organization?.id} />
             </div>
           )}
         </div>
@@ -1269,7 +1242,7 @@ function ProdutosContent() {
                                   className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs text-[#087E73] transition hover:bg-black/[0.05] dark:text-[#5EEAD4] dark:hover:bg-white/[0.08]"
                                 >
                                   <Sparkles className="h-3.5 w-3.5" />
-                                  Aplicar sugerido
+                                  Aplicar preço sugerido
                                 </button>
                               )}
                             <button
@@ -1374,7 +1347,7 @@ function ProdutosContent() {
                   <label className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
                     Canal de Venda
                   </label>
-                  <select
+                  <select aria-describedby="channel-info"
                     value={formState.channel_id}
                     onChange={(e)=>{
                       const id=e.target.value;
@@ -1386,11 +1359,12 @@ function ProdutosContent() {
                     <option value="">{formState.channel_name || 'Canal personalizado'}</option>
                     <optgroup label="Canais cadastrados">{channels.map((ch) => (
                       <option key={ch.id} value={ch.id}>
-                        {ch.name} ({ch.commission_rate + ch.payment_fee_rate}%)
+                        {ch.name} ({ch.commission_rate + ch.payment_fee_rate + ch.anticipation_fee_rate}%){channelDetail(ch) && " · " + channelDetail(ch)}
                       </option>
                     ))}</optgroup>
                     <optgroup label="Presets ilustrativos">{JEWELRY_CHANNEL_PRESETS.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>
                   </select>
+              <div id="channel-info" className="mt-2 space-y-2"><ChannelBadge channel={channels.find(ch => ch.id === formState.channel_id)} /><RateNote /></div>
                 </div>
               </div>
 
@@ -1727,7 +1701,7 @@ function ProdutosContent() {
                     onClick={handleConfirmCsvImport}
                     className="btn-apple-primary px-4 py-2 text-xs"
                   >
-                    Importar {csvValidation.validRows.length} válidas
+                    Cadastrar no catálogo ({csvValidation.validRows.length})
                   </button>
                 </div>
               </div>

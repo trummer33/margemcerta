@@ -1,5 +1,6 @@
 'use client';
 
+import { ChannelBadge, RateNote, channelDetail } from '@/components/ChannelBadge';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -179,7 +180,7 @@ export default function SimuladorPage() {
   const channelOption = (ch: (typeof channels)[number]) => (
     <option key={ch.id} value={ch.id}>
       {ch.name} ({formatPercent(ch.commission_rate + ch.payment_fee_rate + ch.anticipation_fee_rate)}
-      {ch.fixed_fee > 0 ? ` + ${formatBRL(ch.fixed_fee)}` : ''})
+      {ch.fixed_fee > 0 ? ` + ${formatBRL(ch.fixed_fee)}` : ''}){channelDetail(ch) && ' · ' + channelDetail(ch)}
     </option>
   );
 
@@ -791,7 +792,7 @@ export default function SimuladorPage() {
                 </Link>
               </div>
 
-              <select
+              <select aria-describedby="channel-info"
                 aria-label="Selecionar canal"
                 value={selectedChannelId}
                 onChange={(e) => handleSelectChannel(e.target.value)}
@@ -808,6 +809,7 @@ export default function SimuladorPage() {
                   <optgroup label="Outros canais cadastrados">{other.map(channelOption)}</optgroup>
                 )}
               </select>
+              <div id="channel-info" className="mt-2 space-y-2"><ChannelBadge channel={channels.find(ch => ch.id === selectedChannelId)} /><RateNote /></div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <SliderNumberInput

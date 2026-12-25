@@ -122,7 +122,7 @@ export default function ComoFuncionaPage() {
                   className="p-6 sm:p-8"
                 >
                   <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
-                    <div className="lg:col-span-7">
+                    <div className="min-w-0 lg:col-span-7">
                       <div className="flex items-center gap-3">
                         <div className="relative inline-flex items-center justify-center">
                           <span
@@ -133,7 +133,7 @@ export default function ComoFuncionaPage() {
                             className={`relative h-7 w-7 stroke-[1.75] ${pillar.iconColor}`}
                           />
                         </div>
-                        <span className="font-mono text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        <span className="text-sm font-semibold tracking-wide text-zinc-700 dark:text-zinc-300">
                           PASSO {pillar.step}
                         </span>
                       </div>
@@ -141,24 +141,24 @@ export default function ComoFuncionaPage() {
                       <h2 className="mt-4 text-2xl font-semibold tracking-tight">
                         {pillar.title}
                       </h2>
-                      <p className="mt-1 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                      <p className="mt-1 text-base font-semibold text-zinc-700 dark:text-zinc-300">
                         {pillar.subtitle}
                       </p>
-                      <p className="mt-2.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                      <p className="mt-3 text-base leading-7 text-zinc-700 dark:text-zinc-300">
                         {pillar.desc}
                       </p>
 
-                      <div className="glass-subpanel mt-4 inline-block px-3.5 py-2 font-mono text-xs text-[#087E73] dark:text-[#5EEAD4]">
+                      <div className="glass-subpanel mt-4 block max-w-full px-4 py-3 font-mono text-base font-semibold leading-7 [overflow-wrap:anywhere] text-[#05665D] dark:text-[#5EEAD4]">
                         {pillar.formula}
                       </div>
                     </div>
 
-                    <div className="lg:col-span-5">
+                    <div className="min-w-0 lg:col-span-5">
                       <ul className="space-y-3">
                         {pillar.bullets.map((b) => (
                           <li
                             key={b}
-                            className="flex items-start gap-2.5 text-xs text-zinc-700 sm:text-sm dark:text-zinc-300"
+                            className="flex items-start gap-3 text-base leading-7 text-zinc-700 dark:text-zinc-300"
                           >
                             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#16A34A] dark:text-[#30D158]" />
                             <span>{b}</span>

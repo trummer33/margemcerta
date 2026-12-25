@@ -1,5 +1,6 @@
 'use client';
 
+import { ChannelBadge, RateNote } from '@/components/ChannelBadge';
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Calculator } from 'lucide-react';
@@ -310,7 +311,7 @@ export default function CanaisPage() {
               <div className="flex flex-wrap items-center gap-2.5">
 
                 <h2 className="text-lg font-semibold tracking-tight">
-                  {activeRow.ch.name}
+                  <ChannelBadge channel={activeRow.ch} />
                 </h2>
                 <MarginBadge
                   marginPct={activeRow.calc.netMarginPct}
@@ -339,7 +340,7 @@ export default function CanaisPage() {
                   initial={{ opacity: 0.6, y: 2 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.16 }}
-                  className={`font-mono text-2xl font-semibold tabular-nums ${
+                  className={`font-mono text-2xl [overflow-wrap:anywhere] font-semibold tabular-nums ${
                     activeRow.calc.netProfit >= 0
                       ? 'text-[#16A34A] dark:text-[#30D158]'
                       : 'text-[#DC2626] dark:text-[#FF453A]'
@@ -352,7 +353,7 @@ export default function CanaisPage() {
                 <span className="block text-[11px] text-zinc-500">
                   Preço ideal (25%)
                 </span>
-                <span className="font-mono text-2xl font-semibold tabular-nums">
+                <span className="font-mono text-2xl [overflow-wrap:anywhere] font-semibold tabular-nums">
                   {activeRow.calc.idealPrice !== null
                     ? formatBRL(activeRow.calc.idealPrice)
                     : 'Inviável'}
@@ -373,7 +374,8 @@ export default function CanaisPage() {
         </div>
 
         {/* All Channels Side-by-Side */}
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="my-4"><RateNote /></div>
+        <div className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4">
           {evaluated.rows.map(({ ch, calc }) => {
             const isWinner = ch.key === evaluated.bestKey;
             const isSelected = ch.key === selectedKey;
@@ -395,7 +397,7 @@ export default function CanaisPage() {
                     <div className="flex items-center gap-2.5 min-w-0">
 
                       <h3 className="break-words text-sm font-semibold tracking-tight">
-                        {ch.name}
+                        <ChannelBadge channel={ch} />
                       </h3>
                     </div>
                     {isWinner && (
@@ -404,7 +406,7 @@ export default function CanaisPage() {
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                  <p className="mt-1 font-mono text-sm tabular-nums text-zinc-700 dark:text-zinc-300">
                     {formatPercent(calc.totalFeeRatePct)}
                     {ch.fixedFee > 0 ? ` + ${formatBRL(ch.fixedFee)}` : ''}
                   </p>
@@ -414,7 +416,7 @@ export default function CanaisPage() {
                       Lucro estimado
                     </span>
                     <p
-                      className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${
+                      className={`mt-1 font-mono text-2xl [overflow-wrap:anywhere] font-semibold tabular-nums ${
                         calc.netProfit >= 0
                           ? 'text-[#16A34A] dark:text-[#30D158]'
                           : 'text-[#DC2626] dark:text-[#FF453A]'

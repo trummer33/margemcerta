@@ -1,5 +1,6 @@
 'use client';
 
+import { ChannelBadge, RateNote } from '@/components/ChannelBadge';
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -7,7 +8,6 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Check } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { MarginBadge } from '@/components/MarginBadge';
-import { ChannelBadge } from '@/components/ChannelBadge';
 import { useApp } from '@/context/AppContext';
 import {
   ACTIVE_SIM_STORAGE_KEY,
@@ -228,7 +228,8 @@ export default function SimuladorCanaisPage() {
       </div>
 
       {/* 4 Channels Side-by-Side */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="my-4"><RateNote /></div>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4">
         {evaluated.rows.map(({ channel, calc }, idx) => {
           const isWinner = channel.id === evaluated.bestId;
           return (
@@ -254,17 +255,10 @@ export default function SimuladorCanaisPage() {
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  <ChannelBadge
-                    slug={channel.slug}
-                    name={channel.name}
-                    size="sm"
-                  />
-                  <h2 className="text-sm font-semibold leading-snug tracking-tight text-[#1D1D1F] dark:text-[#F5F5F7]">
-                    {channel.name}
-                  </h2>
+                  <h2><ChannelBadge channel={channel} /></h2>
                 </div>
 
-                <p className="mt-1.5 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
+                <p className="mt-1.5 font-mono text-sm tabular-nums text-zinc-700 dark:text-zinc-300">
                   Taxa: {formatPercent(calc.totalFeeRatePct)}
                   {channel.fixed_fee > 0
                     ? ` + ${formatBRL(channel.fixed_fee)}`
@@ -272,11 +266,11 @@ export default function SimuladorCanaisPage() {
                 </p>
 
                 <div className="mt-6">
-                  <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+                  <span className="block text-sm text-zinc-700 dark:text-zinc-300">
                     Lucro líquido
                   </span>
                   <p
-                    className={`mt-1 font-mono text-2xl font-semibold tracking-tight tabular-nums ${
+                    className={`mt-1 font-mono text-2xl [overflow-wrap:anywhere] font-semibold tracking-tight tabular-nums ${
                       calc.netProfit >= 0
                         ? 'text-[#16A34A] dark:text-[#30D158]'
                         : 'text-[#DC2626] dark:text-[#FF453A]'
@@ -293,7 +287,7 @@ export default function SimuladorCanaisPage() {
                 </div>
 
                 <div className="mt-6 border-t border-black/[0.06] pt-4 dark:border-white/[0.08]">
-                  <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+                  <span className="block text-sm text-zinc-700 dark:text-zinc-300">
                     Preço ideal ({formatPercent(snapshot.desiredMargin)})
                   </span>
                   <span className="mt-1 block font-mono text-base font-semibold tabular-nums text-[#1D1D1F] dark:text-[#F5F5F7]">

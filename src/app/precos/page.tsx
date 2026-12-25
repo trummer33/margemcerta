@@ -44,6 +44,7 @@ const PLANS: PlanTierCard[] = [
     monthlyPrice: 79,
     cta: 'Assinar Essencial',
     features: [
+      'Dashboard próprio da empresa com dados isolados',
       'Até 50 SKUs ativos com auditoria contínua',
       'Até 50 exportações/mês (CSV, JSON e PDF)',
       'Simulador com Markup Divisor exato',
@@ -59,6 +60,7 @@ const PLANS: PlanTierCard[] = [
     popular: true,
     cta: 'Assinar Plano Pro',
     features: [
+      'Dashboard próprio da empresa com dados isolados',
       'SKUs e exportações ilimitadas (CSV, JSON e PDF)',
       'Laboratório Pro: simule preço, custo e comissão sem alterar o catálogo',
       'Impacto projetado no lucro e produtos a revisar',
@@ -76,6 +78,7 @@ const PLANS: PlanTierCard[] = [
     monthlyPrice: 349,
     cta: 'Assinar Multi-Loja',
     features: [
+      'Dashboard próprio da empresa com dados isolados',
       'Tudo do Plano Pro, incluindo o Laboratório Pro',
       'Painel Multi-Loja: compare margens e resultados das empresas próprias',
       'Simule cenários de preço, custo e comissão na rede',
@@ -112,7 +115,6 @@ function PrecosContent() {
     demoExportsUsed,
     activatePlan,
     refreshOrganizationPlan,
-    openLeadModal,
     addToast,
   } = useApp();
 
@@ -369,7 +371,7 @@ function PrecosContent() {
             <ExternalLink className="h-3.5 w-3.5" />
             {portalLoading
               ? 'Abrindo portal...'
-              : 'Gerenciar Assinatura (Portal)'}
+              : 'Gerenciar assinatura'}
           </motion.button>
         </div>
       )}
@@ -534,17 +536,12 @@ function PrecosContent() {
             </p>
           </div>
         </div>
-        <motion.button
-          type="button"
-          whileHover={{ scale: 1.03 }}
-          whileTap={{ scale: 0.94 }}
-          transition={{ type: 'spring', stiffness: 450, damping: 18 }}
-          onClick={() => openLeadModal('multi_loja')}
-          className="btn-apple-secondary shrink-0 rounded-full px-4 py-2 text-xs"
+        <a
+          href={`mailto:contato@margenvo.com.br?subject=${encodeURIComponent('Margenvo | Demonstração comercial B2B')}&body=${encodeURIComponent('Olá! Quero agendar uma demonstração para minha empresa. Minha disponibilidade é ')}`}
+          className="btn-apple-secondary min-h-11 rounded-full px-4 py-2 text-sm"
         >
-          <ShieldCheck className="h-4 w-4 text-[#087E73] dark:text-[#5EEAD4]" />
-          Agendar Demonstração B2B
-        </motion.button>
+          Solicitar demonstração por e-mail
+        </a>
       </div>
     </div>
   );
