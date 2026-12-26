@@ -11,6 +11,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: number;
   }> = [
     { path: '/', changeFrequency: 'weekly', priority: 1.0 },
+    {
+      path: '/precificacao-semijoias',
+      changeFrequency: 'weekly',
+      priority: 0.95,
+    },
+    {
+      path: '/calculadora-ifood',
+      changeFrequency: 'weekly',
+      priority: 0.95,
+    },
     { path: '/como-funciona', changeFrequency: 'monthly', priority: 0.9 },
     { path: '/canais', changeFrequency: 'weekly', priority: 0.9 },
     { path: '/precos', changeFrequency: 'weekly', priority: 0.9 },

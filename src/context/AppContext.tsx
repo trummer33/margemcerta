@@ -54,7 +54,7 @@ interface DemoPersistedState {
 }
 
 export const DEMO_LIMITS = {
-  maxProducts: 15,
+  maxProducts: 5,
   maxExports: 5,
 } as const;
 

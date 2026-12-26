@@ -37,19 +37,21 @@ export function DemoLimitBanner() {
       </p>
 
       <div className="flex shrink-0 items-center gap-3">
-        <Link
-          href="/precos"
-          className="text-xs font-medium text-zinc-600 transition hover:text-[#1D1D1F] dark:text-zinc-400 dark:hover:text-[#F5F5F7]"
-        >
-          Ver planos
-        </Link>
         <button
           type="button"
-          onClick={() => openLeadModal('pro')}
+          onClick={() => openLeadModal('essencial')}
           className="text-xs font-medium text-[#087E73] transition hover:opacity-80 dark:text-[#5EEAD4]"
         >
-          Falar com comercial →
+          Falar com comercial
         </button>
+        <Link
+          href="/precos"
+          className="text-xs font-semibold text-[#0071E3] transition hover:opacity-80 dark:text-[#0A84FF]"
+        >
+          {activePlanTier === 'demo'
+            ? 'Assinar Essencial (R$ 79/mês) →'
+            : 'Ver planos →'}
+        </Link>
       </div>
     </div>
   );

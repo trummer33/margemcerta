@@ -28,6 +28,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'pt_BR',
+    url: APP_URL,
     siteName: 'Margenvo',
     title: 'Margenvo — Precificação Inteligente e Controle de Margem Líquida',
     description:

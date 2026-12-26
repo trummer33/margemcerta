@@ -22,7 +22,7 @@ export const PLAN_ENTITLEMENTS: Record<PlanTier, PlanEntitlements> = {
     tier: 'demo',
     label: 'Modo Demonstração',
     monthlyPriceBRL: 0,
-    maxProducts: 15,
+    maxProducts: 5,
     maxExportsPerMonth: 5,
     allowAuditShareLink: true,
     allowChannelReconciliation: true,
